@@ -8,12 +8,17 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from unflincher.config import Settings
+from unflincher.routes.dash_control import DASH_CONTROL_PATHS
 
 CLOCK_SKEW_LEEWAY_SECONDS = 60
 
 
 class AccessJWTMiddleware(BaseHTTPMiddleware):
-    EXEMPT_PATHS = {"/healthz", "/robots.txt"}
+    # /healthz and /robots.txt are non-sensitive and unauthenticated by design. The
+    # dash-control paths carry no Access identity either (the dashboard controller is a local
+    # machine client), and are exempt ONLY because routes/dash_control.py enforces its own
+    # mandatory X-Dash-Control-Token check on every one of them.
+    EXEMPT_PATHS = {"/healthz", "/robots.txt"} | set(DASH_CONTROL_PATHS)
 
     def __init__(self, app, settings: Settings, jwks_client=None):
         super().__init__(app)

@@ -18,6 +18,11 @@ Volume=unflincher-data.volume:/data
 # UNFLINCHER_COPILOT_SECRET to the same name when running the deploy script.
 Secret=unflincher-copilot-github-token,type=env,target=COPILOT_GITHUB_TOKEN
 
+# Dashboard quiesce control token. Mounted as a file, never as an environment variable, so the
+# token value never appears in the unit, in `podman inspect`, or in the process environment.
+# Create and rotate the secret with the commands in deploy/README.md.
+Secret=unflincher-dash-control-token,type=mount,target=/run/secrets/dash-control-token,mode=0400
+
 Environment=UNFLINCHER_DB=/data/unflincher.db
 Environment=UNFLINCHER_LLM_MODEL=claude-sonnet-4.6
 Environment=UNFLINCHER_BATCH_CONCURRENCY=3
@@ -32,6 +37,10 @@ Environment=UNFLINCHER_CF_TEAM_DOMAIN=your-team-name
 Environment=UNFLINCHER_CF_ACCESS_AUD=REPLACE_WITH_YOUR_ACCESS_APP_AUD
 Environment=UNFLINCHER_OPERATOR_EMAIL=your-email@example.com
 Environment=UNFLINCHER_REQUIRE_ACCESS_AUTH=true
+# Path only. The dash-control routes read the token from this file on every request, so
+# rotating the mounted secret takes effect on the next container start without any code or
+# configuration change.
+Environment=UNFLINCHER_DASH_CONTROL_TOKEN_FILE=/run/secrets/dash-control-token
 
 HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=5).status==200 else 1)"
 HealthInterval=60s

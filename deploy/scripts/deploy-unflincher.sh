@@ -11,6 +11,7 @@ EXPECTED_REVISION="${UNFLINCHER_EXPECTED_REVISION:-}"
 EXPECTED_VERSION="${UNFLINCHER_EXPECTED_VERSION:-}"
 DEPLOY_MODE="${UNFLINCHER_DEPLOY_MODE:-}"
 SECRET_NAME="${UNFLINCHER_COPILOT_SECRET:-unflincher-copilot-github-token}"
+DASH_CONTROL_SECRET_NAME="${UNFLINCHER_DASH_CONTROL_SECRET:-unflincher-dash-control-token}"
 SERVICE_NAME="${UNFLINCHER_SERVICE_NAME:-unflincher.service}"
 CONTAINER_NAME="${UNFLINCHER_CONTAINER_NAME:-unflincher}"
 VOLUME_NAME="${UNFLINCHER_VOLUME_NAME:-unflincher-data}"
@@ -136,6 +137,10 @@ preflight_images_and_service() {
     || die "release image is not present locally: $RELEASE_IMAGE"
   podman secret exists "$SECRET_NAME" 2>/dev/null \
     || die "missing Podman secret: $SECRET_NAME"
+  # The unit mounts this one as a file for the dash-control routes. A missing secret makes the
+  # container fail to start, so refuse before touching the running deployment.
+  podman secret exists "$DASH_CONTROL_SECRET_NAME" 2>/dev/null \
+    || die "missing Podman secret: $DASH_CONTROL_SECRET_NAME"
   systemctl --user is-active --quiet "$SERVICE_NAME" \
     || die "service is not active before deployment: $SERVICE_NAME"
 

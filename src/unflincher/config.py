@@ -23,6 +23,10 @@ class Settings:
     cf_access_aud: str
     operator_email: str
     require_access_auth: bool
+    # Path to the file holding the dashboard control token. Empty means the quiesce control
+    # plane is unconfigured, which routes/dash_control.py treats as "deny every request".
+    # The token VALUE is never held in an environment variable, only its file path.
+    dash_control_token_file: str = ""
     revision: str = "development"
     version: str = "development"
 
@@ -37,6 +41,7 @@ def load_settings() -> Settings:
         cf_access_aud=os.environ.get("UNFLINCHER_CF_ACCESS_AUD", ""),
         operator_email=os.environ.get("UNFLINCHER_OPERATOR_EMAIL", ""),
         require_access_auth=os.environ.get("UNFLINCHER_REQUIRE_ACCESS_AUTH", "true").lower() == "true",
+        dash_control_token_file=os.environ.get("UNFLINCHER_DASH_CONTROL_TOKEN_FILE", ""),
         revision=os.environ.get("UNFLINCHER_REVISION", "development"),
         version=os.environ.get("UNFLINCHER_VERSION", _installed_version()),
     )

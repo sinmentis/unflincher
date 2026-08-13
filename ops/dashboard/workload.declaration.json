@@ -1,0 +1,43 @@
+{
+  "apiVersion": "dash.shunlyu.com/v1alpha1",
+  "kind": "WorkloadDeclaration",
+  "metadata": {
+    "name": "diary",
+    "displayName": "Diary"
+  },
+  "spec": {
+    "capabilities": {
+      "core.lifecycle": {
+        "version": 1,
+        "roles": [
+          "web"
+        ]
+      },
+      "core.quiesce": {
+        "version": 1,
+        "port": "http",
+        "pausePath": "/internal/dash-control/quiesce",
+        "statusPath": "/internal/dash-control/quiesce",
+        "resumePath": "/internal/dash-control/resume"
+      },
+      "core.health": {
+        "version": 1,
+        "checks": [
+          {
+            "name": "ready",
+            "kind": "http",
+            "port": "http",
+            "path": "/healthz",
+            "expectStatus": 200,
+            "timeoutSeconds": 5
+          }
+        ]
+      }
+    },
+    "ports": {
+      "http": {
+        "containerPort": 8000
+      }
+    }
+  }
+}

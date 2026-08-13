@@ -58,6 +58,22 @@ unset COPILOT_GITHUB_TOKEN
 Existing deployments may keep a different secret name. Keep the deployed Quadlet `Secret=` value
 unchanged and pass the same name as `UNFLINCHER_COPILOT_SECRET` during deployment.
 
+## Dashboard control token
+
+The unit also mounts `unflincher-dash-control-token` at `/run/secrets/dash-control-token`. It
+authorizes the three dash-control routes that pause and resume generation for an external
+controller. The container fails to start while this secret is missing, so create it before the
+first start:
+
+```bash
+TOKEN="$(openssl rand -base64 48)"
+printf '%s' "$TOKEN" | podman secret create unflincher-dash-control-token -
+unset TOKEN
+```
+
+Give the same value to the controller that will call the routes. Creation, rotation, and
+verification are documented in [../deploy/README.md](../deploy/README.md).
+
 ## Install the service
 
 If you are importing a Douban archive into a new installation, run

@@ -21,7 +21,7 @@ from unflincher.db import (
     recover_or_cancel_running_jobs,
 )
 from unflincher import llm as _llm
-from unflincher.routes import chat, entry, new_entry, report, timeline, workshop
+from unflincher.routes import chat, dash_control, entry, new_entry, report, timeline, workshop
 from unflincher.templates_env import templates
 from unflincher.worker import BatchWorker
 
@@ -131,6 +131,9 @@ def create_app() -> FastAPI:
             conn.close()
 
     app = FastAPI(title="unflincher", lifespan=lifespan)
+    # Routes that need configuration (currently the dash-control token file path) read it from
+    # here rather than re-loading the environment per request.
+    app.state.settings = settings
     app.add_middleware(AccessJWTMiddleware, settings=settings)
     app.add_middleware(CSRFMiddleware)
 
@@ -159,6 +162,9 @@ def create_app() -> FastAPI:
     app.include_router(chat.router)
     app.include_router(new_entry.router)
     app.include_router(workshop.router)
+    # Machine-to-machine control plane. Its own mandatory X-Dash-Control-Token check is the only
+    # authorization on these paths (see routes/dash_control.py).
+    app.include_router(dash_control.router)
 
     app.add_exception_handler(StarletteHTTPException, branded_http_error)
     app.add_exception_handler(Exception, branded_server_error)

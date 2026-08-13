@@ -9,9 +9,15 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from unflincher.routes.dash_control import DASH_CONTROL_PATHS
+
 COOKIE_NAME = "csrf_token"
 HEADER_NAME = "x-csrf-token"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+# The dashboard controller is a machine client with no browser cookie, so the double-submit
+# cookie cannot apply to it. These exact paths are exempt ONLY because routes/dash_control.py
+# requires a secret header on every one of them, which a cross-site page cannot set.
+EXEMPT_PATHS = frozenset(DASH_CONTROL_PATHS)
 
 
 def _host_of(url: str) -> str:
@@ -20,6 +26,9 @@ def _host_of(url: str) -> str:
 
 class CSRFMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        if request.url.path in EXEMPT_PATHS:
+            return await call_next(request)
+
         cookie_token = request.cookies.get(COOKIE_NAME)
 
         if request.method not in SAFE_METHODS:

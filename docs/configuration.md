@@ -20,6 +20,7 @@ values are injected by the Quadlet unit's `Environment=` and `Secret=` directive
 | `UNFLINCHER_CF_ACCESS_AUD` | empty | Cloudflare Access application audience tag |
 | `UNFLINCHER_OPERATOR_EMAIL` | empty | The email allowed to authenticate through Cloudflare Access |
 | `UNFLINCHER_REQUIRE_ACCESS_AUTH` | `true` | Set to `false` to disable the Cloudflare Access login check (local dev only) |
+| `UNFLINCHER_DASH_CONTROL_TOKEN_FILE` | empty | Path to the file holding the dashboard quiesce control token. Empty means the control routes deny every request |
 | `UNFLINCHER_REVISION` | `development` | Image revision returned by `/healthz`; release images bake the exact commit SHA |
 | `UNFLINCHER_VERSION` | installed package version | Version returned by `/healthz`; release images bake the release version |
 
@@ -47,6 +48,15 @@ Existing installations keep their active prompt unchanged during migration and d
   Podman secret the script checks for and defaults to `unflincher-copilot-github-token`. Set it when
   an existing install keeps a differently named secret. The deployed unit maps that secret to
   `COPILOT_GITHUB_TOKEN`.
+
+## Dashboard quiesce control
+
+`UNFLINCHER_DASH_CONTROL_TOKEN_FILE` names the file holding the shared token for
+`POST /internal/dash-control/quiesce`, `GET /internal/dash-control/quiesce`, and
+`POST /internal/dash-control/resume`. Every request to those paths must present the same value in
+the `X-Dash-Control-Token` header, and an unset, missing, unreadable, or empty file denies all
+three. The token value is never read from an environment variable. In production the file is a
+mounted Podman secret; see [../deploy/README.md](../deploy/README.md) for creation and rotation.
 
 ## Backup and restore variables
 
