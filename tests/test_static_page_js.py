@@ -604,6 +604,53 @@ def test_entry_segmented_control_click_switches_active_panel():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_entry_segmented_control_preserves_selected_panel_across_reload():
+    """A persisted chat turn reloads the entry, so the selected panel must survive that reload."""
+    output = subprocess.run(
+        [
+            "node", "-e",
+            _ENTRY_SEGMENTED_HARNESS_PRELUDE + """
+            const history = {
+              state: {unrelated: 'preserved'},
+              replaceState(state) { this.state = state; },
+            };
+            fakeDoc.defaultView = {history};
+            initEntryPage(fakeDoc);
+
+            tabConversation.fire('click');
+            const storedPanel = history.state.unflincherEntryPanel;
+
+            tabBody.setAttribute('aria-selected', 'true');
+            tabConversation.setAttribute('aria-selected', 'false');
+            panelBody.hidden = false;
+            panelBody.classList.toggle('is-active', true);
+            panelConversation.hidden = true;
+            panelConversation.classList.toggle('is-active', false);
+
+            initEntryPage(fakeDoc);
+            process.stdout.write(JSON.stringify({
+              storedPanel,
+              unrelatedState: history.state.unrelated,
+              selectedAfterReload: tabs.find(
+                (tab) => tab.getAttribute('aria-selected') === 'true'
+              ).id,
+              conversationHiddenAfterReload: panelConversation.hidden,
+            }));
+            """,
+            str(STATIC_JS / "entry.js"),
+        ],
+        capture_output=True, text=True, check=True,
+    ).stdout
+
+    assert json.loads(output) == {
+        "storedPanel": "chat-section",
+        "unrelatedState": "preserved",
+        "selectedAfterReload": "tab-conversation",
+        "conversationHiddenAfterReload": False,
+    }
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
 def test_entry_segmented_control_arrow_keys_move_focus_and_wrap():
     """ArrowRight/ArrowLeft roving-tabindex navigation wraps at both ends, Home/End jump straight
     to the first/last tab, each of those keys calls preventDefault (so the page doesn't scroll),

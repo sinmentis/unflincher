@@ -1,6 +1,9 @@
 // src/unflincher/static/js/entry.js -- entry-detail interactions (Task 4). Loaded only by
 // entry_detail.html via {% block scripts %}, after the shared app.js globals are defined.
+const ENTRY_PANEL_HISTORY_KEY = "unflincherEntryPanel";
+
 function initEntryPage(doc = document) {
+  const pageWindow = doc.defaultView || (typeof window !== "undefined" ? window : null);
   const notice = doc.getElementById("commentary-notice");
   const trigger = doc.getElementById("run-commentary") || doc.getElementById("retry-commentary");
   if (trigger) {
@@ -74,7 +77,7 @@ function initEntryPage(doc = document) {
       }
     };
 
-    const activate = (tab, {focus = false, instant = false} = {}) => {
+    const activate = (tab, {focus = false, instant = false, persist = true} = {}) => {
       tabs.forEach((other) => {
         const isActive = other === tab;
         other.setAttribute("aria-selected", String(isActive));
@@ -85,6 +88,14 @@ function initEntryPage(doc = document) {
       });
       positionThumb(tab, {instant});
       if (focus) tab.focus();
+      if (persist && pageWindow?.history?.replaceState) {
+        const currentState = pageWindow.history.state;
+        const nextState = currentState && typeof currentState === "object" && !Array.isArray(currentState)
+          ? {...currentState}
+          : {};
+        nextState[ENTRY_PANEL_HISTORY_KEY] = tab.getAttribute("aria-controls");
+        pageWindow.history.replaceState(nextState, "");
+      }
     };
 
     tabs.forEach((tab, index) => {
@@ -102,16 +113,26 @@ function initEntryPage(doc = document) {
       });
     });
 
-    if (typeof window !== "undefined" && "requestAnimationFrame" in window) {
+    const historyState = pageWindow?.history?.state;
+    const savedPanelId = historyState && typeof historyState === "object"
+      ? historyState[ENTRY_PANEL_HISTORY_KEY]
+      : null;
+    const savedTab = tabs.find((tab) => tab.getAttribute("aria-controls") === savedPanelId);
+    if (savedTab) activate(savedTab, {instant: true, persist: false});
+
+    if (pageWindow && "requestAnimationFrame" in pageWindow) {
       const repositionActiveThumb = () => {
         const selected = tabs.find((tab) => tab.getAttribute("aria-selected") === "true") || tabs[0];
         positionThumb(selected);
       };
-      window.requestAnimationFrame(repositionActiveThumb);
+      pageWindow.requestAnimationFrame(repositionActiveThumb);
       // Each tab's width/offset is layout-dependent (equal thirds of the row), so a window
       // resize (or rotation) without a click must resnap the thumb -- otherwise it's left at a
       // stale pixel position from before the resize.
-      window.addEventListener("resize", () => window.requestAnimationFrame(repositionActiveThumb));
+      pageWindow.addEventListener(
+        "resize",
+        () => pageWindow.requestAnimationFrame(repositionActiveThumb),
+      );
     }
   }
 }
