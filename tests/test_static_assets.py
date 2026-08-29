@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src" / "unflincher" / "static"
 
 EXPECTED_SHA256 = {
+    "fonts/IBMPlexSans-Regular.woff2": "ba711a3085ff9f27440b6b9c4550cfc47c97bf36591d5da958b975bb3add8c1a",
+    "fonts/IBMPlexSans-SemiBold.woff2": "f78048030eab62e860efa39a0df79e2e5581bf122eb95b9bc42c0b8a4988d205",
     "fonts/IBMPlexSansCondensed-Regular.woff2": "490b0b8a1f738857f90063ed9ff5d9c29a4dde2139db83ed80252e2a676f3226",
     "fonts/IBMPlexSansCondensed-Medium.woff2": "d325f988f58729a26cc062c06738d6e234ed1d3de685dcb914d86aec6b36ce94",
     "fonts/IBMPlexSansCondensed-SemiBold.woff2": "ec28b4f7f62878e81f86936dee2c49dd688bf0a654469e088d5cb758ee1fbbff",
@@ -47,6 +49,7 @@ def test_desktop_workspace_stylesheets_use_optical_tokens_and_pinned_fonts():
         path.read_text() for path in sorted((STATIC / "css").glob("*.css"))
     )
     assert "@font-face" in tokens
+    assert "IBMPlexSans-Regular.woff2" in tokens
     assert "IBMPlexSansCondensed-Regular.woff2" in tokens
     assert "IBMPlexMono-Regular.woff2" in tokens
     assert 'var(--font-display)' in css

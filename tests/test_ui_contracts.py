@@ -327,6 +327,14 @@ def test_timeline_layout_returns_full_width_to_the_archive():
     assert "animation" not in _rule_body(css, ".year-node")
 
 
+def test_timeline_titles_remain_readable_on_mobile():
+    mobile = _media_block(PAGES_CSS.read_text(), MOBILE_QUERY)
+    title = _rule_body(mobile, ".archive-title")
+    assert "white-space: normal" in title
+    assert "text-overflow: clip" in title
+    assert "overflow: visible" in title
+
+
 def test_entry_layout_uses_the_removed_rail_space_for_reading():
     css = PAGES_CSS.read_text()
     body = _rule_body(css, ".entry-layout")
@@ -338,6 +346,13 @@ def test_entry_layout_uses_the_removed_rail_space_for_reading():
     source = (TEMPLATES / "entry_detail.html").read_text()
     assert "entry-context" not in source
     assert "entry-adjacent" not in source
+
+
+def test_entry_and_write_planes_fill_the_first_viewport():
+    css = PAGES_CSS.read_text()
+    for selector in (".entry-record", ".writing-editor"):
+        body = _rule_body(css, selector)
+        assert "min-height: calc(100dvh - var(--bar-height) - var(--space-7))" in body
 
 
 def test_report_and_writing_layouts_use_the_full_desktop_workspace():
@@ -399,6 +414,16 @@ def test_workshop_select_grids_can_shrink_below_option_width():
         assert "grid-template-columns: minmax(0, 1fr)" in body
         # A bare `1fr` track (== minmax(auto, 1fr)) would floor at the widest option and overflow.
         assert not re.search(r"grid-template-columns:\s*1fr\b", body)
+
+
+def test_workshop_test_button_keeps_its_label_visible():
+    css = PAGES_CSS.read_text()
+    controls = _rule_body(css, ".workshop-test-controls")
+    assert "grid-template-columns: minmax(0, 1fr)" in controls
+    button = _rule_body(css, ".workshop-test-controls .button")
+    assert "min-width: 4.75rem" in button
+    assert "justify-self: end" in button
+    assert "white-space: nowrap" in button
 
 
 def test_workshop_commit_actions_stack_cleanly_on_mobile():

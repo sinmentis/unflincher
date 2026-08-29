@@ -47,6 +47,7 @@
 }
 
 .demo-viewbar {
+  position: relative;
   display: flex;
   min-width: 0;
   overflow-x: auto;
@@ -589,7 +590,7 @@
 /* Entry */
 .product-entry-record {
   position: relative;
-  min-height: 36rem;
+  min-height: max(36rem, calc(100dvh - var(--bar-height) - var(--space-7)));
   padding: clamp(2rem, 4vw, 4rem);
   overflow: hidden;
   border: 1px solid var(--product-rule);
@@ -603,11 +604,11 @@
 .product-entry-record::before {
   position: absolute;
   top: 0;
-  bottom: 0;
-  left: 0;
-  width: 0.4rem;
+  right: clamp(2rem, 4vw, 4rem);
+  left: clamp(2rem, 4vw, 4rem);
+  height: 0.4rem;
   background:
-    repeating-linear-gradient(0deg, var(--product-rule-strong) 0 1px, transparent 1px 1.5rem);
+    repeating-linear-gradient(90deg, var(--product-rule-strong) 0 1px, transparent 1px 1.5rem);
   content: "";
 }
 
@@ -792,37 +793,47 @@
 }
 
 .product-report-stats {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
   margin-top: var(--space-5);
-  padding-top: var(--space-5);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--product-rule-strong);
 }
 
 .product-report-stats div {
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--space-4);
-  border-right: 1px solid var(--product-rule);
+  position: relative;
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 
-.product-report-stats div:first-child {
-  padding-left: 0;
-}
-
-.product-report-stats div:last-child {
-  border-right: 0;
+.product-report-stats div::before {
+  position: absolute;
+  top: calc(var(--space-4) * -1);
+  left: 0;
+  width: 1px;
+  height: var(--space-2);
+  background: var(--product-accent);
+  content: "";
 }
 
 .product-report-stats strong {
-  color: var(--product-text);
-  font-family: var(--font-display);
-  font-size: 1.5rem;
+  grid-column: 2;
+  color: var(--product-accent-text);
+  font-family: var(--font-measure);
+  font-size: 0.7rem;
   font-weight: 400;
-  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 
 .product-report-stats span {
+  grid-column: 1;
+  grid-row: 1;
   color: var(--product-label);
   font-family: var(--font-measure);
   font-size: 0.56rem;
@@ -1169,7 +1180,7 @@
   position: relative;
   grid-column: 2;
   grid-row: 1 / span 2;
-  min-height: 36rem;
+  min-height: max(36rem, calc(100dvh - var(--bar-height) - var(--space-7)));
   padding: clamp(2rem, 4vw, 3.5rem);
   overflow: hidden;
   border: 1px solid var(--product-rule);
@@ -1473,6 +1484,17 @@
 }
 
 @media (max-width: 48rem) {
+  .demo-viewbar::after {
+    position: sticky;
+    right: 0;
+    flex: 0 0 1.75rem;
+    margin-left: -1.75rem;
+    pointer-events: none;
+    border-right: 1px solid var(--accent);
+    background: linear-gradient(90deg, transparent, var(--chrome));
+    content: "";
+  }
+
   .demo-main {
     padding-inline: var(--space-4);
   }

@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-29T12:36:07+12:00",
+  "title": "Design System: Unflincher",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Instrument Black",
+        "canonical": "#0c0d0d",
+        "tonalRamp": ["oklch(15% 0.002 190)", "oklch(24% 0.003 190)", "oklch(35% 0.004 190)", "oklch(46% 0.004 190)", "oklch(57% 0.004 190)", "oklch(68% 0.003 190)", "oklch(82% 0.003 190)", "oklch(95% 0.002 190)"]
+      },
+      "chrome": {
+        "role": "neutral",
+        "displayName": "Chrome",
+        "canonical": "#101212",
+        "tonalRamp": ["oklch(15% 0.003 190)", "oklch(24% 0.004 190)", "oklch(35% 0.005 190)", "oklch(46% 0.005 190)", "oklch(57% 0.005 190)", "oklch(68% 0.004 190)", "oklch(82% 0.003 190)", "oklch(95% 0.002 190)"]
+      },
+      "entry-plane": {
+        "role": "neutral",
+        "displayName": "Entry Plane",
+        "canonical": "#131616",
+        "tonalRamp": ["oklch(15% 0.004 190)", "oklch(24% 0.005 190)", "oklch(35% 0.006 190)", "oklch(46% 0.006 190)", "oklch(57% 0.006 190)", "oklch(68% 0.005 190)", "oklch(82% 0.004 190)", "oklch(95% 0.003 190)"],
+        "notes": "Primary content plane. The public mirror ships this one step lighter at #151919 for its lower-density marketing context; the application value is canonical."
+      },
+      "commentary-plane": {
+        "role": "neutral",
+        "displayName": "Commentary Plane",
+        "canonical": "#181b1b",
+        "tonalRamp": ["oklch(15% 0.004 175)", "oklch(24% 0.005 175)", "oklch(35% 0.006 175)", "oklch(46% 0.006 175)", "oklch(57% 0.006 175)", "oklch(68% 0.005 175)", "oklch(82% 0.004 175)", "oklch(95% 0.003 175)"],
+        "notes": "Apparatus plane: rails, notices, composers, dialogs, controls at rest. Public mirror ships #1a1f1e."
+      },
+      "soft-surface": {
+        "role": "neutral",
+        "displayName": "Soft Surface",
+        "canonical": "#202524",
+        "tonalRamp": ["oklch(15% 0.005 165)", "oklch(24% 0.006 165)", "oklch(35% 0.007 165)", "oklch(46% 0.007 165)", "oklch(57% 0.007 165)", "oklch(68% 0.006 165)", "oklch(82% 0.004 165)", "oklch(95% 0.003 165)"],
+        "notes": "Interactive raise on hover; also inline code and skeleton fill. Identical across application and public site."
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Bone White",
+        "canonical": "#efeee9",
+        "tonalRamp": ["oklch(15% 0.004 100)", "oklch(26% 0.005 100)", "oklch(37% 0.005 100)", "oklch(48% 0.006 100)", "oklch(59% 0.006 100)", "oklch(72% 0.006 100)", "oklch(85% 0.006 100)", "oklch(95% 0.005 100)"]
+      },
+      "prose": {
+        "role": "neutral",
+        "displayName": "Prose Grey",
+        "canonical": "#c9cbc6",
+        "tonalRamp": ["oklch(15% 0.003 130)", "oklch(26% 0.004 130)", "oklch(37% 0.005 130)", "oklch(48% 0.005 130)", "oklch(59% 0.005 130)", "oklch(72% 0.005 130)", "oklch(84% 0.005 130)", "oklch(95% 0.004 130)"],
+        "notes": "Running body copy in every reading plane. Public mirror ships #cfcdc6."
+      },
+      "tertiary": {
+        "role": "neutral",
+        "displayName": "Tertiary Grey",
+        "canonical": "#9a9f9b",
+        "tonalRamp": ["oklch(15% 0.004 155)", "oklch(26% 0.005 155)", "oklch(37% 0.006 155)", "oklch(48% 0.006 155)", "oklch(59% 0.007 155)", "oklch(70% 0.007 155)", "oklch(83% 0.006 155)", "oklch(95% 0.004 155)"],
+        "notes": "Metadata, timestamps, mono readouts, inactive navigation. Public mirror ships #858b87."
+      },
+      "label": {
+        "role": "neutral",
+        "displayName": "Label Grey",
+        "canonical": "#808682",
+        "tonalRamp": ["oklch(15% 0.004 155)", "oklch(26% 0.005 155)", "oklch(37% 0.006 155)", "oklch(48% 0.007 155)", "oklch(58% 0.008 155)", "oklch(70% 0.007 155)", "oklch(83% 0.006 155)", "oklch(95% 0.004 155)"],
+        "notes": "Mono field labels, placeholders, disabled text. Public mirror ships #a7aaa5."
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Grey",
+        "canonical": "#5f6662",
+        "tonalRamp": ["oklch(15% 0.004 158)", "oklch(25% 0.005 158)", "oklch(35% 0.006 158)", "oklch(45% 0.007 158)", "oklch(56% 0.008 158)", "oklch(68% 0.007 158)", "oklch(82% 0.006 158)", "oklch(95% 0.004 158)"],
+        "notes": "Default underline colour for inline links; quietest legible ink."
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#303533",
+        "tonalRamp": ["oklch(15% 0.004 158)", "oklch(26% 0.005 158)", "oklch(37% 0.006 158)", "oklch(48% 0.006 158)", "oklch(59% 0.006 158)", "oklch(70% 0.006 158)", "oklch(83% 0.005 158)", "oklch(95% 0.003 158)"],
+        "notes": "1px divider inside a group."
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#484f4b",
+        "tonalRamp": ["oklch(15% 0.005 158)", "oklch(26% 0.006 158)", "oklch(37% 0.007 158)", "oklch(48% 0.008 158)", "oklch(59% 0.008 158)", "oklch(70% 0.007 158)", "oklch(83% 0.006 158)", "oklch(95% 0.004 158)"],
+        "notes": "1px divider between structural regions; also the calibrated tick strip colour."
+      },
+      "control-border": {
+        "role": "neutral",
+        "displayName": "Control Border",
+        "canonical": "#68716c",
+        "tonalRamp": ["oklch(15% 0.005 158)", "oklch(25% 0.006 158)", "oklch(35% 0.007 158)", "oklch(46% 0.008 158)", "oklch(57% 0.009 158)", "oklch(69% 0.008 158)", "oklch(83% 0.006 158)", "oklch(95% 0.004 158)"],
+        "notes": "Resting stroke on anything operable. Identical across application and public site."
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Oxidized Copper",
+        "canonical": "#b78a68",
+        "tonalRamp": ["oklch(15% 0.018 62)", "oklch(26% 0.030 62)", "oklch(37% 0.041 62)", "oklch(48% 0.049 62)", "oklch(63% 0.055 62)", "oklch(74% 0.046 62)", "oklch(85% 0.031 62)", "oklch(95% 0.014 62)"],
+        "notes": "The only chromatic voice. Marks state, never material. Identical across application and public site."
+      },
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Copper Light",
+        "canonical": "#ddb99f",
+        "tonalRamp": ["oklch(15% 0.016 55)", "oklch(26% 0.026 55)", "oklch(37% 0.035 55)", "oklch(48% 0.042 55)", "oklch(60% 0.046 55)", "oklch(80% 0.043 55)", "oklch(88% 0.030 55)", "oklch(95% 0.014 55)"],
+        "notes": "The legible form of copper: copper-coloured text and focus outlines only. Public mirror ships #e1b895."
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Copper Wash",
+        "canonical": "rgba(183, 138, 104, 0.14)",
+        "tonalRamp": ["rgba(183, 138, 104, 0.04)", "rgba(183, 138, 104, 0.08)", "rgba(183, 138, 104, 0.14)", "rgba(183, 138, 104, 0.2)", "rgba(183, 138, 104, 0.3)", "rgba(183, 138, 104, 0.45)", "rgba(183, 138, 104, 0.7)", "rgba(183, 138, 104, 1)"],
+        "notes": "The only accent fill permitted. Alpha is the token; do not flatten it to a hex."
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Brass Warning",
+        "canonical": "#c5a46d",
+        "tonalRamp": ["oklch(15% 0.022 82)", "oklch(26% 0.038 82)", "oklch(37% 0.052 82)", "oklch(48% 0.063 82)", "oklch(60% 0.070 82)", "oklch(71% 0.070 82)", "oklch(84% 0.044 82)", "oklch(95% 0.019 82)"],
+        "notes": "In-progress and busy states only."
+      },
+      "warn-soft": {
+        "role": "secondary",
+        "displayName": "Brass Wash",
+        "canonical": "rgba(197, 164, 109, 0.14)",
+        "tonalRamp": ["rgba(197, 164, 109, 0.04)", "rgba(197, 164, 109, 0.08)", "rgba(197, 164, 109, 0.14)", "rgba(197, 164, 109, 0.2)", "rgba(197, 164, 109, 0.3)", "rgba(197, 164, 109, 0.45)", "rgba(197, 164, 109, 0.7)", "rgba(197, 164, 109, 1)"]
+      },
+      "danger-text": {
+        "role": "tertiary",
+        "displayName": "Oxide Red",
+        "canonical": "#dda49b",
+        "tonalRamp": ["oklch(15% 0.018 30)", "oklch(26% 0.030 30)", "oklch(37% 0.041 30)", "oklch(48% 0.050 30)", "oklch(60% 0.057 30)", "oklch(75% 0.058 30)", "oklch(86% 0.036 30)", "oklch(95% 0.016 30)"],
+        "notes": "Destructive and failed state text."
+      },
+      "danger-border": {
+        "role": "tertiary",
+        "displayName": "Oxide Border",
+        "canonical": "#875650",
+        "tonalRamp": ["oklch(15% 0.020 28)", "oklch(25% 0.034 28)", "oklch(35% 0.047 28)", "oklch(46% 0.056 28)", "oklch(57% 0.060 28)", "oklch(70% 0.055 28)", "oklch(84% 0.035 28)", "oklch(95% 0.015 28)"]
+      },
+      "danger-soft": {
+        "role": "tertiary",
+        "displayName": "Oxide Wash",
+        "canonical": "rgba(187, 91, 78, 0.14)",
+        "tonalRamp": ["rgba(187, 91, 78, 0.04)", "rgba(187, 91, 78, 0.08)", "rgba(187, 91, 78, 0.14)", "rgba(187, 91, 78, 0.2)", "rgba(187, 91, 78, 0.3)", "rgba(187, 91, 78, 0.45)", "rgba(187, 91, 78, 0.7)", "rgba(187, 91, 78, 1)"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles and the writing-desk title field. Self-hosted IBM Plex Sans Condensed SemiBold; capped at 28ch on the entry record so a long title breaks as a shape, not a paragraph."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section heads inside documents and panels. Condensed 600 at 1.5rem."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and step heads. Condensed 600 at 1.125rem."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Entry prose, reflection prose, report prose, conversation copy, writing body. Measure capped at 46-52rem with text-wrap: pretty."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface copy outside reading planes. IBM Plex Sans at 1rem / 1.66."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, nav cells, segmented tabs, mobile tabs. Controls are always Condensed; that is what separates a control from a sentence."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Live figures such as report stat values. IBM Plex Mono, tabular-nums, 0.75rem. This is the largest numeral size in the system."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, column headers, message stamps, year labels, status marks, version indexes. Mono 0.6875rem with 0.04-0.08em tracking, uppercased in structural positions."
+      }
+    },
+    "shadows": [
+      { "name": "plane-seat", "value": "0 1.2rem 3rem rgba(0, 0, 0, 0.18)", "purpose": "Seats a full reading plane (entry record, report document, writing editor). Removed entirely below 43.75rem." },
+      { "name": "panel-seat", "value": "0 0.65rem 1.8rem rgba(0, 0, 0, 0.18)", "purpose": "Shallower seat for the conversation composer and assistant messages." },
+      { "name": "chassis-seat", "value": "0 0.8rem 2rem rgba(0, 0, 0, 0.2)", "purpose": "The fixed top bar only, so content reads as passing beneath it. Drops to 0 0.5rem 1.5rem rgba(0,0,0,0.16) when the bar goes sticky on mobile." },
+      { "name": "field-focus", "value": "0 0.45rem 1.2rem rgba(0, 0, 0, 0.16)", "purpose": "Added to inputs on :focus-visible, beneath the copper outline." },
+      { "name": "mark-inset-left", "value": "inset 1px 0 var(--accent)", "purpose": "Draws the copper left edge on an active session row without a wrapper element. Not elevation." },
+      { "name": "mark-inset-right", "value": "inset -0.25rem 0 var(--accent)", "purpose": "Draws the copper stripe on the right edge of the accent button. Not elevation." },
+      { "name": "mark-inset-fill", "value": "inset 0 0 0 2px var(--accent)", "purpose": "Fills a 0.5rem status glyph to mean done; the danger-text variant means failed. Not elevation." }
+    ],
+    "motion": [
+      { "name": "duration-fast", "value": "150ms", "purpose": "Colour, border, and background state changes on controls, links, and rows." },
+      { "name": "duration-default", "value": "260ms", "purpose": "focus-resolve arrival for confirmation dialogs." },
+      { "name": "duration-focus", "value": "420ms", "purpose": "Travelling marks: the nav underline, the segmented-tab thumb, the year dial rotation, the progress span, the timeline baseline reveal." },
+      { "name": "ease-out", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Default easing for every focus and selection movement. The public site uses cubic-bezier(0.2, 0.8, 0.2, 1)." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.65, 0, 0.35, 1)", "purpose": "Symmetric easing token for state transitions that return to their origin." },
+      { "name": "focus-resolve", "value": "@keyframes focus-resolve { from { opacity: 0.62; filter: blur(0.2rem); clip-path: inset(0 2% 0 2%); } to { opacity: 1; filter: none; clip-path: inset(0); } }", "purpose": "The signature arrival animation: a panel resolving into focus like an optic, never sliding or scaling." },
+      { "name": "status-pulse", "value": "@keyframes status-pulse { 50% { opacity: 0.35; } }", "purpose": "Loops only while real work is happening: streaming caret and generating status glyph." },
+      { "name": "skeleton-pulse", "value": "@keyframes skeleton-pulse { 50% { opacity: 0.45; } }", "purpose": "Loading placeholder lines; stops when content arrives." },
+      { "name": "timeline-line-reveal", "value": "@keyframes timeline-line-reveal { to { transform: scaleX(1); } }", "purpose": "Draws the year rail's 1px baseline once on load, left to right." },
+      { "name": "reduced-motion", "value": "@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }", "purpose": "Present in every stylesheet in the build. The public site additionally checks the query in JS before running its reveal behaviour." }
+    ],
+    "breakpoints": [
+      { "name": "brand-narrow", "value": "56rem", "purpose": "Brand cell narrows from 12rem to 9rem and the brand mark drops." },
+      { "name": "site-stack", "value": "48rem", "purpose": "Public header stacks; nav cells tighten." },
+      { "name": "single-column", "value": "43.75rem", "purpose": "Every two-part page collapses to one column; the top bar goes from fixed to sticky; plane shadows are removed." },
+      { "name": "site-vertical", "value": "34rem", "purpose": "Public header goes fully vertical with full-width nav cells." }
+    ],
+    "layoutMeta": {
+      "barHeight": "4.75rem",
+      "brandWidth": "12rem (9rem below 56rem)",
+      "contentMax": "100rem (application) / 105rem container (public site)",
+      "readingMax": "48rem",
+      "measure": "46rem",
+      "layers": { "base": 0, "sticky": 10, "header": 20, "overlay": 30 }
+    },
+    "accessibilityMeta": {
+      "focusVisible": "2px solid var(--accent-text) at outline-offset: 3px globally; offset 2px on buttons and fields, -4px inset on nav cells and -2px on ghost row actions so the ring stays inside the cell.",
+      "touchTargets": "@media (pointer: coarse) forces a 2.75rem minimum height on every interactive element; year nodes and the year clear control are explicitly exempted because they carry their own 3.4rem dial.",
+      "hoverGuard": "All hover styling lives inside @media (hover: hover) and (pointer: fine) so touch devices never inherit a stuck hover state.",
+      "forcedColors": "@media (forced-colors: active) suppresses every decorative tick strip and background grid, sets forced-color-adjust: auto on the accent button, status glyph and progress fill, gives the active nav cell a 2px currentColor inset outline, restores link underlines, and sets input borders to CanvasText.",
+      "skipLink": "Fixed at layer-overlay, translated off-screen by translateY(-200%), returning to translateY(0) on :focus with a bone-white fill and copper border.",
+      "screenReader": ".visually-hidden uses the 1px clip-rect pattern; icons are aria-hidden sprite references with adjacent text labels."
+    }
+  },
+  "components": [
+    {
+      "name": "Instrument Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The default control: squared, hairline-stroked, Condensed label. Used for every non-primary action.",
+      "html": "<button class=\"ds-btn\" type=\"button\">Save entry</button>",
+      "css": ".ds-btn { position: relative; display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem 1rem; border: 1px solid var(--control-border, #68716c); border-radius: var(--radius-md, 0.25rem); background: linear-gradient(180deg, rgba(255,255,255,0.022), transparent), var(--commentary-plane, #181b1b); color: var(--text, #efeee9); font-family: var(--font-display, \"IBM Plex Sans Condensed\", \"Arial Narrow\", sans-serif); font-size: 0.875rem; font-weight: 600; letter-spacing: 0.015em; cursor: pointer; transition: border-color 150ms cubic-bezier(0.16,1,0.3,1), background-color 150ms cubic-bezier(0.16,1,0.3,1), color 150ms cubic-bezier(0.16,1,0.3,1), transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn:hover { border-color: var(--text, #efeee9); background: var(--soft-surface, #202524); } .ds-btn:focus-visible { outline: 2px solid var(--accent-text, #ddb99f); outline-offset: 2px; } .ds-btn:active { transform: translateY(1px); } .ds-btn:disabled { border-color: var(--rule, #303533); background: transparent; color: var(--label, #808682); cursor: not-allowed; opacity: 0.72; }"
+    },
+    {
+      "name": "Accent Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "The single high-contrast action per view: inverted bone-white fill with a copper stripe inset on its right edge.",
+      "html": "<button class=\"ds-btn-accent\" type=\"button\">Generate reflection</button>",
+      "css": ".ds-btn-accent { position: relative; display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem 1rem; border: 1px solid var(--text, #efeee9); border-radius: var(--radius-md, 0.25rem); background: var(--text, #efeee9); box-shadow: inset -0.25rem 0 var(--accent, #b78a68); color: var(--bg, #0c0d0d); font-family: var(--font-display, \"IBM Plex Sans Condensed\", \"Arial Narrow\", sans-serif); font-size: 0.875rem; font-weight: 600; letter-spacing: 0.015em; cursor: pointer; transition: border-color 150ms cubic-bezier(0.16,1,0.3,1), background-color 150ms cubic-bezier(0.16,1,0.3,1), transform 150ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-accent:hover { border-color: var(--accent-text, #ddb99f); background: var(--accent-text, #ddb99f); color: var(--bg, #0c0d0d); } .ds-btn-accent:focus-visible { outline: 2px solid var(--accent-text, #ddb99f); outline-offset: 2px; } .ds-btn-accent:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Instrument Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field on the commentary plane; focus turns the border copper and adds a copper outline plus an ambient seat.",
+      "html": "<label class=\"ds-field-label\" for=\"ds-entry-title\">Entry title</label><input class=\"ds-field\" id=\"ds-entry-title\" type=\"text\" placeholder=\"Untitled\">",
+      "css": ".ds-field-label { display: block; margin-bottom: 0.5rem; color: var(--label, #808682); font-family: var(--font-measure, \"IBM Plex Mono\", monospace); font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; } .ds-field { display: block; width: 100%; min-height: 2.75rem; padding: 0.75rem; border: 1px solid var(--control-border, #68716c); border-radius: var(--radius-md, 0.25rem); background: linear-gradient(180deg, rgba(255,255,255,0.018), transparent), var(--commentary-plane, #181b1b); color: var(--text, #efeee9); caret-color: var(--accent-text, #ddb99f); font-family: var(--font-ui, \"IBM Plex Sans\", ui-sans-serif, system-ui, sans-serif); font-size: 1rem; transition: border-color 150ms cubic-bezier(0.16,1,0.3,1), background-color 150ms cubic-bezier(0.16,1,0.3,1), box-shadow 150ms cubic-bezier(0.16,1,0.3,1); } .ds-field::placeholder { color: var(--label, #808682); opacity: 1; } .ds-field:focus-visible { border-color: var(--accent, #b78a68); outline: 2px solid var(--accent-text, #ddb99f); outline-offset: 2px; box-shadow: 0 0.45rem 1.2rem rgba(0,0,0,0.16); }"
+    },
+    {
+      "name": "Horizontal Instrument Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "The top bar's divided nav cells with stroked SVG icons; the active cell carries a copper wash and a 2px copper bar that grows into place.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav-link\" href=\"#\" aria-current=\"page\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 5h16M4 12h16M4 19h16\"/></svg>Timeline</a><a class=\"ds-nav-link\" href=\"#\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h9l3 3v15H6zM14 3v4h4M9 11h6M9 15h6\"/></svg>Report</a><a class=\"ds-nav-link\" href=\"#\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 5h16v11H9l-5 4z\"/></svg>Conversation</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--rule-strong, #484f4b); background: linear-gradient(180deg, rgba(255,255,255,0.024), transparent 55%), var(--chrome, #101212); } .ds-nav::-webkit-scrollbar { display: none; } .ds-nav-link { position: relative; display: inline-flex; min-width: max-content; min-height: 4.75rem; align-items: center; gap: 0.5rem; padding: 0 1.5rem; border-right: 1px solid var(--rule, #303533); color: var(--tertiary, #9a9f9b); font-family: var(--font-display, \"IBM Plex Sans Condensed\", \"Arial Narrow\", sans-serif); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.02em; text-decoration: none; white-space: nowrap; transition: color 150ms cubic-bezier(0.16,1,0.3,1), background-color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-nav-icon { width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; } .ds-nav-link::after { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--accent, #b78a68); content: \"\"; opacity: 0; transform: scaleX(0.2); transition: opacity 150ms cubic-bezier(0.16,1,0.3,1), transform 420ms cubic-bezier(0.16,1,0.3,1); } .ds-nav-link:hover { background: var(--soft-surface, #202524); color: var(--text, #efeee9); } .ds-nav-link:focus-visible { outline: 2px solid var(--accent-text, #ddb99f); outline-offset: -4px; } .ds-nav-link[aria-current=\"page\"] { background: var(--accent-soft, rgba(183,138,104,0.14)); color: var(--text, #efeee9); } .ds-nav-link[aria-current=\"page\"]::after { opacity: 1; transform: scaleX(1); }"
+    },
+    {
+      "name": "Year Dial Node",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "The signature mechanism. A calibrated 3.4rem dial per year; selecting one turns its ring copper and rotates it exactly one 15 degree graduation while counter-rotating the numeral so the reading stays upright.",
+      "html": "<div class=\"ds-year-track\"><button class=\"ds-year-node\" type=\"button\"><span class=\"ds-year-dot\"><b>412</b></span><span class=\"ds-year-label\">2021</span></button><button class=\"ds-year-node is-active\" type=\"button\" aria-pressed=\"true\"><span class=\"ds-year-dot\"><b>287</b></span><span class=\"ds-year-label\">2022</span></button><button class=\"ds-year-node\" type=\"button\"><span class=\"ds-year-dot\"><b>163</b></span><span class=\"ds-year-label\">2023</span></button></div>",
+      "css": ".ds-year-track { position: relative; display: grid; grid-auto-columns: minmax(4.5rem, 1fr); grid-auto-flow: column; padding: 1rem 1.5rem 1.5rem; border-block: 1px solid var(--rule-strong, #484f4b); background: linear-gradient(90deg, rgba(255,255,255,0.018), transparent 45%), var(--entry-plane, #131616); } .ds-year-track::before { position: absolute; top: 2.7rem; right: 3.15rem; left: 3.15rem; height: 1px; background: var(--rule-strong, #484f4b); content: \"\"; } .ds-year-node { position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.5rem; padding: 0; border: 0; background: transparent; color: var(--label, #808682); font: 400 0.6875rem/1 var(--font-measure, \"IBM Plex Mono\", monospace); cursor: pointer; } .ds-year-dot { position: relative; display: grid; width: 3.4rem; height: 3.4rem; place-items: center; border: 1px solid var(--rule-strong, #484f4b); border-radius: 50%; background: radial-gradient(circle, var(--entry-plane, #131616) 0 46%, transparent 47%), repeating-conic-gradient(from 0deg, var(--rule-strong, #484f4b) 0 1deg, transparent 1deg 15deg); color: var(--prose, #c9cbc6); font-size: 0.75rem; font-variant-numeric: tabular-nums; transition: border-color 150ms cubic-bezier(0.16,1,0.3,1), color 150ms cubic-bezier(0.16,1,0.3,1), transform 420ms cubic-bezier(0.16,1,0.3,1); } .ds-year-dot b { font-weight: 400; transition: transform 420ms cubic-bezier(0.16,1,0.3,1); } .ds-year-label { font-variant-numeric: tabular-nums; } .ds-year-node:hover .ds-year-dot { border-color: var(--tertiary, #9a9f9b); color: var(--text, #efeee9); } .ds-year-node:focus-visible { outline: 2px solid var(--accent-text, #ddb99f); outline-offset: 3px; } .ds-year-node.is-active { color: var(--text, #efeee9); } .ds-year-node.is-active .ds-year-dot { border-color: var(--accent, #b78a68); color: var(--accent-text, #ddb99f); transform: rotate(15deg); } .ds-year-node.is-active .ds-year-dot b { transform: rotate(-15deg); }"
+    },
+    {
+      "name": "Archive Row",
+      "kind": "custom",
+      "refersTo": "archive-row",
+      "description": "The dense records table row: tabular date and word count, ellipsized title, ninth-of-a-percent zebra, and a copper left mark on hover.",
+      "html": "<div class=\"ds-archive\"><div class=\"ds-archive-head\"><span>Date</span><span>Title</span><span>Words</span><span>State</span></div><a class=\"ds-archive-row\" href=\"#\"><time datetime=\"2022-04-18\">2022-04-18</time><span class=\"ds-archive-title\">The long way back from the coast road</span><span class=\"ds-archive-words\">1,284</span><span class=\"ds-status\"><i class=\"ds-status-glyph\" aria-hidden=\"true\"></i>Done</span></a><a class=\"ds-archive-row\" href=\"#\"><time datetime=\"2022-04-11\">2022-04-11</time><span class=\"ds-archive-title\">Notes toward an argument I keep losing</span><span class=\"ds-archive-words\">906</span><span class=\"ds-status\"><i class=\"ds-status-glyph\" aria-hidden=\"true\"></i>Pending</span></a></div>",
+      "css": ".ds-archive { overflow: hidden; border: 1px solid var(--rule-strong, #484f4b); border-radius: var(--radius-md, 0.25rem); background: linear-gradient(112deg, rgba(255,255,255,0.018), transparent 34%), var(--entry-plane, #131616); box-shadow: 0 1.2rem 3rem rgba(0,0,0,0.14); } .ds-archive-head { display: grid; grid-template-columns: 7rem minmax(0,1fr) 4rem 7rem; gap: 0.75rem; padding: 0.8rem 1.5rem; border-bottom: 1px solid var(--rule-strong, #484f4b); background: var(--chrome, #101212); color: var(--label, #808682); font-family: var(--font-measure, \"IBM Plex Mono\", monospace); font-size: 0.65rem; letter-spacing: 0.07em; text-transform: uppercase; } .ds-archive-row { position: relative; display: grid; grid-template-columns: 7rem minmax(0,1fr) 4rem 7rem; min-height: 3.35rem; align-items: center; gap: 0.75rem; padding: 0 1.5rem; border-bottom: 1px solid var(--rule, #303533); color: var(--text, #efeee9); text-decoration: none; transition: background-color 150ms cubic-bezier(0.16,1,0.3,1), color 150ms cubic-bezier(0.16,1,0.3,1); } .ds-archive-row:last-child { border-bottom: 0; } .ds-archive-row:nth-child(even) { background: rgba(255,255,255,0.009); } .ds-archive-row::before { position: absolute; top: 0.7rem; bottom: 0.7rem; left: 0; width: 1px; background: var(--accent, #b78a68); content: \"\"; opacity: 0; transition: opacity 150ms cubic-bezier(0.16,1,0.3,1); } .ds-archive-row:hover { background: var(--accent-soft, rgba(183,138,104,0.14)); } .ds-archive-row:hover::before { opacity: 1; } .ds-archive-row:focus-visible { outline: 2px solid var(--accent-text, #ddb99f); outline-offset: -2px; } .ds-archive-row time { color: var(--label, #808682); font-family: var(--font-measure, \"IBM Plex Mono\", monospace); font-size: 0.6875rem; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-archive-title { overflow: hidden; font-family: var(--font-ui, \"IBM Plex Sans\", sans-serif); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; } .ds-archive-words { color: var(--tertiary, #9a9f9b); font-family: var(--font-measure, \"IBM Plex Mono\", monospace); font-size: 0.6875rem; font-variant-numeric: tabular-nums; text-align: right; } .ds-status { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--tertiary, #9a9f9b); font-family: var(--font-measure, \"IBM Plex Mono\", monospace); font-size: 0.6875rem; white-space: nowrap; } .ds-status-glyph { width: 0.5rem; height: 0.5rem; border: 1px solid var(--muted, #5f6662); border-radius: 50%; } .ds-archive-row:first-of-type .ds-status-glyph { border-color: var(--accent, #b78a68); box-shadow: inset 0 0 0 2px var(--accent, #b78a68); }"
+    },
+    {
+      "name": "Status Mark",
+      "kind": "chip",
+      "refersTo": "status-readout",
+      "description": "A 0.5rem circle plus tabular Mono text. The one place besides the year dial where a full circle is allowed; it means a condition, not decoration.",
+      "html": "<span class=\"ds-status-mark\" data-status=\"done\"><i class=\"ds-glyph\" aria-hidden=\"true\"></i>Reflection ready</span> <span class=\"ds-status-mark\" data-status=\"generating\"><i class=\"ds-glyph\" aria-hidden=\"true\"></i>Generating</span> <span class=\"ds-status-mark\" data-status=\"failed\"><i class=\"ds-glyph\" aria-hidden=\"true\"></i>Failed</span>",
+      "css": ".ds-status-mark { display: inline-flex; align-items: center; gap: 0.5rem; margin-right: 1rem; color: var(--tertiary, #9a9f9b); font-family: var(--font-measure, \"IBM Plex Mono\", monospace); font-size: 0.6875rem; font-variant-numeric: tabular-nums; } .ds-glyph { width: 0.5rem; height: 0.5rem; border: 1px solid var(--muted, #5f6662); border-radius: 50%; background: transparent; forced-color-adjust: auto; } .ds-status-mark[data-status=\"done\"] .ds-glyph { border-color: var(--accent, #b78a68); box-shadow: inset 0 0 0 2px var(--accent, #b78a68); } .ds-status-mark[data-status=\"generating\"] .ds-glyph { border-color: var(--warn, #c5a46d); animation: ds-status-pulse 1.2s ease-in-out infinite; } .ds-status-mark[data-status=\"failed\"] .ds-glyph { border-color: var(--danger-text, #dda49b); box-shadow: inset 0 0 0 2px var(--danger-text, #dda49b); } @keyframes ds-status-pulse { 50% { opacity: 0.35; } } @media (prefers-reduced-motion: reduce) { .ds-glyph { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }"
+    },
+    {
+      "name": "Toned Notice",
+      "kind": "card",
+      "refersTo": "notice",
+      "description": "The Left-Edge Tone Rule made literal: identical panel, tone carried entirely by border-left-color.",
+      "html": "<p class=\"ds-notice\" data-tone=\"saved\">Entry saved to the local archive.</p><p class=\"ds-notice\" data-tone=\"busy\">Reflection is generating against the active perspective.</p><p class=\"ds-notice\" data-tone=\"failed\">Request exceeded the model context limit. Nothing was truncated.</p>",
+      "css": ".ds-notice { margin: 0 0 0.5rem; padding: 1rem; border: 1px solid var(--rule, #303533); border-left-color: var(--muted, #5f6662); border-radius: var(--radius-sm, 0.125rem); background: var(--commentary-plane, #181b1b); color: var(--prose, #c9cbc6); font-family: var(--font-ui, \"IBM Plex Sans\", sans-serif); font-size: 0.875rem; line-height: 1.66; } .ds-notice[data-tone=\"saved\"] { border-left-color: var(--accent, #b78a68); color: var(--text, #efeee9); } .ds-notice[data-tone=\"busy\"] { border-left-color: var(--warn, #c5a46d); color: var(--text, #efeee9); } .ds-notice[data-tone=\"failed\"] { border-left-color: var(--danger-text, #dda49b); color: var(--text, #efeee9); }"
+    },
+    {
+      "name": "Reading Plane",
+      "kind": "card",
+      "refersTo": "reading-plane",
+      "description": "The expansive content plane: full-width machined surface with a calibrated tick strip on its top edge and a hard-capped measure inside.",
+      "html": "<article class=\"ds-plane\"><header class=\"ds-plane-head\"><h1>The long way back from the coast road</h1><p class=\"ds-plane-meta\">2022-04-18 &middot; Monday &middot; 1,284 words &middot; wellbeing 6</p></header><div class=\"ds-plane-prose\"><p>The measure inside a reading plane is capped even though the plane itself runs the full width of its column. That separation is the whole idea: the instrument is large, the reading is not.</p><blockquote>Evidence stays attached to its date.</blockquote><p>Prose sits at 1.0625rem on a 1.8 leading, in self-hosted IBM Plex Sans, with text-wrap set to pretty.</p></div></article>",
+      "css": ".ds-plane { position: relative; display: block; padding: clamp(2rem, 4vw, 4rem); overflow: hidden; border: 1px solid var(--rule, #303533); border-radius: var(--radius-lg, 0.375rem); background: linear-gradient(112deg, rgba(255,255,255,0.022), transparent 34%), var(--entry-plane, #131616); box-shadow: 0 1.2rem 3rem rgba(0,0,0,0.18); } .ds-plane::before { position: absolute; top: 0; right: clamp(2rem, 4vw, 4rem); left: clamp(2rem, 4vw, 4rem); height: 0.4rem; background: repeating-linear-gradient(90deg, var(--rule-strong, #484f4b) 0 1px, transparent 1px 1.5rem); content: \"\"; } .ds-plane-head h1 { max-width: 28ch; margin: 0; color: var(--text, #efeee9); font-family: var(--font-display, \"IBM Plex Sans Condensed\", \"Arial Narrow\", sans-serif); font-size: clamp(2.25rem, 4vw, 3.75rem); font-weight: 600; line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; } .ds-plane-meta { margin: 0.5rem 0 2rem; color: var(--tertiary, #9a9f9b); font-family: var(--font-measure, \"IBM Plex Mono\", monospace); font-size: 0.75rem; font-variant-numeric: tabular-nums; } .ds-plane-prose { width: min(100%, 48rem); color: var(--prose, #c9cbc6); font-family: var(--font-ui, \"IBM Plex Sans\", sans-serif); font-size: 1.0625rem; line-height: 1.8; text-wrap: pretty; } .ds-plane-prose p { margin: 0 0 1.15em; } .ds-plane-prose blockquote { margin: 1.5em 0; padding-left: 1.5rem; border-left: 1px solid var(--accent, #b78a68); color: var(--text, #efeee9); font-size: 1.05em; } @media (max-width: 43.75rem) { .ds-plane { padding: 2rem 1.5rem; box-shadow: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Optical Aperture Instrument",
+    "overview": "Unflincher is built to feel like a piece of blackened-aluminum measuring equipment that happens to hold a journal archive. Every surface is a machined plane: near-black (#0c0d0d), squared off at 2-6px, separated from its neighbours by a single hairline rule rather than by a drop shadow or a card gutter. Text is bone-white ink engraved onto that metal. There is exactly one warm colour in the entire system, an oxidized copper (#b78a68), and it is spent only where the instrument is actually pointing: focus, selection, active route, streaming output, evidence marks. Everything else is neutral.\n\nThe refinement comes from proportion and precision, not decoration. Planes are large and confident - an entry, a report, or a draft occupies a full-viewport reading field with a strictly capped 46-52rem measure inside it. Structural boundaries are calibrated: the top bar, the page heading, the entry plane, and the writing editor all carry a repeating 1px tick strip along their edge, the way a rule carries graduations. Numbers are treated as instrument readings - always IBM Plex Mono, always tabular, always small. Nothing in this system uses a number as a trophy.\n\nMotion is a mechanism, not an atmosphere. Nothing loops for decoration. Animation exists in four places only: a panel resolving into focus (focus-resolve, a blur-and-clip-path settle), a selection mark travelling under a tab or nav cell, the timeline rail's baseline drawing itself once on load, and pulse states that report live work (streaming caret, generating status glyph, skeleton). Every one of them is neutralized under prefers-reduced-motion: reduce, and the whole system survives forced-colors: active with its decorative strips suppressed and its state marks handed back to the OS.",
+    "keyCharacteristics": [
+      "One accent hue, spent only on state - never on a resting surface",
+      "Four-step neutral plane tonality carrying depth before any shadow does",
+      "Hairline (1px) rules as the primary structural device",
+      "Calibrated tick strips on structural edges; circles reserved for chronology and state",
+      "Three self-hosted IBM Plex faces with strictly separated jobs",
+      "Expansive planes containing a hard-capped reading measure",
+      "Motion only where real state changes; full reduced-motion and forced-colors fallbacks"
+    ],
+    "rules": [
+      { "name": "The Single Copper Rule", "body": "There is one accent hue in this system and it marks state, never material. Copper may appear as a 1px edge, a 2px underline, a small circular ring, a filled progress track, or a 14%-alpha wash - and nowhere else. If a surface is copper at rest, the rule is broken.", "section": "colors" },
+      { "name": "The Two Coppers Rule", "body": "--accent (#b78a68) draws marks; --accent-text (#ddb99f) writes text and draws focus outlines. Never invert them: copper-on-dark text at the mark weight does not hold contrast.", "section": "colors" },
+      { "name": "The Left-Edge Tone Rule", "body": "A panel's tone is set by recolouring its left border only. border-left-color carries the whole vocabulary - copper for saved and for assistant voice, brass for busy, oxide for failed, muted for neutral - while the panel's background, radius, and remaining three borders stay identical. Tone never changes a plane's fill.", "section": "colors" },
+      { "name": "The Three Face Rule", "body": "Condensed for structure, Sans for prose, Mono for anything measured. A face never takes another's job: no Mono headings, no Condensed paragraphs, no Sans timestamps.", "section": "typography" },
+      { "name": "The Tabular Truth Rule", "body": "Every figure that can change - dates, counts, word totals, version numbers, densities, wellbeing scores - is IBM Plex Mono with font-variant-numeric: tabular-nums. Numbers must not shift horizontally when they update; a readout that jitters is a readout you cannot trust.", "section": "typography" },
+      { "name": "The No Hero Metric Rule", "body": "Numbers never take display scale. The largest figure anywhere in the shipped build is a 0.75rem mono report stat; year counts sit at 0.75rem inside a 3.4rem dial; word counts sit at 0.6875rem. Statistics are calibration marks, not headlines. Never promote a count to a heading size to make it feel impressive.", "section": "typography" },
+      { "name": "The Horizontal Instrument Rule", "body": "Primary navigation is a horizontal band of divided cells inside the top bar at every width. It scrolls horizontally (overflow-x: auto, scrollbar hidden) rather than collapsing into a hamburger, and it announces its own overflow with a 1.75rem sticky gradient fade terminated by a 1px copper right edge. Destinations stay visible; the instrument never hides its controls behind a menu.", "section": "layout" },
+      { "name": "The Reading Plane Rule", "body": "A reading plane is full-width; the text inside it is not. Planes fill their column, and the prose within is capped at --reading-max (48rem) / --measure (46rem) / 52rem depending on surface. Never widen the measure to fill the plane, and never shrink the plane to fit the measure.", "section": "layout" },
+      { "name": "The Sticky Rail Rule", "body": "Apparatus (report rail, session ledger, writing ledger) sticks below the bar on desktop and goes static in flow on mobile. Rails never become drawers or modals.", "section": "layout" },
+      { "name": "The Ambient-Only Rule", "body": "Every shadow in this system is 0 <y> <blur> rgba(0,0,0,a) with a <= 0.22 and no x-offset, no spread, no colour. Shadows seat a plane at rest; they are never a hover response and never a hard offset silhouette.", "section": "elevation" },
+      { "name": "The Hairline-First Rule", "body": "Reach for a 1px rule and the next plane value before reaching for a shadow. If two regions are distinguishable by tone and a --rule-strong hairline, they get no shadow at all.", "section": "elevation" },
+      { "name": "The Square Plane Rule", "body": "No radius above 0.375rem on any plane, and 0 on anything that reads as a rail, row, or tab. Rounded, floating cards are the anti-reference for this system.", "section": "shapes" },
+      { "name": "The Circle-For-Chronology Rule", "body": "border-radius: 50% is reserved for chronology and state. It appears twice in the shipped build: the 3.4rem year dial and the 0.5rem status glyph. A circle here means \"a point in time\" or \"a condition\", never \"an avatar\" or \"a decorative bullet\".", "section": "shapes" },
+      { "name": "The Calibrated Edge Rule", "body": "Structural edges may carry a repeating 1px tick strip; content edges may not. Ticks mark where the chassis ends, not where a paragraph ends.", "section": "shapes" },
+      { "name": "The Focus-Resolve Rule", "body": "Panels resolve into focus; they do not slide, fade in from nothing, or scale up. focus-resolve is the arrival animation for this system.", "section": "components" },
+      { "name": "The State-Only Motion Rule", "body": "Motion is permitted for exactly five events: focus, selection, streaming, navigation, and state transition. Nothing animates on load for effect, and nothing loops unless it is reporting live work.", "section": "components" },
+      { "name": "The Ten-Bucket Rule", "body": "Quantities render in ten discrete steps via a data-* attribute, never as an inline continuous style. The instrument reports graduations, and the CSS stays free of injected values.", "section": "components" }
+    ],
+    "dos": [
+      "Do spend copper (#b78a68) only as a mark - a 1px edge, a 2px underline, a ring, a filled track, or a 14%-alpha wash - and use #ddb99f whenever copper has to be read as text or a focus ring.",
+      "Do set panel tone by recolouring border-left-color alone (copper / brass / oxide / muted), leaving the fill, radius, and other three borders untouched.",
+      "Do render every changeable figure in IBM Plex Mono with font-variant-numeric: tabular-nums, at label or readout scale (0.6875-0.75rem).",
+      "Do keep the three faces in their lanes: Condensed for headings and controls, Sans for prose, Mono for measurement.",
+      "Do build depth from the four-step plane ladder (#0c0d0d to #101212 to #131616 to #181b1b) and 1px hairlines before adding any shadow.",
+      "Do cap reading measure at 46-52rem inside planes that themselves run full width.",
+      "Do keep navigation horizontal at every breakpoint, and mark horizontal overflow with the sticky gradient fade terminated by a 1px copper edge.",
+      "Do guard hover states with @media (hover: hover) and (pointer: fine) and give every interactive target a 2.75rem minimum under @media (pointer: coarse).",
+      "Do ship a forced-colors: active branch for anything whose meaning is carried by colour or by a decorative strip: suppress the tick strips, set forced-color-adjust: auto on state marks, and give the active nav cell a currentColor outline.",
+      "Do express quantities in ten discrete data-* buckets rather than injecting inline percentage styles."
+    ],
+    "donts": [
+      "Don't use copper as a resting surface fill, a body-text colour, or a gradient. One accent, spent on state only.",
+      "Don't promote a number to heading scale. No hero metrics, no oversized counters, no stat blocks that outrank the prose they describe - the largest figure in this system is 0.75rem.",
+      "Don't place a decorative kicker or eyebrow above a heading. The .page-eyebrow slot exists for a literal machine readout (an HTTP status code) and for nothing else; a mono label above a headline that only restates the section is not part of this system.",
+      "Don't exceed --radius-lg (0.375rem) on any plane, and don't round rails, rows, tabs, or tracks at all. --radius-pill belongs to the scrollbar thumb.",
+      "Don't add hard-offset, spread, or coloured shadows, and don't introduce shadow on hover. Shadows are ambient, black, zero-x-offset, and alpha <= 0.22.",
+      "Don't replace the archive table with a card grid, or trade tabular density for whitespace on mobile - reflow the columns instead.",
+      "Don't collapse primary navigation into a hamburger or a drawer, and don't turn a sticky rail into a modal.",
+      "Don't animate anything that is not real focus, selection, streaming, navigation, or a state transition; no ambient loops, no parallax, no scroll-driven decoration in the application.",
+      "Don't use icon fonts or emoji. Icons come from the inline SVG sprite as stroked 24-unit paths at stroke-width: 1.45, fill: none, stroke: currentColor.",
+      "Don't rely on a system or webfont-CDN display face. All three faces are self-hosted woff2 with font-display: swap and font-synthesis: none.",
+      "Don't author new rules against --accent-teal, --accent-teal-text, or --accent-teal-soft. They are back-compatibility aliases that resolve to the copper tokens; new work targets --accent / --accent-text / --accent-soft directly."
+    ],
+    "notCanonized": "The public landing page's one-off persuasion composition (the split hero grid, the scaled screenshot artifact frames, the artifact-focus entrance, the js-reveal scroll reveal, and the final CTA band) is surface-local and stays in .impeccable/surfaces/site-index-html.md; it is not a system rule. The .path-label mono micro-label is recorded only in its functional column-label role, never as a headline kicker. No hero-metric pattern is recorded - the build's own report stats deliberately refuse it at 0.75rem."
+  }
+}

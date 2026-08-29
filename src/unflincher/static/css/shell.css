@@ -261,6 +261,17 @@
     min-height: 3.4rem;
   }
 
+  .primary-nav::after {
+    position: sticky;
+    right: 0;
+    flex: 0 0 1.75rem;
+    margin-left: -1.75rem;
+    pointer-events: none;
+    border-right: 1px solid var(--accent);
+    background: linear-gradient(90deg, transparent, var(--chrome));
+    content: "";
+  }
+
   .primary-nav a {
     min-height: 3.4rem;
   }

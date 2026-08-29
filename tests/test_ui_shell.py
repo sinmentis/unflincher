@@ -126,6 +126,9 @@ def test_app_shell_uses_a_persistent_horizontal_instrument_header():
     assert "white-space: nowrap" in link
     ticks = declarations(".app-topbar::after")
     assert "repeating-linear-gradient" in ticks
+    overflow_cue = declarations(".primary-nav::after")
+    assert "position: sticky" in overflow_cue
+    assert "border-right: 1px solid var(--accent)" in overflow_cue
 
 
 def test_html_404_is_branded_but_json_404_keeps_api_shape(client):

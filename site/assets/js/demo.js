@@ -375,7 +375,7 @@ function renderReport(data) {
     escapeHtml(entries.length ? entries[entries.length - 1].date : "") +
     ' · 0 behind</p><div class="product-report-stats"><div><strong>' +
     entries.length +
-    "</strong><span>Entries analyzed</span></div><div><strong>3</strong><span>Reports created</span></div><div><strong>0</strong><span>Entries behind</span></div></div></header>" +
+    "</strong><span>Entries analyzed</span></div><div><strong>3</strong><span>Report versions</span></div><div><strong>0</strong><span>Entries behind</span></div></div></header>" +
     '<div class="product-perspective">Perspective: Analyst</div><div class="product-report-prose"><h2>' +
     escapeHtml(report.title || "Life Report") +
     "</h2>" +

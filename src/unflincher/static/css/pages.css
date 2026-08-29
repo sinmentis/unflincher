@@ -9,6 +9,7 @@
   position: relative;
   width: 100%;
   min-width: 0;
+  min-height: calc(100dvh - var(--bar-height) - var(--space-7));
   padding: clamp(var(--space-6), 4vw, var(--space-8));
   overflow: hidden;
   border: 1px solid var(--rule);
@@ -619,35 +620,47 @@
 .report-heading .page-metadata { font-variant-numeric: tabular-nums; }
 
 .report-stats-strip {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
   margin-top: var(--space-5);
-  padding-top: var(--space-5);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--rule-strong);
 }
 
 .report-stat {
-  display: flex;
+  position: relative;
+  display: grid;
   min-width: 0;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: 0 var(--space-4);
-  border-right: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 
-.report-stat:first-child { padding-left: 0; }
-.report-stat:last-child { border-right: 0; }
+.report-stat::before {
+  position: absolute;
+  top: calc(var(--space-4) * -1);
+  left: 0;
+  width: 1px;
+  height: var(--space-2);
+  background: var(--accent);
+  content: "";
+}
 
 .report-stat-value {
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: 1.75rem;
+  grid-column: 2;
+  color: var(--accent-text);
+  font-family: var(--font-measure);
+  font-size: 0.75rem;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: 1.2;
 }
 
 .report-stat-label {
+  grid-column: 1;
+  grid-row: 1;
   color: var(--label);
   font-family: var(--font-measure);
   font-size: 0.62rem;
@@ -852,7 +865,7 @@
   isolation: isolate;
   grid-column: 2;
   grid-row: 1 / span 4;
-  min-height: calc(100dvh - var(--bar-height) - (var(--space-7) * 2));
+  min-height: calc(100dvh - var(--bar-height) - var(--space-7));
   padding: clamp(var(--space-6), 4vw, var(--space-8));
   overflow: hidden;
   border: 1px solid var(--rule);
@@ -1007,7 +1020,7 @@
 
 .workshop-test-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: var(--space-3);
   margin-top: var(--space-4);
@@ -1017,6 +1030,13 @@
 .workshop-test-controls select,
 .workshop-settings-row select {
   min-width: 0;
+}
+
+.workshop-test-controls .button {
+  min-width: 4.75rem;
+  justify-self: end;
+  padding-inline: var(--space-5);
+  white-space: nowrap;
 }
 
 .workshop-panel .analysis-prose {
@@ -1236,6 +1256,12 @@
     min-height: 3.75rem;
   }
 
+  .archive-title {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
   .archive-row time,
   .archive-words,
   .archive-row .status-mark {
@@ -1246,18 +1272,6 @@
     padding: var(--space-6) var(--space-5);
     box-shadow: none;
   }
-
-  .report-stats-strip {
-    grid-template-columns: 1fr;
-  }
-
-  .report-stat {
-    padding: var(--space-3) 0;
-    border-right: 0;
-    border-bottom: 1px solid var(--rule);
-  }
-
-  .report-stat:last-child { border-bottom: 0; }
 
   .conversation-message {
     grid-template-columns: 1fr;
