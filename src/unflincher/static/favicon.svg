@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#d0645a"/>
-  <text x="32" y="44" fill="#11100f" font-family="serif" font-size="38"
-        font-weight="700" text-anchor="middle">诤</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Unflincher">
+  <rect width="64" height="64" fill="#0c0d0d"/>
+  <rect x="7" y="7" width="50" height="50" fill="#151919" stroke="#b78a68" stroke-width="2"/>
+  <path d="M7 17h5M7 47h5M52 17h5M52 47h5" stroke="#48514e" stroke-width="2"/>
+  <text x="32" y="43" fill="#f0eee8" font-family="Arial Narrow, sans-serif" font-size="32" font-weight="600" text-anchor="middle">U</text>
 </svg>

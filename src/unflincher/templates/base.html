@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#111210">
+  <meta name="theme-color" content="#0c0d0d">
   <meta name="description" content="{{ t('meta.description') }}">
   <title>{% block title %}{{ t("nav.title") }}{% endblock %}</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
@@ -30,6 +30,14 @@
   {% block head %}{% endblock %}
 </head>
 <body data-page="{{ page_id }}">
+  <!--
+  THESIS: Unflincher is a precision optical instrument for examining one life over time, refusing both the generic dark dashboard and decorative spectacle.
+  OWN-WORLD: Blackened aluminum, smoked glass, bone-white engraving, oxidized-copper focus marks, square planes, hairline rules, calibrated circles, and expansive reading fields.
+  STORY: The owner enters chronology, focuses one record or pattern, checks dated evidence, then writes or challenges the interpretation without losing context.
+  FIRST VIEWPORT: A horizontal instrument rail anchors navigation. Timeline opens beneath a measured heading; a calibrated year rail feeds a precise record plane, with one copper aperture marking focus.
+  FORM: Optical Aperture Instrument, fourth of seven grounded directions, seed c1d622b8.
+  FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+  -->
   <script src="/static/app.js"></script>
   {% include "partials/icon_sprite.html" %}
   <a class="skip-link" href="#main-content">{{ t("shell.skip_to_content") }}</a>

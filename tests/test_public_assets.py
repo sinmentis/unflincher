@@ -31,27 +31,32 @@ def test_public_fonts_ship_license_notices():
     assert "*.txt -text -whitespace" in rules
 
 
-def test_site_css_uses_midnight_manuscript_tokens():
+def test_site_css_uses_optical_instrument_tokens():
     css = CSS.read_text(encoding="utf-8")
     for declaration in (
-        "--night: #0e100f",
-        "--graphite: #171a18",
-        "--graphite-raised: #1d201d",
-        "--ink: #e8e4dc",
-        "--muted: #9e9a92",
-        "--line: #41433e",
-        "--accent: #c8ad78",
+        "--bg: #0c0d0d",
+        "--chrome: #101313",
+        "--entry-plane: #151919",
+        "--commentary-plane: #1a1f1e",
+        "--text: #f0eee8",
+        "--prose: #cfcdc6",
+        "--rule: #303735",
+        "--control-border: #68716c",
+        "--accent: #b78a68",
     ):
         assert declaration in css
-    assert css.count("--accent: #c8ad78") == 1
+    assert css.count("--accent: #b78a68") == 1
     assert "@font-face" in css
-    assert "Newsreader-Regular.woff2" in css
+    assert "IBMPlexSansCondensed-Regular.woff2" in css
+    assert "IBMPlexMono-Regular.woff2" in css
     assert "blur(" not in css
-    assert "box-shadow" not in css
+    assert "radial-gradient" in css
+    assert "repeating-linear-gradient" in css
 
 
-def test_public_favicon_matches_the_current_teal_product_mark():
+def test_public_favicon_matches_the_optical_product_mark():
     svg = (ROOT / "site" / "assets" / "images" / "favicon.svg").read_text(encoding="utf-8")
-    assert "#a4ded1" in svg
-    assert "#171815" in svg
+    assert "#b78a68" in svg
+    assert "#0c0d0d" in svg
+    assert "#f0eee8" in svg
     assert ">U<" in svg

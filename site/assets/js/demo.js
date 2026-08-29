@@ -234,7 +234,7 @@ function renderEntryPanel(entry, tab) {
     return (
       '<div class="product-entry-thread">' +
       '<article class="product-message product-message--user"><div class="product-message-stamp"><span>Me</span><time>09:24</time></div><p>What made the smaller step possible this time?</p></article>' +
-      '<article class="product-message product-message--assistant"><div class="product-message-stamp"><span>Mentor</span><time>09:25</time></div><p>You stopped asking the step to prove the whole future. The entry describes one Saturday session, not a permanent identity or irreversible commitment.</p></article>' +
+      '<article class="product-message product-message--assistant"><div class="product-message-stamp"><span>Unflincher</span><time>09:25</time></div><p>You stopped asking the step to prove the whole future. The entry describes one Saturday session, not a permanent identity or irreversible commitment.</p></article>' +
       '<div class="product-composer"><textarea aria-label="Conversation input" placeholder="Continue the conversation" readonly></textarea><button type="button" disabled>Send</button></div>' +
       "</div>"
     );
@@ -371,7 +371,7 @@ function renderReport(data) {
     entries.length +
     " entries · " +
     escapeHtml(entries[0] ? entries[0].date : "") +
-    " — " +
+    " to " +
     escapeHtml(entries.length ? entries[entries.length - 1].date : "") +
     ' · 0 behind</p><div class="product-report-stats"><div><strong>' +
     entries.length +
@@ -414,7 +414,7 @@ function renderConversation(data) {
     .join("");
   var messages = (conversation.messages || [])
     .map(function (message, index) {
-      var role = message.role === "assistant" ? "Mentor" : "Me";
+      var role = message.role === "assistant" ? "Unflincher" : "Me";
       return (
         '<article class="product-message product-message--' +
         escapeHtml(message.role) +

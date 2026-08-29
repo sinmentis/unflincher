@@ -40,7 +40,7 @@ def test_get_ui_state(path, active_nav, page_id):
 
 def test_base_document_has_desktop_workspace_metadata_and_landmarks(client):
     body = client.get("/").text
-    assert '<meta name="theme-color" content="#111210">' in body
+    assert '<meta name="theme-color" content="#0c0d0d">' in body
     assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in body
     assert 'class="skip-link" href="#main-content"' in body
     assert 'class="app-topbar"' in body
@@ -82,7 +82,7 @@ def test_primary_nav_exposes_each_destination_once(client):
 
 
 def test_mobile_back_link_targets_the_right_hub_on_every_non_timeline_page(client):
-    # Below 700px, every page but Timeline swaps the desktop rail for one contextual link.
+    # Below 700px, every page but Timeline swaps the global header links for one contextual link.
     # Chat sessions point back to the chat list; everything else points to Timeline.
     timeline_body = client.get("/").text
     assert "topbar-back" not in timeline_body
@@ -104,7 +104,7 @@ def test_mobile_back_link_targets_the_right_hub_on_every_non_timeline_page(clien
             assert f'data-nav="{key}"' in body
 
 
-def test_app_shell_uses_a_persistent_vertical_navigation_rail():
+def test_app_shell_uses_a_persistent_horizontal_instrument_header():
     css = SHELL_CSS.read_text()
 
     def declarations(selector):
@@ -114,13 +114,18 @@ def test_app_shell_uses_a_persistent_vertical_navigation_rail():
 
     topbar = declarations(".app-topbar")
     assert "position: fixed" in topbar
-    assert "width: var(--rail-width)" in topbar
-    assert "flex-direction: column" in topbar
+    assert "width: 100%" in topbar
+    assert "height: var(--bar-height)" in topbar
+    assert "grid-template-columns: var(--brand-width) minmax(0, 1fr)" in topbar
     nav = declarations(".primary-nav")
-    assert "flex-direction: column" in nav
+    assert "display: flex" in nav
+    assert "overflow-x: auto" in nav
     link = declarations(".primary-nav a")
-    assert "grid-template-columns: 1.25rem minmax(0, 1fr)" in link
+    assert "display: inline-flex" in link
+    assert "min-height: var(--bar-height)" in link
     assert "white-space: nowrap" in link
+    ticks = declarations(".app-topbar::after")
+    assert "repeating-linear-gradient" in ticks
 
 
 def test_html_404_is_branded_but_json_404_keeps_api_shape(client):
@@ -170,7 +175,9 @@ def test_html_500_is_branded_but_json_500_keeps_api_shape(tmp_path, monkeypatch)
 def test_favicon_and_ordered_stylesheets_are_served(client):
     favicon = client.get("/static/favicon.svg")
     assert favicon.status_code == 200
-    assert "诤" in favicon.text
+    assert 'fill="#0c0d0d"' in favicon.text
+    assert 'stroke="#b78a68"' in favicon.text
+    assert ">U<" in favicon.text
     body = client.get("/").text
     names = ["tokens.css", "base.css", "shell.css", "components.css", "pages.css"]
     positions = [body.index(f"/static/css/{name}") for name in names]

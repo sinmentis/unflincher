@@ -180,40 +180,39 @@ def test_entry_commentary_generation_uses_quiet_buttons():
         assert "button--accent" not in button.group(0)
 
 
-def test_new_entry_title_uses_moderate_editorial_scale():
+def test_new_entry_title_matches_the_entry_display_hierarchy():
     css = PAGES_CSS.read_text()
     title = _rule_body(css, ".writing-title")
-    assert "font: 600 clamp(2rem, 3vw, 2.25rem)" in title
+    assert "font: 600 clamp(2.25rem, 4vw, 3.75rem)" in title
+    assert "max-width: 52rem" in title
     for theatrical_size in ("6rem", "15vw", "4.5rem"):
         assert theatrical_size not in title
 
 
-def test_page_titles_use_a_compact_shared_hierarchy():
+def test_page_titles_use_the_shared_instrument_hierarchy():
     base = (STATIC_JS / "css" / "base.css").read_text()
     components = (STATIC_JS / "css" / "components.css").read_text()
     pages = PAGES_CSS.read_text()
 
-    base_h1 = re.search(r"(?m)^h1\s*\{([^}]*)\}", base)
-    assert base_h1 is not None
-    assert "font-weight: 600" in base_h1.group(1)
+    assert "font-weight: 600" in _rule_body(base, "h1")
     entry_heading = _rule_body(pages, ".entry-record .page-heading")
     assert "margin-bottom: var(--space-2)" in entry_heading
     assert "border-bottom: 0" in entry_heading
-    assert "clamp(2rem, 3vw, 2.25rem)" in _rule_body(
+    assert "clamp(2.25rem, 4vw, 3.75rem)" in _rule_body(
         pages, ".entry-record .page-heading h1"
     )
-    assert "font-size: 2rem" in _rule_body(
+    assert "font-size: var(--text-xl)" in _rule_body(
         pages, ".timeline-document .page-heading h1"
     )
-    assert "font-size: 2rem" in _rule_body(
+    assert "font-size: var(--text-xl)" in _rule_body(
         pages, ".report-document .page-heading h1"
     )
-    assert "font-size: 2rem" in _rule_body(
+    assert "font-size: clamp(2rem, 4vw, 3.25rem)" in _rule_body(
         pages, ".conversation-heading h1"
     )
     empty_title = _rule_body(components, ".empty-state h2")
-    assert "font-size: 1.375rem" in empty_title
-    assert "font-weight: 600" in empty_title
+    assert "font-size: 1.75rem" in empty_title
+    assert "font-weight: 600" in _rule_body(base, "h2")
 
 
 def test_reading_surfaces_keep_a_comfortable_measure():
@@ -223,9 +222,9 @@ def test_reading_surfaces_keep_a_comfortable_measure():
 
     assert "--reading-max: 48rem" in tokens
     assert "--measure: 46rem" in tokens
-    assert "--leading-reading: 1.82" in tokens
-    assert "max-width: 80rem" in _rule_body(pages, ".diary-prose")
-    assert "max-width: 80rem" in _rule_body(pages, ".report-prose")
+    assert "--leading-reading: 1.8" in tokens
+    assert "max-width: 48rem" in _rule_body(pages, ".diary-prose")
+    assert "max-width: 52rem" in _rule_body(pages, ".report-prose")
     assert "minmax(0, var(--measure))" in _rule_body(components, ".conversation-message")
 
 
@@ -238,8 +237,9 @@ def test_interaction_motion_is_targeted_and_keyboard_navigation_is_instant():
     assert "transition: all" not in css
     assert "scale(0)" not in css
     assert "animation: page-enter" not in css
-    assert "cubic-bezier(0.23, 1, 0.32, 1)" in css
-    assert "transform: scale(0.98)" in css
+    assert "cubic-bezier(0.16, 1, 0.3, 1)" in css
+    assert ".button:active { transform: translateY(1px); }" in css
+    assert "transform: rotate(15deg)" in css
     assert 'thumb.style.transitionDuration = "0ms"' in entry_js
     assert "activate(target, {focus: true, instant: true})" in entry_js
 
@@ -275,7 +275,7 @@ def test_desktop_workspace_page_roles_exist():
         assert f'data-role="{role}"' in source
 
 
-def test_visual_contract_has_no_quiet_brutalism_artifacts():
+def test_visual_contract_uses_the_optical_instrument_language():
     source = _template_source()
     css = "\n".join(
         path.read_text() for path in sorted((STATIC_JS / "css").glob("*.css"))
@@ -285,11 +285,14 @@ def test_visual_contract_has_no_quiet_brutalism_artifacts():
         "command-navigation",
         "mobile-command-bar",
         "archive-sequence",
-        "box-shadow",
-        "IBM Plex",
         "#d0645a",
+        "#a4ded1",
     ):
         assert forbidden not in source + css
+    assert 'font-family: "IBM Plex Sans Condensed"' in css
+    assert "--accent: #b78a68" in css
+    assert "repeating-conic-gradient" in css
+    assert "box-shadow" in css
 
 
 def test_mobile_layouts_collapse_in_source_order():
@@ -316,9 +319,12 @@ def test_timeline_layout_returns_full_width_to_the_archive():
     assert "margin-inline" not in body
     assert "grid-template-columns" not in body
     track = _rule_body(css, ".timeline-year-track")
-    assert "grid-auto-columns: minmax(3.75rem, 1fr)" in track
+    assert "grid-auto-columns: minmax(4.5rem, 1fr)" in track
     assert "grid-auto-flow: column" in track
-    assert "animation: timeline-node-enter" in _rule_body(css, ".year-node")
+    assert "animation: timeline-line-reveal" in _rule_body(
+        css, ".timeline-year-track::before"
+    )
+    assert "animation" not in _rule_body(css, ".year-node")
 
 
 def test_entry_layout_uses_the_removed_rail_space_for_reading():
@@ -328,7 +334,7 @@ def test_entry_layout_uses_the_removed_rail_space_for_reading():
     assert "max-width" not in body
     assert "margin-inline" not in body
     assert "grid-template-columns" not in body
-    assert "max-width: 80rem" in _rule_body(css, ".diary-prose")
+    assert "max-width: 48rem" in _rule_body(css, ".diary-prose")
     source = (TEMPLATES / "entry_detail.html").read_text()
     assert "entry-context" not in source
     assert "entry-adjacent" not in source
@@ -342,10 +348,10 @@ def test_report_and_writing_layouts_use_the_full_desktop_workspace():
         assert "max-width" not in body
         assert "margin-inline" not in body
 
-    assert "max-width: 80rem" in _rule_body(css, ".report-prose")
-    assert "max-width: 80rem" in _rule_body(css, ".writing-title")
-    assert "max-width: 80rem" in _rule_body(css, ".writing-body")
-    assert "max-width: 80rem" in _rule_body(css, ".entry-word-count")
+    assert "max-width: 52rem" in _rule_body(css, ".report-prose")
+    assert "max-width: 52rem" in _rule_body(css, ".writing-title")
+    assert "max-width: 52rem" in _rule_body(css, ".writing-body")
+    assert "max-width: 52rem" in _rule_body(css, ".entry-word-count")
 
 
 def test_conversation_titles_wrap_instead_of_truncating():
@@ -358,15 +364,13 @@ def test_conversation_titles_wrap_instead_of_truncating():
     assert "white-space: normal" in title
     assert "overflow-wrap: anywhere" in title
     assert "text-overflow" not in title
-    assert "grid-template-columns: minmax(22rem, 25rem) minmax(0, 1fr)" in _rule_body(
+    assert "grid-template-columns: minmax(19rem, 22rem) minmax(0, 1fr)" in _rule_body(
         pages, ".chat-layout"
     )
 
 
 def test_report_mobile_tabs_mirror_entry_sticky_tab_pattern():
-    """Life Report's mobile "Report"/"History" tabs are a sticky jump-link strip: hidden at
-    desktop, a sticky flex row with a teal active underline once the single-breakpoint media
-    query collapses the two-column layout."""
+    """Life Report keeps its report/history jump links sticky after the mobile reflow."""
     css = PAGES_CSS.read_text()
     assert "display: none" in _rule_body(css, ".report-mobile-tabs")
 
@@ -452,72 +456,38 @@ def _contrast_ratio(first: str, second: str) -> float:
 
 
 def test_approved_text_and_control_pairings_meet_wcag_aa():
-    surfaces = ("#111210", "#171815", "#1a1b18", "#1e201c", "#242620")
-    for foreground in ("#f2f0e9", "#cbc8bf"):
+    surfaces = ("#0c0d0d", "#101212", "#131616", "#181b1b", "#202524")
+    for foreground in ("#efeee9", "#c9cbc6", "#9a9f9b"):
         for background in surfaces:
             assert _contrast_ratio(foreground, background) >= 4.5
     for background in surfaces:
-        assert _contrast_ratio("#92958e", background) >= 3.0
+        assert _contrast_ratio("#68716c", background) >= 3.0
+    for background in surfaces[:-1]:
+        assert _contrast_ratio("#808682", background) >= 4.5
 
     css = "\n".join(
         path.read_text() for path in sorted((STATIC_JS / "css").glob("*.css"))
     )
-    template_source = _template_source()
-    interactive_classes = set()
-    control_classes = set()
-    for tag, attributes in re.findall(
-        r"<(a|button|input|textarea|select|summary)\b([^>]*)>",
-        template_source,
-        flags=re.IGNORECASE,
-    ):
-        class_match = re.search(r"""class=["']([^"']+)["']""", attributes)
-        if not class_match:
-            continue
-        classes = {
-            name
-            for name in class_match.group(1).split()
-            if re.fullmatch(r"[A-Za-z_][\w-]*", name)
-        }
-        interactive_classes.update(classes)
-        if tag.lower() in {"button", "input", "textarea", "select"}:
-            control_classes.update(classes)
-
-    semantic_interactive = re.compile(
-        r"(^|[\s>+~,(:])(?:a|button|input|textarea|select|summary)\b",
-        flags=re.IGNORECASE,
-    )
-    semantic_control = re.compile(
-        r"(^|[\s>+~,(:])(?:button|input|textarea|select)\b",
-        flags=re.IGNORECASE,
-    )
     muted_text = re.compile(
         r"(?:^|;)\s*color\s*:\s*var\(--muted\)",
-        flags=re.IGNORECASE,
-    )
-    border_using_rule = re.compile(
-        r"border(?:-[a-z-]+)?\s*:[^;]*var\(--rule\)",
-        flags=re.IGNORECASE,
-    )
-    boundary_using_rule = re.compile(
-        r"border(?:-color)?\s*:[^;]*var\(--rule\)",
         flags=re.IGNORECASE,
     )
     flat_css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
     for match in re.finditer(r"([^{}]*)\{([^{}]*)\}", flat_css):
         selectors, declarations = match.groups()
         assert not muted_text.search(declarations), selectors
-        has_interactive_class = any(
-            re.search(rf"\.{re.escape(name)}(?![\w-])", selectors)
-            for name in interactive_classes
-        )
-        has_control_class = any(
-            re.search(rf"\.{re.escape(name)}(?![\w-])", selectors)
-            for name in control_classes
-        )
-        if semantic_control.search(selectors) or has_control_class:
-            assert not border_using_rule.search(declarations), selectors
-        elif semantic_interactive.search(selectors) or has_interactive_class:
-            assert not boundary_using_rule.search(declarations), selectors
+    base = (STATIC_JS / "css" / "base.css").read_text()
+    components = (STATIC_JS / "css" / "components.css").read_text()
+    controls = re.search(
+        r"input,\s*textarea,\s*select\s*\{[^}]*"
+        r"border:\s*1px solid var\(--control-border\)",
+        base,
+        flags=re.DOTALL,
+    )
+    assert controls is not None
+    assert "border: 1px solid var(--control-border)" in _rule_body(
+        components, ".button"
+    )
 
 
 def test_writing_planes_keep_the_approved_baseline_texture():
@@ -525,7 +495,7 @@ def test_writing_planes_keep_the_approved_baseline_texture():
     assert "repeating-linear-gradient" in css
 
 
-def test_legacy_css_tokens_are_removed():
+def test_retired_quiet_brutalism_tokens_are_removed():
     css = "\n".join(
         path.read_text() for path in sorted((STATIC_JS / "css").glob("*.css"))
     )
@@ -536,7 +506,6 @@ def test_legacy_css_tokens_are_removed():
         "surface-raised",
         "ink",
         "ink-soft",
-        "accent",
         "font-command",
         "font-reading",
         "font-mono",

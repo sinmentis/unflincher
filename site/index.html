@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0d0d">
   <title>Unflincher: an AI reflection partner for your journal</title>
   <meta name="description" content="Unflincher reads years of journal entries, finds recurring patterns, is designed to point back to dated entries, and keeps the interpretation open to conversation.">
   <link rel="canonical" href="https://sinmentis.github.io/unflincher/">
@@ -124,6 +125,14 @@
   <link rel="stylesheet" href="assets/css/landing.css">
 </head>
 <body>
+  <!--
+  THESIS: Unflincher is presented as a precision optical instrument for examining a life over time, not as a generic AI landing page.
+  OWN-WORLD: Blackened aluminum, smoked glass, bone-white engraving, oxidized-copper focus marks, square planes, hairline rules, calibrated circles, and restrained depth.
+  STORY: A visitor sees the archive mechanism, follows dated evidence into interpretation and Conversation, tries the fictional product, then decides whether to self-host.
+  FIRST VIEWPORT: A measured instrument header frames a concise offer beside the real fictional Timeline, with the demo action fixed on the same optical axis.
+  FORM: Optical Aperture Instrument, fourth of seven grounded directions, seed c1d622b8.
+  FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+  -->
   <header class="site-header">
     <a class="site-wordmark" href="./">Unflincher</a>
     <nav class="site-nav" aria-label="Primary">
@@ -136,7 +145,6 @@
   <main>
     <section id="hero" class="landing-section hero">
       <div class="hero-copy">
-        <p class="eyebrow">AI reflection partner</p>
         <h1>An outside perspective on years of your journal.</h1>
         <p class="hero-lede">Find recurring patterns across your Journal Archive, trace them to dated entries, and challenge the reading in conversation.</p>
         <div class="hero-actions">
@@ -149,10 +157,10 @@
           <span>Fictional Journal Archive</span>
           <span>No account and no model call in the demo.</span>
         </div>
-        <div class="artifact-frame artifact-frame--report">
-          <img src="assets/images/demo-report.png" alt="Life Report view showing a recurring pattern of delay with dated Entry References from a fictional journal." width="1440" height="900">
+        <div class="artifact-frame artifact-frame--timeline">
+          <img src="assets/images/demo-timeline.png" alt="Timeline view showing four years of a fictional Journal Archive with calibrated year counts and six dated entries." width="1440" height="900">
         </div>
-        <figcaption class="hero-caption">Life Report on fictional data. <a href="demo/?view=report">Open this view</a></figcaption>
+        <figcaption class="hero-caption">Timeline on fictional data. <a href="demo/?view=timeline">Open this view</a></figcaption>
       </figure>
     </section>
 
@@ -182,7 +190,6 @@
 
     <section id="demo" class="landing-section" data-reveal>
       <div class="section-lede">
-        <p class="eyebrow">Fictional proof</p>
         <h2>Try the product before you host it.</h2>
         <p>Switch between six current product views using fictional data. The static demo performs no model call and stores nothing in your browser.</p>
       </div>
@@ -323,7 +330,6 @@
 
     <section id="privacy" class="landing-section privacy-section" data-reveal>
       <div class="section-lede">
-        <p class="eyebrow">Privacy and setup</p>
         <h2>Know what stays local and what each request sends.</h2>
         <p>Unflincher is single-user and self-hosted. Entries, prompts, generated reflections, reports, and Conversations stay in your local SQLite database.</p>
       </div>

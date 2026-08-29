@@ -3,26 +3,174 @@
 <head>
   <meta charset="utf-8">
   <style>
+    @font-face {
+      font-family: "Plex Condensed";
+      src: url("../../site/assets/fonts/IBMPlexSansCondensed-Regular.woff2") format("woff2");
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: "Plex Condensed";
+      src: url("../../site/assets/fonts/IBMPlexSansCondensed-SemiBold.woff2") format("woff2");
+      font-weight: 600;
+    }
+    @font-face {
+      font-family: "Plex Mono";
+      src: url("../../site/assets/fonts/IBMPlexMono-Regular.woff2") format("woff2");
+      font-weight: 400;
+    }
     * { box-sizing: border-box; }
-    html, body { width: 1280px; height: 640px; margin: 0; overflow: hidden; background: #111210; color: #f2f0e9; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-    .card { display: grid; width: 1280px; height: 640px; grid-template-columns: 1fr 470px; gap: 64px; padding: 72px; border: 2px solid #2c2f2a; background: #111210; }
-    .copy { display: flex; min-width: 0; flex-direction: column; justify-content: space-between; }
-    .wordmark { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: 0.18em; }
-    .kicker { margin: 0 0 20px; color: #a4ded1; font-size: 16px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-    h1 { max-width: 720px; margin: 0; font-size: 58px; font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; }
-    .foot { margin: 0; color: #aaa79e; font-size: 21px; }
-    .preview { align-self: center; padding: 28px; border: 1px solid #2c2f2a; border-radius: 18px; background: #1a1b18; }
-    .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid #2c2f2a; }
-    .preview-head strong { font-size: 24px; }
-    .preview-head span { color: #aaa79e; font-size: 14px; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 20px 0; border-bottom: 1px solid #2c2f2a; }
-    .stats div { display: flex; flex-direction: column; gap: 5px; }
-    .stats strong { font-size: 22px; }
-    .stats span { color: #92958e; font-size: 11px; text-transform: uppercase; }
-    .pill { display: inline-flex; margin: 22px 0 18px; padding: 7px 11px; border-radius: 999px; background: rgba(127, 199, 184, 0.13); color: #a4ded1; font-size: 12px; font-weight: 700; }
-    .section + .section { margin-top: 18px; }
-    .section strong { display: block; margin-bottom: 7px; font-size: 16px; }
-    .section p { margin: 0; color: #cbc8bf; font-size: 14px; line-height: 1.55; }
+    html,
+    body {
+      width: 1280px;
+      height: 640px;
+      margin: 0;
+      overflow: hidden;
+      background: #0c0d0d;
+      color: #f0eee8;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .card {
+      position: relative;
+      display: grid;
+      width: 1280px;
+      height: 640px;
+      grid-template-columns: minmax(0, 1fr) 500px;
+      gap: 68px;
+      padding: 64px 72px;
+      border: 1px solid #48514e;
+      background:
+        radial-gradient(circle at 82% 10%, rgba(183, 138, 104, 0.07), transparent 250px),
+        #0c0d0d;
+    }
+    .card::after {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 7px;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 40px, #48514e 40px 41px);
+      content: "";
+    }
+    .copy {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .wordmark {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 0;
+      font: 600 14px/1 "Plex Mono", monospace;
+      letter-spacing: 0.16em;
+    }
+    .wordmark::before {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid #b78a68;
+      content: "U";
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    h1 {
+      max-width: 650px;
+      margin: 0;
+      font: 600 64px/0.98 "Plex Condensed", sans-serif;
+      letter-spacing: -0.045em;
+    }
+    .foot {
+      margin: 0;
+      color: #858b87;
+      font: 400 15px/1 "Plex Mono", monospace;
+    }
+    .preview {
+      position: relative;
+      align-self: center;
+      padding: 30px;
+      border: 1px solid #48514e;
+      background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.025), transparent 40%),
+        #151919;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    .preview::before {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      width: 48px;
+      height: 48px;
+      border: 1px solid #48514e;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, #151919 0 46%, transparent 47%),
+        repeating-conic-gradient(#48514e 0 1deg, transparent 1deg 15deg);
+      content: "";
+    }
+    .preview-head {
+      padding-bottom: 22px;
+      border-bottom: 1px solid #48514e;
+    }
+    .preview-head strong {
+      display: block;
+      font: 600 30px/1 "Plex Condensed", sans-serif;
+    }
+    .preview-head span {
+      color: #858b87;
+      font: 400 11px/1 "Plex Mono", monospace;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 22px 0;
+      border-bottom: 1px solid #48514e;
+    }
+    .stats div {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 0 14px;
+      border-right: 1px solid #303735;
+    }
+    .stats div:first-child { padding-left: 0; }
+    .stats div:last-child { border-right: 0; }
+    .stats strong {
+      font: 400 26px/1 "Plex Condensed", sans-serif;
+    }
+    .stats span {
+      color: #a7aaa5;
+      font: 400 9px/1.2 "Plex Mono", monospace;
+      text-transform: uppercase;
+    }
+    .perspective {
+      display: inline-block;
+      margin: 22px 0 18px;
+      padding: 6px 9px;
+      border: 1px solid #48514e;
+      border-left-color: #b78a68;
+      color: #e1b895;
+      font: 400 10px/1 "Plex Mono", monospace;
+    }
+    .section + .section {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid #303735;
+    }
+    .section strong {
+      display: block;
+      margin-bottom: 6px;
+      font: 600 17px/1.1 "Plex Condensed", sans-serif;
+    }
+    .section p {
+      margin: 0;
+      color: #cfcdc6;
+      font-size: 13px;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -30,7 +178,6 @@
     <div class="copy">
       <p class="wordmark">UNFLINCHER</p>
       <div>
-        <p class="kicker">AI reflection partner</p>
         <h1>See the patterns that one journal entry cannot show.</h1>
       </div>
       <p class="foot">github.com/sinmentis/unflincher</p>
@@ -38,11 +185,11 @@
     <div class="preview">
       <div class="preview-head"><strong>Life Report</strong><span>Fictional archive</span></div>
       <div class="stats">
-        <div><strong>83</strong><span>Entries</span></div>
+        <div><strong>6</strong><span>Entries</span></div>
         <div><strong>3</strong><span>Reports</span></div>
         <div><strong>0</strong><span>Behind</span></div>
       </div>
-      <span class="pill">Perspective: Analyst</span>
+      <span class="perspective">Perspective: Analyst</span>
       <div class="section"><strong>A recurring pattern of delay</strong><p>The reason changes while the waiting stays constant.</p></div>
       <div class="section"><strong>The turn toward reversible steps</strong><p>Smaller commitments finally produce movement.</p></div>
     </div>

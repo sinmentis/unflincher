@@ -22,36 +22,39 @@ def test_pinned_ibm_plex_assets_match_expected_hashes():
         assert hashlib.sha256(content).hexdigest() == expected
 
 
-def test_desktop_workspace_stylesheets_use_approved_tokens_and_system_font():
+def test_desktop_workspace_stylesheets_use_optical_tokens_and_pinned_fonts():
     for name in ("tokens.css", "base.css", "shell.css", "components.css", "pages.css"):
         assert (STATIC / "css" / name).is_file()
 
     tokens = (STATIC / "css" / "tokens.css").read_text()
     for declaration in (
-        "--bg: #111210",
-        "--chrome: #171815",
-        "--entry-plane: #1a1b18",
-        "--commentary-plane: #1e201c",
-        "--text: #f2f0e9",
-        "--prose: #cbc8bf",
-        "--muted: #777b74",
-        "--rule: #2c2f2a",
-        "--soft-surface: #242620",
+        "--bg: #0c0d0d",
+        "--chrome: #101212",
+        "--entry-plane: #131616",
+        "--commentary-plane: #181b1b",
+        "--text: #efeee9",
+        "--prose: #c9cbc6",
+        "--rule: #303533",
+        "--control-border: #68716c",
+        "--soft-surface: #202524",
+        "--accent: #b78a68",
         "--reading-max: 48rem",
-        "--rail-width: 14rem",
+        "--brand-width: 12rem",
     ):
         assert declaration in tokens
 
     css = "\n".join(
         path.read_text() for path in sorted((STATIC / "css").glob("*.css"))
     )
-    assert "@font-face" not in css
-    assert ".woff2" not in css
-    assert "IBM Plex" not in css
+    assert "@font-face" in tokens
+    assert "IBMPlexSansCondensed-Regular.woff2" in tokens
+    assert "IBMPlexMono-Regular.woff2" in tokens
+    assert 'var(--font-display)' in css
+    assert 'var(--font-measure)' in css
     assert "tabular-nums" in css
 
 
-def test_desktop_workspace_components_are_flat_and_stateful():
+def test_desktop_workspace_components_are_layered_and_stateful():
     css = (STATIC / "css" / "components.css").read_text()
     for selector in (
         ".page-heading",
@@ -65,5 +68,5 @@ def test_desktop_workspace_components_are_flat_and_stateful():
         assert selector in css
     assert "var(--soft-surface)" in css
     assert "var(--rule)" in css
-    assert "box-shadow" not in css
-    assert "linear-gradient" not in css
+    assert "box-shadow" in css
+    assert "linear-gradient" in css

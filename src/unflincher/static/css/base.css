@@ -2,16 +2,22 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
+  min-height: 100%;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
   font-synthesis: none;
+  scrollbar-color: var(--rule-strong) var(--bg);
+  scrollbar-width: thin;
 }
+
 body {
   min-width: 20rem;
   min-height: 100dvh;
   margin: 0;
-  background: var(--bg);
+  background:
+    linear-gradient(112deg, rgba(255, 255, 255, 0.014), transparent 24rem),
+    var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--text-base);
@@ -20,35 +26,54 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-button, input, textarea, select { font: inherit; font-family: var(--font-ui); }
-button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button, input, textarea, select {
+  font: inherit;
+  font-family: var(--font-ui);
+}
+
+button, a, input, textarea, select {
+  -webkit-tap-highlight-color: transparent;
+}
+
 img { max-width: 100%; height: auto; }
 [hidden] { display: none !important; }
 
-p, li { color: var(--prose); line-height: var(--leading-body); text-wrap: pretty; }
+p, li {
+  color: var(--prose);
+  line-height: var(--leading-body);
+  text-wrap: pretty;
+}
 
 a {
   color: inherit;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--label);
-  text-underline-offset: 0.15em;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 0.22em;
   transition: color var(--transition-fast), text-decoration-color var(--transition-fast);
 }
-a:hover { text-decoration-color: var(--text); }
+
+a:hover { text-decoration-color: var(--accent-text); }
 
 h1, h2, h3, h4, h5, h6 {
   margin-top: 0;
   color: var(--text);
-  font-family: var(--font-ui);
+  font-family: var(--font-display);
+  font-weight: 600;
   line-height: var(--leading-tight);
   text-wrap: balance;
 }
-h1 { margin: 0; font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.025em; }
-h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
-h3 { font-size: var(--text-base); font-weight: 600; }
-h4 { font-size: var(--text-sm); font-weight: 600; }
-h5, h6 { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; }
+
+h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  letter-spacing: -0.035em;
+}
+
+h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+h3 { font-size: 1.125rem; letter-spacing: -0.01em; }
+h4 { font-size: var(--text-base); }
+h5, h6 { font-size: var(--text-sm); letter-spacing: 0.01em; }
 
 time,
 .metadata,
@@ -57,7 +82,8 @@ time,
 .record-metadata,
 .progress-summary,
 .report-version-index {
-  color: var(--prose);
+  color: var(--tertiary);
+  font-family: var(--font-measure);
   font-variant-numeric: tabular-nums;
 }
 
@@ -65,24 +91,50 @@ time,
 .analysis-prose,
 .report-prose,
 pre,
-code { overflow-wrap: anywhere; }
+code {
+  overflow-wrap: anywhere;
+}
 
 input, textarea, select {
-  min-height: 2.625rem;
+  min-height: 2.75rem;
   padding: var(--space-3);
-  border: 1px solid var(--muted);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
-  background: var(--commentary-plane);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent),
+    var(--commentary-plane);
   color: var(--text);
-  caret-color: var(--text);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  caret-color: var(--accent-text);
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
-select { padding: 0.625rem 2rem 0.625rem var(--space-3); }
+
+select {
+  padding: 0.625rem 2rem 0.625rem var(--space-3);
+}
+
 textarea { line-height: var(--leading-body); }
 ::placeholder { color: var(--label); opacity: 1; }
 
-:focus-visible { outline: 2px solid var(--accent-teal); outline-offset: 3px; }
-::selection { background: var(--accent-teal-soft); color: var(--text); }
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+::-webkit-scrollbar { width: 0.65rem; height: 0.65rem; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--bg);
+  border-radius: var(--radius-pill);
+  background: var(--rule-strong);
+}
 
 .visually-hidden {
   position: absolute;
