@@ -42,7 +42,7 @@ Environment=UNFLINCHER_REQUIRE_ACCESS_AUTH=true
 # configuration change.
 Environment=UNFLINCHER_DASH_CONTROL_TOKEN_FILE=/run/secrets/dash-control-token
 
-HealthCmd=python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=5).status==200 else 1)"
+HealthCmd=python -c 'import urllib.request,sys; sys.exit(0 if urllib.request.urlopen("http://127.0.0.1:8000/healthz",timeout=5).status==200 else 1)'
 HealthInterval=60s
 HealthTimeout=10s
 HealthRetries=3
