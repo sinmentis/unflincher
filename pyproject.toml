@@ -18,7 +18,9 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "jinja2>=3.1",
     "sse-starlette>=2.1",
-    "github-copilot-sdk>=1.0.5",
+    # Held at the deployed release. 1.0.25 with its runtime logs a ValueError for each session
+    # shutdown event ("destroy" is not a valid ShutdownType). Lift this once the SDK handles it.
+    "github-copilot-sdk==1.0.11",
     "httpx>=0.27",
     # Floor for the CA bundle httpx trusts. Older releases still trust compromised eMudhra CAs.
     "certifi>=2026.10.19",
