@@ -13,7 +13,9 @@ LABEL org.opencontainers.image.title="Unflincher" \
       org.opencontainers.image.version="${UNFLINCHER_VERSION}" \
       org.opencontainers.image.created="${UNFLINCHER_BUILD_CREATED}"
 
+# Upgrade ca-certificates explicitly so a cached base image cannot ship a stale trust store.
 RUN apt-get update && apt-get install -y --no-install-recommends sqlite3 tini \
+    && apt-get install -y --no-install-recommends --only-upgrade ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
