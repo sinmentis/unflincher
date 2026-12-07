@@ -146,6 +146,12 @@ Reflections, Life Reports, or Conversations additionally requires `COPILOT_GITHU
 - v0.1.0 release notes: [docs/release-notes-v0.1.0.md](docs/release-notes-v0.1.0.md)
 - Questions and licensing: [GitHub Discussions](https://github.com/sinmentis/unflincher/discussions)
 
+## Support
+
+If Unflincher is useful to you, you can buy me a coffee on Ko-fi.
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sinmentis)
+
 ## License
 
 [PolyForm Noncommercial License 1.0.0](LICENSE). Source available for noncommercial use. You can
