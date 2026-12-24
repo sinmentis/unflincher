@@ -131,7 +131,7 @@ in constant time. This was a code review with targeted tests, not a penetration 
 | Reliability | 6 | 8 | Excellent crash recovery, poor empty and failed replies | Empty and failed replies no longer damage stored state |
 | Security | 7 | 8 | Good boundary, no browser-side second layer | Browser-side policy added. No external test was performed. |
 | Test quality | 8 | 8 | 991 tests with real behavior. Several pin markup text. | Added failure-path and browser-logic tests. Many older tests still pin markup. |
-| Build and release quality | 5 | 7 | Rigorous deploy script on top of unlocked inputs and red CI | Locked and green locally. The image and the hosted CI run were not executed. |
+| Build and release quality | 5 | 7 | Rigorous deploy script on top of unlocked inputs and red CI | Locked, and green locally and in hosted CI. The image was not built. |
 | Accessibility | 8 | 8 | No axe violations on private pages. Unnamed links for untitled entries. | No axe violations before or after. No screen reader session was run. |
 | Documentation | 7 | 8 | Extensive, with two false statements | False statements corrected |
 | **Overall** | **7** | **8** | | |

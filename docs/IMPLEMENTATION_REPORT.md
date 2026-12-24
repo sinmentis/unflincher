@@ -109,7 +109,7 @@ Measured on one development machine with a fake model layer and 2,000 entries.
 | Rendered pages | Playwright at 1440 and 390 px, 12 pages, with axe | Executed, passed: no axe violations, overflow, or policy errors |
 | Failure journeys | Playwright: failed, empty, and retried replies, failed report, batch reload and item retry, draft, save | Executed, passed |
 | Container image build | `podman build` | Not executed: no Podman here |
-| Hosted CI | GitHub Actions | Not executed: nothing was pushed |
+| Hosted CI | GitHub Actions on commit `992f717` | Executed, passed: 1,029 passed |
 | Real Copilot model, Cloudflare Access, Safari | None | Blocked: no credentials, account, or browser here |
 
 New test files: `tests/test_audit_regressions.py` (by finding ID) and
@@ -145,7 +145,7 @@ and 8 after. The largest gains are in UX, logic, performance, reliability, and b
 | Testable | Yes |
 | Stable | Yes in every local test, with a simulated model |
 | Maintainable | Yes |
-| Ready for release | Not yet confirmed. First run CI, build the image, and generate one reflection, report, and Conversation with the real model. |
+| Ready for release | Not yet confirmed. First build the image, and generate one reflection, report, and Conversation with the real model. |
 
 Unresolved issues, by priority and with reasons, are in the
 [audit report](AUDIT_REPORT.md#unresolved-issues).
