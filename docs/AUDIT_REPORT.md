@@ -21,6 +21,9 @@ The weaknesses are at the edges of that core, where ordinary use happens:
   since 2026-12-07 with no application change.
 - **The documented Cloudflare Access bootstrap could never work**, because the script sent a literal
   row of asterisks instead of its token.
+- **The Copilot runtime worked against the product's promises.** Its defaults kept journal text on disk
+  after deletion and could summarize a long archive. Interrupted or cut-off answers were stored as
+  complete.
 - **Regenerating a large archive froze the whole server** for seconds, health check included.
 
 ## Repository understanding
@@ -103,6 +106,29 @@ in constant time. This was a code review with targeted tests, not a penetration 
 | UX-10 | P2 | C | Prompt Workshop showed batch progress only to the tab that started it. | Reloading hid a running batch and every retry button for its failures | Render the latest unfinished batch with the page | Fixed |
 | UX-11 | P3 | C | The Write form was unlocked again as soon as the save returned, before the browser left the page. | A second click stored the entry twice, and entries cannot be deleted | Keep it locked after a successful save | Fixed |
 
+### Copilot SDK
+
+A dedicated review of how the application uses GitHub Copilot SDK 1.0.11 with runtime 1.0.79. C here
+means reproduced with the real runtime against a local stand-in for the model, or with a direct run of
+the SDK. No request reached a real Copilot model.
+
+| ID | Sev | Conf | Finding, evidence, and root cause | Impact | Remedy | Status |
+|---|---|---|---|---|---|---|
+| SDK-1 | P1 | C | The runtime's cross-session store is on by default. After the session was deleted and the client stopped, `~/.copilot/session-store.db` still held the prompt. | Journal text accumulates outside the application's database, unknown to the owner | Turn the store and related features off | Fixed |
+| SDK-2 | P1 | C | When the model connection drops mid-answer, the runtime retries and streams from the start. The application appended the second attempt to the first. | A spliced answer is stored as the report or reply | Follow the runtime's retry event and replace the void text | Fixed |
+| SDK-3 | P1 | C | Answers that ended with `length` or `content_filter`, or were aborted, ended like complete ones. | A cut-off answer is stored and becomes current | Treat them as failures | Fixed |
+| SDK-4 | P1 | S | Automatic compaction is on by default and summarizes a session at 80% of the context window. | Breaks the promise never to summarize the archive | Turn it off, and fail if it is ever reported | Fixed |
+| SDK-5 | P1 | C | If the runtime process died, reading the model list failed, and every generation reads it first. Nothing replaced the process. | All generation returns 503 until a restart | Replace the runtime and retry once | Fixed |
+| SDK-6 | P2 | S | Session creation, sending, the model list, and cleanup had no timeout. | One silent runtime call holds its lease and slot forever | Bound each call, then kill the process | Fixed |
+| SDK-7 | P2 | S | Cancellation while the client was being replaced could leave the replacement flag set. | No generation is admitted again | Finish this bookkeeping even when cancelled | Fixed |
+| SDK-8 | P2 | C | A session whose runtime died was never deleted, so its files stayed. | Journal text left on disk | The next runtime deletes it | Fixed |
+| SDK-9 | P2 | S | The title model is fixed and had no alternative. Models that the owner's policy disables were offered. | Date-only titles, and choices that always fail | Fall back to the selected model, hide disabled ones | Fixed |
+| SDK-10 | P2 | C | Usage limits and rejected sign-ins read as "Generation interrupted". | The owner cannot tell what to do | Specific messages in nine languages | Fixed |
+| SDK-11 | P2 | S | The Life Report and Conversation instructions were in Chinese, and the entry Conversation did not state the entry's date. | Replies can drift to Chinese, and dates cannot be cited | English instructions that ask for the owner's language, with the date | Fixed |
+| REL-6 | P2 | C | Generation stopped when its request ended. | Closing the tab or locking a phone loses a paid reply | Run it on the server, show its state on return | Fixed |
+| UX-12 | P2 | C | A Conversation opened at its first message, and a new Life Report streamed below the current one. | The newest reply, status, or failure is out of view | Open at the latest question, stream above the report | Fixed |
+| UX-13 | P3 | C | A long Conversation could not be scrolled with the keyboard. | Keyboard-only readers cannot reach earlier turns | Make the thread focusable | Fixed |
+
 ### Build, deployment, tests, and documentation
 
 | ID | Sev | Conf | Finding, evidence, and root cause | Impact | Remedy | Status |
@@ -120,7 +146,7 @@ in constant time. This was a code review with targeted tests, not a penetration 
 |---|---|---|---|---|
 | Product coherence | 8 | 8 | Clear purpose and boundaries. No way to correct an entry. | Unchanged. Still no way to correct an entry. |
 | UI quality | 8 | 8 | One consistent system at both sizes. Blank rows for untitled entries. | Unchanged system. Untitled entries and the empty report page now read correctly. |
-| UX quality | 6 | 8 | Good structure, weak feedback while sending and after failure | Sending, failing, and retrying now give clear feedback. Report generation still depends on the open tab. |
+| UX quality | 6 | 8 | Good structure, weak feedback while sending and after failure | Sending, failing, and retrying now give clear feedback. A started reply survives a closed tab. |
 | Functional completeness | 7 | 8 | All six areas work. Edge inputs did not. | Edge inputs are handled. Entry editing, search, and export are absent. |
 | Logic correctness | 6 | 8 | Strong core, but DATA-1 broke the main invariant | Same-day order holds for new entries. Old rows cannot be repaired safely. |
 | Architecture | 8 | 8 | Clear seams, one request path. `db.py` is large. | Unsafe seams removed. `db.py` is still about 2,200 lines. |
@@ -128,11 +154,11 @@ in constant time. This was a code review with targeted tests, not a penetration 
 | Data architecture | 7 | 8 | Sound schema and snapshots. Import was not repeatable. | Import is repeatable and validated |
 | State management | 7 | 8 | Server-owned, but failed turns left duplicated state | A failed turn is continued, not copied |
 | Performance | 6 | 8 | Fast pages, one severe event-loop stall | Worst health check during apply-all fell from 5.45 s to 0.12 s. Its preparation is still quadratic. |
-| Reliability | 6 | 8 | Excellent crash recovery, poor empty and failed replies | Empty and failed replies no longer damage stored state |
-| Security | 7 | 8 | Good boundary, no browser-side second layer | Browser-side policy added. No external test was performed. |
+| Reliability | 5 | 8 | Excellent job recovery, but empty, cut-off, and spliced replies were stored, and a dead runtime needed a restart | These replies are failures now, and a dead runtime is replaced |
+| Security | 6 | 8 | Good boundary, but the runtime kept journal text, and no browser-side second layer | The runtime keeps nothing after a request. Browser-side policy added. No external test was performed. |
 | Test quality | 8 | 8 | 991 tests with real behavior. Several pin markup text. | Added failure-path and browser-logic tests. Many older tests still pin markup. |
 | Build and release quality | 5 | 7 | Rigorous deploy script on top of unlocked inputs and red CI | Locked, and green locally and in hosted CI. The image was not built. |
-| Accessibility | 8 | 8 | No axe violations on private pages. Unnamed links for untitled entries. | No axe violations before or after. No screen reader session was run. |
+| Accessibility | 8 | 8 | No axe violations on private pages. Unnamed links for untitled entries. | No axe violations on the final pages, including running and failed states. No screen reader session was run. |
 | Documentation | 7 | 8 | Extensive, with two false statements | False statements corrected |
 | **Overall** | **7** | **8** | | |
 
@@ -149,6 +175,7 @@ in constant time. This was a code review with targeted tests, not a penetration 
 | 7 | UX-1 to UX-11 | Medium | Low | Medium | None | Screenshots and axe |
 | 8 | OPS-2 lock, OPS-3 | High | Medium | Medium | Item 1 | Clean install and wheel run |
 | 9 | ARCH-1, DOC-1, DOC-2 | Low | Low | Low | All above | Full suite |
+| 10 | SDK-1 to SDK-11, REL-6, UX-12, UX-13 | High | Medium | High | Items 2 and 3 | Real runtime with a stand-in model, tests, and a browser run with closed tabs |
 
 ## Unresolved issues
 
@@ -156,8 +183,9 @@ in constant time. This was a code review with targeted tests, not a penetration 
 |---|---|---|
 | P2 | Entries cannot be edited, deleted, searched, or exported in the app | A product decision. Editing an entry also affects the reflections and snapshots built on it. |
 | P2 | Entries already stored on one day with a UTC time of day may be in the wrong order | The original local time was never recorded, so a repair would be a guess about private data |
-| P2 | A Life Report or Conversation reply is lost if its tab closes while it streams | Needs these to run as background jobs, a larger design change |
-| P2 | The Life Report and Conversation task prompts are still written in Chinese, although they ask for the owner's language | Changing them needs comparison on the real model and a new request format version |
+| P2 | The English task instructions and the new failure handling have not been compared on a real Copilot model | No credentials here, and the owner asked to skip this test |
+| P3 | A Life Report or Conversation reply that is running when the server restarts is lost. The message stays and can be sent again. | Restart recovery exists only for batch jobs. The deploy script already waits for running work. |
+| P3 | The runtime puts the current date and time before every prompt | It cannot be turned off, and it reveals nothing private |
 | P3 | Preparing a very large batch is quadratic in archive size. It no longer blocks other requests. | An incremental prefix hash would change the stored fingerprint contract |
 | P3 | The recency note and a new Conversation's date title use the UTC day, so either can be one day off | Cosmetic. The server does not know the owner's time zone. |
 | P3 | The CSRF cookie has no `Secure` attribute | Setting it breaks plain HTTP local use. Access and HTTPS protect the deployed app. |

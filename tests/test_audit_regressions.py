@@ -49,14 +49,6 @@ def _write_entry(client, **fields):
     return response.json()["entry_id"]
 
 
-def _post_ignoring_stream_error(client, url, payload):
-    """The test client re-raises the mid-stream failure a browser sees as a cut connection."""
-    try:
-        return client.post(url, json=payload).text
-    except llm_module.ModelSessionError:
-        return ""
-
-
 # DATA-1: same-day order follows the owner's clock, not UTC time-of-day glued to a local date.
 def test_same_day_entries_keep_local_writing_order(client, monkeypatch):
     # 09:00 and 21:00 in Auckland are 20:00 and 08:00 UTC, so UTC time-of-day reverses them.
@@ -135,7 +127,7 @@ async def test_completion_without_text_raises(monkeypatch):
 def test_retrying_a_failed_entry_turn_does_not_duplicate_it(client, limits, monkeypatch):
     entry_id = _write_entry(client)
     _fail_replies(monkeypatch)
-    _post_ignoring_stream_error(client, f"/entry/{entry_id}/chat", {"message": "why"})
+    client.post(f"/entry/{entry_id}/chat", json={"message": "why"})
     seen = []
     _succeed_replies(monkeypatch, seen)
     client.post(f"/entry/{entry_id}/chat", json={"message": "why"})

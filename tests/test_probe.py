@@ -48,14 +48,12 @@ class _FakeModelInfo:
 
 
 class _FakeSession:
-    def __init__(self, reply_tokens, session_id="probe-session"):
+    def __init__(self, reply_tokens):
         self._reply_tokens = reply_tokens
-        self.session_id = session_id
         self._handler = None
 
     def on(self, handler):
         self._handler = handler
-        return lambda: None
 
     async def send(self, content):
         from copilot.generated.session_events import AssistantIdleData, AssistantMessageDeltaData
@@ -88,6 +86,7 @@ class _FakeClient:
     async def create_session(self, **kwargs):
         self.create_session_kwargs = kwargs
         session = _FakeSession(["ok"])
+        session.on(kwargs["on_event"])
         return session
 
     async def delete_session(self, session_id):

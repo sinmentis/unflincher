@@ -14,22 +14,14 @@
     {% with notice_id="chat-notice", tone="failed", message="", hidden=true, live="polite" %}
       {% include "partials/inline_notice.html" %}
     {% endwith %}
-    <div id="chat-thread" class="conversation-thread" data-role="conversation" data-stream-scroll>
+    <div id="chat-thread" class="conversation-thread" data-role="conversation" data-stream-scroll
+         role="group" aria-labelledby="chat-heading" tabindex="0">
       {% for msg in history %}
-      <article class="conversation-message {{ 'is-user' if msg.role == 'user' else 'is-assistant' }}">
-        <div class="message-stamp">
-          <span>{{ t("common.me") if msg.role == "user" else t("common.mentor") }}</span>
-          <!-- Time-only (not full date+time): repeating the full date on every turn inside an
-               already-dated conversation is redundant, and a full "YYYY-MM-DD HH:MM" string does
-               not fit this label column's width without wrapping. The full value stays on the
-               `datetime` attribute for assistive tech. -->
-          <time datetime="{{ msg.created_at | utc_iso }}" data-local="time">{{ msg.created_at[11:16] }}</time>
-        </div>
-        <div class="message-copy">
-          {% if msg.content_html %}{{ msg.content_html | safe }}{% else %}{{ msg.content }}{% endif %}
-        </div>
-      </article>
+      {% with unanswered=loop.last and msg.role == "user" and not generation_status_url %}
+        {% include "partials/conversation_message.html" %}
+      {% endwith %}
       {% endfor %}
+      {% include "partials/thread_state.html" %}
       <div id="chat-stream" class="stream-surface" hidden aria-live="polite"></div>
     </div>
     {% set message_endpoint = "/chat/" ~ active_session_id ~ "/message" if active_session_id else "/chat/message" %}
@@ -37,6 +29,7 @@
       {% with composer_id="general-chat-composer", input_id="chat-input", send_id="chat-send",
         placeholder=t("chat.input_placeholder"), input_aria=t("chat.input_aria"),
         send_label=t("chat.send"), endpoint=message_endpoint, stream_target_id="chat-stream",
+        draft=history[-1].content if history and history[-1].role == "user" and not generation_status_url else "",
         perspective_label=t("perspective.next_response_label", name=next_response_perspective_name) %}
         {% include "partials/conversation_composer.html" %}
       {% endwith %}

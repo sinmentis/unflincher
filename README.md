@@ -65,6 +65,8 @@ instructions, select a model, preview one entry, and apply the result.
 - **Entry and general Conversation:** challenge or extend a reading around one entry or the archive.
 - **Prompt Workshop:** choose a Perspective, tune the active instructions, preview one entry, and
   keep prior prompt versions.
+- **Unattended generation:** a Life Report or Conversation reply that has started is finished and
+  saved even if you close the page.
 - **Version history:** keep every prior Life Report. Regenerating an Entry Reflection replaces the
   previous one once the new one succeeds.
 
@@ -95,9 +97,12 @@ selected model:
 - **Prompt Workshop preview:** Prompt Workshop preview sends the target entry, entries earlier in
   canonical chronology, the draft instructions, and the selected model without persisting the
   output. It never sends later entries.
-- **Conversation title:** When its separate model passes preflight, the first message of a new
-  general Conversation is also sent once to generate a short title. Otherwise the date title
-  remains.
+- **Conversation title:** The first message of a new general Conversation is also sent once to
+  generate a short title, to a separate small model or, when that is unavailable, to the selected
+  model. If neither passes preflight, the date title remains.
+
+The Copilot runtime keeps a temporary copy of each request while it runs. Unflincher deletes that
+copy when the request ends and turns off the runtime features that would keep or summarize it.
 
 The complete request must fit the selected model's context window. Unflincher fails clearly and
 never silently drops older entries or Conversation history. It does not truncate, sample, summarize,

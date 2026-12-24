@@ -335,8 +335,7 @@ class BatchWorker:
         self._verify_envelope_matches_item(envelope, item)
         preflight_envelope(envelope, current_limit)
         for attempt in range(_REFLECTION_FORMAT_ATTEMPTS):
-            chunks = [tok async for tok in llm.stream_completion_envelope(envelope)]
-            body_text = "".join(chunks)
+            body_text = await llm.collect_text(llm.stream_completion_envelope(envelope))
             try:
                 parse_reflection_output(body_text, require_score=True)
                 break
@@ -356,10 +355,10 @@ class BatchWorker:
         envelope = llm.build_report_envelope(all_entries, persona_text, model)
         self._verify_envelope_matches_item(envelope, item)
         preflight_envelope(envelope, current_limit)
-        chunks = [tok async for tok in llm.stream_completion_envelope(envelope)]
+        body_text = await llm.collect_text(llm.stream_completion_envelope(envelope))
         dates = [e["entry_date"] for e in all_entries]
         complete_job_item(self.conn, item["id"], "aggregate_report", {
-            "prompt_version_id": prompt_version_id, "model": model, "body_text": "".join(chunks),
+            "prompt_version_id": prompt_version_id, "model": model, "body_text": body_text,
             "covered_entry_count": len(all_entries),
             "covered_from_date": min(dates) if dates else None,
             "covered_to_date": max(dates) if dates else None,

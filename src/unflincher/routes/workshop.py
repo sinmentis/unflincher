@@ -30,6 +30,7 @@ from unflincher.i18n import SUPPORTED_LANGUAGE_CODES, t
 from unflincher.llm import UnsupportedModelError
 from unflincher.perspectives import PERSPECTIVE_KEYS, display_name_key, list_presets
 from unflincher.routes.errors import generation_safety_http_exception
+from unflincher.routes.generation import relay_tokens
 from unflincher.routes.sse import sse_response
 from unflincher.sanitize import render_ai_markdown
 from unflincher.templates_env import LANG_COOKIE_NAME, get_current_language, templates
@@ -267,10 +268,9 @@ async def workshop_test_run(request: Request, body: TestRunRequest):
         raise
 
     async def event_stream():
-        chunks = []
-        async for token in llm.generate_from_prepared(prepared):
-            chunks.append(token)
-            yield {"event": "token", "data": token}
+        chunks: list[str] = []
+        async for event in relay_tokens(prepared, chunks):
+            yield event
         # Preview never persists, but the owner still needs to SEE what a real generation
         # would look like — that means real markdown rendering (bold/paragraphs), not raw
         # tokens frozen in place forever (this route never reloads the page like the

@@ -43,7 +43,7 @@ from unflincher.db import (
 from unflincher.i18n import t
 from unflincher.perspectives import display_name_key
 from unflincher.routes.errors import generation_safety_http_exception
-from unflincher.routes.sse import sse_response
+from unflincher.routes.generation import generation_context, relay_tokens
 from unflincher.routes.turns import MessageRequest, NonBlankText, split_unanswered_turn
 from unflincher.sanitize import render_ai_markdown
 from unflincher.templates_env import get_current_language, templates
@@ -87,13 +87,23 @@ def _render_history(rows):
     ]
 
 
-async def _generate_title_or_none(db, owner_token: str, first_message: str) -> str | None:
+async def _prepare_title(first_message: str, reply_model: str) -> llm.PreparedRequest:
+    """Prefer the small title model, but not every Copilot plan offers it."""
+    try:
+        return await llm.prepare_title_request(first_message, _TITLE_MODEL)
+    except ModelLimitsUnavailableError:
+        return await llm.prepare_title_request(first_message, reply_model)
+
+
+async def _generate_title_or_none(
+    db, owner_token: str, first_message: str, reply_model: str
+) -> str | None:
     """Never lets title generation block or fail the main conversation. Acquires its OWN
     temporary request lease (see db.new_request_lease_key) BEFORE preparing/preflighting --
     distinct from the main conversation's lease, so the deploy drain can observe this as separate
     admitted work -- and releases it in `finally` regardless of outcome. Independently prepares
-    and preflights the title request against its OWN fixed model (_TITLE_MODEL): if maintenance
-    is locked, that model's limit is unavailable, or the request is too large, title generation is
+    and preflights the title request against its OWN model (see _prepare_title): if maintenance
+    is locked, no model limit is available, or the request is too large, title generation is
     explicitly skipped (keeping the date title) and the reason is logged, rather than silently
     guessing a limit or letting a title failure affect the validated main conversation reply."""
     try:
@@ -104,19 +114,18 @@ async def _generate_title_or_none(db, owner_token: str, first_message: str) -> s
 
     try:
         try:
-            prepared = await llm.prepare_title_request(first_message, _TITLE_MODEL)
+            prepared = await _prepare_title(first_message, reply_model)
         except (ContextTooLargeError, ModelLimitsUnavailableError) as exc:
             logger.info(
                 "session title generation skipped (%s): %s", type(exc).__name__, exc,
             )
             return None
         try:
-            chunks = [t async for t in llm.generate_from_prepared(prepared)]
+            text = await llm.collect_text(llm.generate_from_prepared(prepared))
         except Exception:
             logger.info("session title generation failed after preflight", exc_info=True)
             return None
-        text = " ".join("".join(chunks).split())
-        return text[:_TITLE_MAX_CHARACTERS] or None
+        return " ".join(text.split())[:_TITLE_MAX_CHARACTERS] or None
     finally:
         release_lease(db, lease_id)
 
@@ -160,6 +169,7 @@ async def chat_session_view(request: Request, session_id: int):
             "active_session_title": session["title"],
             "history": _render_history(history_rows),
             "next_response_perspective_name": _next_response_perspective_name(request, db),
+            **generation_context(request, conversation_thread_key(session_id)),
         },
     )
 
@@ -201,12 +211,9 @@ async def send_new_session_message(request: Request, body: MessageRequest):
     final session_id + title back in the `done` event's JSON payload, the same
     done-event-carries-data mechanism workshop's test-run preview uses.
 
-    The main conversation lease is held until the title task has FULLY settled: the shared
-    _cleanup below (see routes/sse.py's sse_response) cancels and awaits the title task first
-    (letting its own lease-release run) before releasing the main lease -- the title task can
-    never become an orphan holding its own lease past the end of this request, whether the main
-    stream completes normally, fails partway, or the client disconnects even before the SSE body
-    ever starts iterating."""
+    The main conversation lease is held until the title task has FULLY settled, so the title task can
+    never become an orphan holding its own lease. Both finish even if the client disconnects (see
+    routes/generation.py)."""
     db = request.app.state.db
     user_message = body.message
     owner_token = request.app.state.owner_token
@@ -239,25 +246,31 @@ async def send_new_session_message(request: Request, body: MessageRequest):
         release_lease(db, lease_id)
         raise
 
-    title_task = asyncio.create_task(_generate_title_or_none(db, owner_token, user_message))
-
     async def event_stream():
         # Sent before the first token so that a browser whose reply fails can retry inside this
         # session instead of creating another one.
         yield {"event": "session", "data": json.dumps({"session_id": session_id})}
-        chunks = []
-        async for token in llm.generate_from_prepared(prepared):
-            chunks.append(token)
-            yield {"event": "token", "data": token}
-        full_text = "".join(chunks)
-        db.execute(
-            "INSERT INTO chat_message (thread_kind, session_id, role, content, model) "
-            "VALUES ('general', ?, 'assistant', ?, ?)",
-            (session_id, full_text, model),
+        title_task = asyncio.create_task(
+            _generate_title_or_none(db, owner_token, user_message, model)
         )
-        # The reply is already stored, so wait only briefly for a slow title. _cleanup cancels it.
-        await asyncio.wait({title_task}, timeout=_TITLE_GRACE_SECONDS)
-        generated = title_task.result() if title_task.done() else None
+        try:
+            chunks: list[str] = []
+            async for event in relay_tokens(prepared, chunks):
+                yield event
+            full_text = "".join(chunks)
+            db.execute(
+                "INSERT INTO chat_message (thread_kind, session_id, role, content, model) "
+                "VALUES ('general', ?, 'assistant', ?, ?)",
+                (session_id, full_text, model),
+            )
+            # The reply is already stored, so wait only briefly for a slow title.
+            await asyncio.wait({title_task}, timeout=_TITLE_GRACE_SECONDS)
+            generated = title_task.result() if title_task.done() else None
+        finally:
+            # Settles the title's own lease before the main one is released.
+            title_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await title_task
         final_title = initial_title
         if generated:
             final_title = f"{initial_title} · {generated}"
@@ -268,20 +281,9 @@ async def send_new_session_message(request: Request, body: MessageRequest):
             "data": json.dumps({"session_id": session_id, "title": final_title}, ensure_ascii=False),
         }
 
-    async def _cleanup():
-        # If we got here via the happy path, title_task is already done and this is a no-op.
-        # If the stream failed, the client disconnected mid-stream, or the client disconnected
-        # before the SSE body was ever iterated at all (see routes/sse.py), the title task may
-        # still be running under its OWN request lease -- cancel and await it here so ITS
-        # `finally` releases that lease before we release the main conversation lease, never
-        # leaving an orphaned title task holding a lease past the end of this request.
-        if not title_task.done():
-            title_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Exception):
-            await title_task
-        release_lease(db, lease_id)
-
-    return sse_response(event_stream(), cleanup=_cleanup)
+    return request.app.state.generations.start(
+        db, target_key=conversation_thread_key(session_id), lease_id=lease_id, body=event_stream()
+    )
 
 
 @router.post("/chat/{session_id}/message")
@@ -294,8 +296,8 @@ async def send_session_message(request: Request, session_id: int, body: MessageR
     successfully acquire the lease is if it was already gone before we started, which is a plain
     404, never a mid-flight FK failure. Prepares and preflights the exact reply request BEFORE
     inserting the user message, so an oversized/blocked request never leaves an unanswered user
-    turn. The lease is always released once the stream ends, success or failure -- and also if
-    the client disconnects before the stream ever begins (see routes/sse.py's sse_response)."""
+    turn. The reply is finished and stored even if the client disconnects, and the lease is released
+    when it ends, success or failure (see routes/generation.py)."""
     db = request.app.state.db
     user_message = body.message
 
@@ -337,10 +339,9 @@ async def send_session_message(request: Request, session_id: int, body: MessageR
         raise
 
     async def event_stream():
-        chunks = []
-        async for token in llm.generate_from_prepared(prepared):
-            chunks.append(token)
-            yield {"event": "token", "data": token}
+        chunks: list[str] = []
+        async for event in relay_tokens(prepared, chunks):
+            yield event
         full_text = "".join(chunks)
         db.execute(
             "INSERT INTO chat_message (thread_kind, session_id, role, content, model) "
@@ -350,4 +351,6 @@ async def send_session_message(request: Request, session_id: int, body: MessageR
         touch_chat_session(db, session_id)
         yield {"event": "done", "data": "{}"}
 
-    return sse_response(event_stream(), cleanup=lambda: release_lease(db, lease_id))
+    return request.app.state.generations.start(
+        db, target_key=conversation_thread_key(session_id), lease_id=lease_id, body=event_stream()
+    )

@@ -369,7 +369,7 @@
             <dd>Prompt Workshop preview sends the target entry, entries earlier in canonical chronology, the draft instructions, and the selected model without persisting the output. It never sends later entries.</dd>
           </div>
         </dl>
-        <p class="title-generation-note">When its separate model passes preflight, the first message of a new general Conversation is also sent once to generate a short session title. Otherwise the date title remains.</p>
+        <p class="title-generation-note">The first message of a new general Conversation is also sent once to generate a short session title, to a separate small model or, when that is unavailable, to the selected model. If neither passes preflight, the date title remains.</p>
       </div>
       <div class="privacy-notes">
         <article>

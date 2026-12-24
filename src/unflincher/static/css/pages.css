@@ -606,6 +606,8 @@
 }
 
 .report-document .page-heading { margin-bottom: var(--space-6); }
+.report-document > .generation-state,
+.report-document > [data-failed-notice] { margin-bottom: var(--space-5); }
 .report-document .page-heading h1 { font-size: var(--text-xl); }
 
 .report-heading-row {

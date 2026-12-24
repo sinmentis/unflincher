@@ -1,4 +1,3 @@
-import asyncio
 import json
 
 import pytest
@@ -242,28 +241,6 @@ def test_new_session_message_lazily_creates_session_and_generates_title(client, 
     assert "该不该辞职" in payload["title"]
 
 
-async def test_cleanup_guard_never_cancels_an_already_completed_title_task():
-    """Focused unit test of the exact guard chat.py's send_new_session_message cleanup uses:
-    `if not title_task.done(): title_task.cancel()` before `await title_task`. On an
-    ALREADY-DONE task (the happy path -- see the sibling integration test above, which proves
-    the wired route produces the correct title end to end) this must be a complete no-op that
-    never touches the task's cancelled state or corrupts its result. asyncio.Task.cancel() cannot
-    be monkeypatched directly (`_asyncio.Task` is an immutable C-level type), so this proves the
-    guard's OBSERVABLE contract with a real Task instead of spying on the call itself."""
-    async def already_finishes():
-        return "generated title"
-
-    task = asyncio.create_task(already_finishes())
-    await task  # force it to complete before the guard ever sees it, matching the happy path
-
-    if not task.done():  # exactly chat.py's guard
-        task.cancel()
-    result = await task
-
-    assert task.cancelled() is False
-    assert result == "generated title"
-
-
 def test_new_session_message_falls_back_to_date_title_on_generation_failure(client, monkeypatch):
     monkeypatch.setattr(llm_module, "stream_completion_envelope", _fake_general_tokens_with_failing_title)
     db = client.app.state.db
@@ -440,7 +417,7 @@ async def test_generate_title_or_none_skips_and_logs_when_maintenance_locked(cli
     set_maintenance_locked(db, True)
     caplog.set_level(logging.INFO)
 
-    result = await _generate_title_or_none(db, "owner-a", "随便聊聊")
+    result = await _generate_title_or_none(db, "owner-a", "随便聊聊", "test-model")
 
     assert result is None
     assert "skipped" in caplog.text

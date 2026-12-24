@@ -36,6 +36,15 @@ class StreamRequestError extends Error {
   }
 }
 
+// The server ended an opened stream with an `error` event. Its detail has the same `{reason}` shape,
+// but unlike a StreamRequestError the turn was already stored.
+class GenerationFailedError extends Error {
+  constructor(detail) {
+    super(`generation failed: ${detail?.reason}`);
+    this.detail = detail;
+  }
+}
+
 // Reads FastAPI's `detail` object out of an already-parsed JSON response body if it has the
 // stable `{reason: "..."}` shape this app's routes always use for generation-safety errors (see
 // routes/errors.py). Returns null for anything else -- callers must treat null as "unrecognized
@@ -114,6 +123,15 @@ function stableErrorNoticeMessage(detail, fallbackMessage) {
   if (detail.reason === "maintenance_locked") {
     return UI_MESSAGES.maintenance || fallbackMessage;
   }
+  if (detail.reason === "model_rate_limited") {
+    return UI_MESSAGES.modelRateLimited || fallbackMessage;
+  }
+  if (detail.reason === "model_auth_failed") {
+    return UI_MESSAGES.modelAuthFailed || fallbackMessage;
+  }
+  if (detail.reason === "reply_incomplete") {
+    return UI_MESSAGES.replyIncomplete || fallbackMessage;
+  }
   return fallbackMessage;
 }
 
@@ -142,7 +160,75 @@ function keepStreamVisible(targetEl, {force = false} = {}) {
   }
 }
 
-async function streamInto(url, body, targetEl, onDone, onError, {onSession} = {}) {
+const GENERATION_POLL_MS = 3000;
+const GENERATION_POLL_ATTEMPTS = 200;  // ten minutes
+
+// A dropped connection does not stop a generation whose result is stored, so wait for the server to
+// finish it instead of reporting a failure. Resolves to false if that cannot be established.
+async function waitForGeneration(statusUrl, delayMs = GENERATION_POLL_MS) {
+  for (let attempt = 0; attempt < GENERATION_POLL_ATTEMPTS; attempt += 1) {
+    await new Promise((resolve) => { setTimeout(resolve, delayMs); });
+    try {
+      const res = await fetch(statusUrl);
+      if (res.status === 204) return true;
+      if (!res.ok) return false;
+    } catch {
+      // Still offline.
+    }
+  }
+  return false;
+}
+
+// Reads one SSE response to its end. Resolves to whether the `done` event arrived.
+async function readStream(res, targetEl, {onDone, onSession}) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let completed = false;
+  for (;;) {
+    const {value, done} = await reader.read();
+    if (done) return completed;
+    buffer += decoder.decode(value, {stream: true});
+    let boundary;
+    while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+      const frame = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      const {ev, data} = parseSseFrame(frame);
+      if (ev === "token") {
+        targetEl.textContent += data;
+        keepStreamVisible(targetEl);
+      } else if (ev === "restart") {
+        // The model connection dropped and the answer starts over from this text.
+        targetEl.textContent = JSON.parse(data).text;
+      } else if (ev === "session") {
+        onSession?.(JSON.parse(data));
+      } else if (ev === "error") {
+        let detail = null;
+        try {
+          detail = JSON.parse(data);
+        } catch {
+          // An unexplained failure gets the generic notice.
+        }
+        throw new GenerationFailedError(detail);
+      } else if (ev === "done") {
+        // Persisted surfaces reload the page from onDone. The Workshop preview never reloads, so its
+        // rendered HTML is swapped in here, while data-streaming still preserves the raw text's
+        // white space and no frame shows it unformatted.
+        let payload = {};
+        try {
+          payload = JSON.parse(data);
+        } catch {
+          payload = {};
+        }
+        if (payload.html) targetEl.innerHTML = payload.html;
+        completed = true;
+        onDone?.(payload);
+      }
+    }
+  }
+}
+
+async function streamInto(url, body, targetEl, onDone, onError, {onSession, pollMs} = {}) {
   // Re-entrancy guard: the CSS-only "disable while streaming" treatment
   // (main:has([data-streaming="1"]) #trigger-btn { pointer-events: none }) only blocks MOUSE
   // clicks -- it does nothing against a keyboard Enter/Space on the still-focused button, or any
@@ -155,6 +241,7 @@ async function streamInto(url, body, targetEl, onDone, onError, {onSession} = {}
   targetEl.hidden = false;
   targetEl.style.display = "block";
   targetEl.textContent = "";
+  document.querySelector?.("[data-failed-notice]")?.remove();
   targetEl.dataset.streaming = "1";
   targetEl.dataset.streamState = "running";
   keepStreamVisible(targetEl, {force: true});
@@ -170,48 +257,20 @@ async function streamInto(url, body, targetEl, onDone, onError, {onSession} = {}
       const detail = res.ok === false ? await parseStableErrorDetail(res) : null;
       throw new StreamRequestError(res.status, detail);
     }
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
     let completed = false;
-    for (;;) {
-      const {value, done} = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, {stream: true});
-      let boundary;
-      while ((boundary = buffer.indexOf("\n\n")) >= 0) {
-        const frame = buffer.slice(0, boundary);
-        buffer = buffer.slice(boundary + 2);
-        const {ev, data} = parseSseFrame(frame);
-        if (ev === "token") {
-          targetEl.textContent += data;
-          keepStreamVisible(targetEl);
-        } else if (ev === "session") {
-          onSession?.(JSON.parse(data));
-        } else if (ev === "error") {
-          throw new Error("server ended the stream with an error event");
-        } else if (ev === "done") {
-          // Persisted surfaces (entry commentary/chat, general chat, report) call
-          // location.reload() from their onDone callback, which replaces this whole element with a
-          // freshly server-rendered one anyway. The workshop test-run preview is the one caller
-          // that never reloads (it must never persist), so it needs its OWN final render pass here:
-          // if the server sent rendered html (see routes/workshop.py), swap it in now, while the
-          // target is still marked data-streaming="1" -- strictly before that attribute is cleared
-          // below, so there is no frame where the raw pre-wrap text is shown without the benefit of
-          // white-space:pre-wrap.
-          let payload = {};
-          try {
-            payload = JSON.parse(data);
-          } catch {
-            payload = {};
-          }
-          if (payload.html) targetEl.innerHTML = payload.html;
-          completed = true;
-          onDone?.(payload);
-        }
-      }
+    try {
+      completed = await readStream(res, targetEl, {onDone, onSession});
+    } catch (error) {
+      if (error instanceof GenerationFailedError) throw error;
+      // Otherwise the connection broke while reading.
     }
-    if (!completed) throw new Error("stream ended before the done event");
+    if (!completed) {
+      const statusUrl = res.headers?.get("X-Generation-Status");
+      if (!statusUrl || !(await waitForGeneration(statusUrl, pollMs))) {
+        throw new Error("stream ended before the done event");
+      }
+      onDone?.({});
+    }
     targetEl.dataset.streamState = "done";
   } catch (error) {
     // Failed HTTP, network drop, a server `error` event, or premature EOF all land here. Keep
@@ -234,9 +293,7 @@ async function streamInto(url, body, targetEl, onDone, onError, {onSession} = {}
       // used by the plain-fetch callers below; anything unrecognized (or a network error) keeps
       // the existing generic "stream interrupted" text.
       const fallback = UI_MESSAGES.streamInterrupted || UI_MESSAGES.requestFailed || "";
-      errorNode.textContent = error instanceof StreamRequestError
-        ? stableErrorNoticeMessage(error.detail, fallback)
-        : fallback;
+      errorNode.textContent = stableErrorNoticeMessage(error.detail, fallback);
       targetEl.append(errorNode);
     }
     onError?.(error);
@@ -364,6 +421,7 @@ function bindComposer(form, onSubmit) {
     event.preventDefault();
     form.requestSubmit();
   });
+  if (input.value) resize();
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (form.dataset.busy === "1") return;
@@ -442,6 +500,7 @@ if (typeof module !== "undefined" && module.exports) {
     keepStreamVisible,
     streamInto,
     StreamRequestError,
+    waitForGeneration,
     extractStableErrorDetail,
     parseStableErrorDetail,
     parseStableErrorDetailFromText,

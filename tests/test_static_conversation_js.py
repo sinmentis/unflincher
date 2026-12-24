@@ -38,7 +38,7 @@ class Node {
 const thread = new Node('div');
 const stream = new Node('div');
 thread.append(stream);
-const ui = {textContent: JSON.stringify({me: 'Me', busy: 'Busy', streamInterrupted: 'Interrupted'})};
+const ui = {textContent: JSON.stringify({me: 'Me', busy: 'Busy', streamInterrupted: 'Interrupted', modelRateLimited: 'Limited'})};
 globalThis.document = {
   body: {addEventListener() {}}, cookie: '',
   createElement: (tag) => new Node(tag),
@@ -116,6 +116,56 @@ def test_a_failure_never_overwrites_what_was_typed_while_waiting():
       });
     """, STATIC / "app.js")
     assert result == "next thought"
+
+
+def test_a_reply_that_starts_over_replaces_the_streamed_text():
+    result = _run(_TURN_HARNESS + r"""
+      respond = () => sse('event: token\ndata: par\n\nevent: restart\ndata: {"text": "kept "}\n\n'
+        + 'event: token\ndata: answer\n\nevent: done\ndata: {}\n\n');
+      sendConversationTurn(form, 'hello', () => {}).then(() => {
+        process.stdout.write(JSON.stringify(stream.textContent));
+      });
+    """, STATIC / "app.js")
+    assert result == "kept answer"
+
+
+def test_a_failed_generation_gives_its_reason_and_keeps_the_stored_turn():
+    result = _run(_TURN_HARNESS + r"""
+      respond = () => sse('event: error\ndata: {"reason": "model_rate_limited"}\n\n');
+      sendConversationTurn(form, 'hello', () => {}).then(() => {
+        process.stdout.write(JSON.stringify({draft: input.value, turns: turns(), notice: stream.textContent}));
+      });
+    """, STATIC / "app.js")
+    assert result == {"draft": "hello", "turns": ["hello"], "notice": "Limited"}
+
+
+def test_a_dropped_connection_waits_for_the_server_to_finish():
+    result = _run(_TURN_HARNESS + r"""
+      const {streamInto} = require(process.argv[1]);
+      const answers = [
+        () => ({...sse('event: token\ndata: par\n\n'), headers: new Headers({'X-Generation-Status': '/s'})}),
+        () => { throw new TypeError('offline'); },
+        () => ({ok: true, status: 200}),
+        () => ({ok: true, status: 204}),
+      ];
+      respond = () => answers.shift()();
+      let done = 0; let failed = 0;
+      streamInto('/x', null, stream, () => { done += 1; }, () => { failed += 1; }, {pollMs: 1}).then(() => {
+        process.stdout.write(JSON.stringify({done, failed, requested, state: stream.dataset.streamState}));
+      });
+    """, STATIC / "app.js")
+    assert result == {"done": 1, "failed": 0, "requested": ["/x", "/s", "/s", "/s"], "state": "done"}
+
+
+def test_a_dropped_preview_is_a_failure():
+    result = _run(_TURN_HARNESS + r"""
+      const {streamInto} = require(process.argv[1]);
+      respond = () => sse('event: token\ndata: par\n\n');
+      streamInto('/x', null, stream, () => {}).then(() => {
+        process.stdout.write(JSON.stringify(stream.textContent));
+      });
+    """, STATIC / "app.js")
+    assert result == "parInterrupted"
 
 
 def test_enter_that_accepts_an_input_method_candidate_never_sends():
@@ -218,3 +268,16 @@ def test_a_saved_entry_cannot_be_submitted_twice_or_return_as_a_draft():
       })();
     """, STATIC / "app.js", STATIC / "js" / "new-entry.js")
     assert result == {"posts": 1, "stored": {}, "to": "/entry/3"}
+
+
+def test_a_conversation_opens_at_its_latest_question():
+    result = _run(r"""
+      const {showLatestTurn} = require(process.argv[1]);
+      const thread = (...tops) => ({
+        offsetTop: 300, scrollTop: 0, querySelectorAll: () => tops.map((offsetTop) => ({offsetTop})),
+      });
+      const long = thread(300, 900); const empty = thread();
+      showLatestTurn(long); showLatestTurn(empty);
+      process.stdout.write(JSON.stringify([long.scrollTop, empty.scrollTop]));
+    """, STATIC / "js" / "chat.js")
+    assert result == [600, 0]

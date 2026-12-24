@@ -1,6 +1,6 @@
-"""One shared response-level cleanup seam, reused by every SSE route in this app (Entry
-Reflection chat, direct Life Report, existing/new general Conversation, Prompt Workshop
-preview).
+"""Response-level cleanup for an SSE route whose work is bound to its request: the Prompt Workshop
+preview, which stores nothing and stops when the reader leaves. Generations that are stored outlive
+their request instead, see routes/generation.py.
 
 The problem this closes: an `async def event_stream(): ... finally: release(...)` generator's
 own `finally` only runs once the generator body has actually STARTED iterating. But a client can
@@ -9,8 +9,7 @@ ever calls `__anext__()` on that body for the first time -- EventSourceResponse.
 _stream_response task against a _listen_for_disconnect task in one task group and returns as soon
 as either finishes (see sse_starlette.sse.EventSourceResponse.__call__). If disconnect wins that
 race before the body iterator is ever touched, the generator's own `finally` NEVER runs, and
-whatever it was going to release (always a generation lease here; for a new Conversation, also an
-in-flight title task) is stranded until the process restarts.
+whatever it was going to release (a generation lease here) is stranded until the process restarts.
 
 sse_response() closes that gap: it wraps the body iterator in its own try/finally (so cleanup
 still runs as early as possible on ordinary completion, failure, or a disconnect mid-stream that
@@ -45,10 +44,8 @@ def sse_response(
 ) -> EventSourceResponse:
     """Wrap one SSE body iterator so `cleanup` runs EXACTLY ONCE regardless of how the response
     ends: iteration never starting (client disconnected immediately), disconnecting partway
-    through, completing normally, or the body raising. `cleanup` may release one lease, or (for
-    the new-Conversation route) cancel/await an orphaned title task before releasing the main
-    lease -- callers own what "cleanup" means; this module only owns WHEN and HOW MANY TIMES it
-    runs."""
+    through, completing normally, or the body raising. Callers own what "cleanup" means; this
+    module only owns WHEN and HOW MANY TIMES it runs."""
     done = False
 
     async def _cleanup_once() -> None:

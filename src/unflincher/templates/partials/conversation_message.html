@@ -1,0 +1,10 @@
+{# conversation_message.html: msg, unanswered (the turn is waiting to be sent again, see app.js) #}
+<article class="conversation-message {{ 'is-user' if msg.role == 'user' else 'is-assistant' }}"
+         {%- if unanswered %} data-failed-turn="{{ msg.content }}"{% endif %}>
+  <div class="message-stamp">
+    <span>{{ t("common.me") if msg.role == "user" else t("common.mentor") }}</span>
+    {# Time only: the date would repeat on every turn and does not fit this column. #}
+    <time datetime="{{ msg.created_at | utc_iso }}" data-local="time">{{ msg.created_at[11:16] }}</time>
+  </div>
+  <div class="message-copy">{% if msg.content_html %}{{ msg.content_html | safe }}{% else %}{{ msg.content }}{% endif %}</div>
+</article>

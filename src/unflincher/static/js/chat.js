@@ -3,6 +3,13 @@ function isValidSessionTitle(value) {
   return value.trim().length > 0;
 }
 
+// Opens the thread at the latest question, so that its answer, status, or failure is in view.
+function showLatestTurn(thread) {
+  const questions = thread.querySelectorAll(".conversation-message.is-user");
+  const latest = questions[questions.length - 1];
+  if (latest) thread.scrollTop = latest.offsetTop - thread.offsetTop;
+}
+
 function initChatPage(doc = document) {
   const notice = doc.getElementById("chat-notice");
   doc.querySelectorAll("[data-rename-session]").forEach((button) => {
@@ -75,6 +82,7 @@ function initChatPage(doc = document) {
 
   const composer = doc.getElementById("general-chat-composer");
   if (composer) {
+    showLatestTurn(doc.getElementById("chat-thread"));
     bindComposer(composer, (message) => (
       sendConversationTurn(composer, message, () => window.location.reload())
     ));
@@ -85,5 +93,5 @@ if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => initChatPage(document));
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = {initChatPage, isValidSessionTitle};
+  module.exports = {initChatPage, showLatestTurn, isValidSessionTitle};
 }

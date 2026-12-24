@@ -5,8 +5,8 @@ baseline commit `bec8097`. Finding IDs in parentheses lead to the evidence.
 
 ## Outcome
 
-33 of 34 findings are fixed. PERF-2 is only partly improved. The full suite went from 10 failed and
-981 passed to 1,029 passed. No route, database schema, or stored value was changed, so an existing
+All findings are fixed except PERF-2, which is only partly improved. The full suite went from 10
+failed and 981 passed to 1,065 passed. No route, database schema, or stored value was changed, so an existing
 database opens as before.
 
 ## What changed
@@ -35,7 +35,30 @@ database opens as before.
 - **Slow titles (REL-4).** A finished reply waits at most five seconds for its title.
 - **Archive-wide requests on an empty archive (FUNC-2)** are refused, and their buttons are disabled.
 
+### Copilot SDK
+
+- **Nothing stays behind (SDK-1, SDK-8).** Every session turns off the runtime's shared store, memory,
+  and telemetry. The application chooses the session ID, so it can delete the session even when its
+  creation never returned. If the runtime died, its replacement deletes what was left.
+- **Only complete answers count (SDK-2, SDK-3, SDK-4).** Text that the runtime starts over is replaced
+  on the page and in what is stored. A length limit, content filter, abort, or compaction is a failure.
+- **A bad runtime is replaced (SDK-5, SDK-6, SDK-7).** Every call has a time limit. A runtime that dies
+  or stays silent is stopped, or killed, and the request is tried once more if nothing was shown yet.
+- **Task instructions (SDK-11)** for the Life Report and Conversations are English and ask for the
+  owner's language.
+
+### Unattended generation (REL-6)
+
+`routes/generation.py` runs the Life Report and all Conversation replies as server tasks. The browser
+only follows. After a lost connection it waits for the server to finish instead of reporting a failure.
+A page opened meanwhile shows that a reply is being written and refreshes when it is done. If it
+failed, the page says why and puts the message back in the composer. The Prompt Workshop preview still
+stops when its page closes, because it stores nothing.
+
 ### Interface
+
+- Conversations open at the latest question, and a new Life Report appears above the current one
+  (UX-12). The thread can be scrolled with the keyboard (UX-13).
 
 - Untitled entries show their opening words (UX-1).
 - Message, Conversation, and report times use the reader's time zone (UX-5). Entry dates never shift.
@@ -68,6 +91,9 @@ database opens as before.
   the event loop. The existing snapshot comparison already catches entries added meanwhile.
 - **Convert times in the browser.** The server cannot know the reader's time zone, and a setting would
   be one more thing to keep correct.
+- **Server tasks instead of the batch job tables for replies.** Jobs would need a schema change and a
+  second streaming path. A task keeps the existing lease, so maintenance and deployment already wait
+  for it. The cost is that a restart loses a running reply, though never the message.
 - **Constraints file instead of exact pins.** The package stays installable with newer releases while
   CI and the image stay reproducible.
 
@@ -85,6 +111,9 @@ database opens as before.
 No schema change and no migration. New manual entries store an offset other than `+00:00` when the
 writer is not on UTC. Every reader of `entry_date` already accepted that format.
 
+**Upgrade note.** The request format version is now 4. Failed batch items from an earlier version refuse
+a retry and must be generated again.
+
 ## Performance
 
 Measured on one development machine with a fake model layer and 2,000 entries.
@@ -100,7 +129,7 @@ Measured on one development machine with a fake model layer and 2,000 entries.
 | Check | Command | Result |
 |---|---|---|
 | Baseline suite | `pytest -q -n 4` | Executed, failed: 10 failed, 981 passed |
-| Final suite, clean Python 3.12, locked versions | `pytest -q`, test files split into three parallel runs | Executed, passed: 274 + 460 + 295 = 1,029 |
+| Final suite, clean Python 3.12, locked versions | `pytest -q`, test files split into three parallel runs | Executed, passed: 396 + 285 + 384 = 1,065 |
 | New regression tests on the baseline code | `pytest tests/test_audit_regressions.py tests/test_routes_sse.py` | Executed: 27 failed, 11 passed, which confirmed the defects |
 | Undefined and unused names | `ruff check src tests --select F` | Executed, passed |
 | Deployment scripts | `shellcheck -S warning deploy/*.sh deploy/scripts/*.sh` | Executed, passed |
@@ -108,12 +137,15 @@ Measured on one development machine with a fake model layer and 2,000 entries.
 | Package outside the repository | Non-editable install in a clean environment, `uvicorn unflincher.app:app` from another directory | Executed, passed: pages and static files return 200 |
 | Rendered pages | Playwright at 1440 and 390 px, 12 pages, with axe | Executed, passed: no axe violations, overflow, or policy errors |
 | Failure journeys | Playwright: failed, empty, and retried replies, failed report, batch reload and item retry, draft, save | Executed, passed |
+| Copilot runtime 1.0.79 with a stand-in model | Normal, dropped, cut-off, filtered, empty, and rejected answers, a stopped reader, and a killed process | Executed, passed: right outcome each time, and no prompt text left in the runtime's folder |
+| Closed tabs | Playwright: tab closed or reloaded during a Conversation reply, a report, and an entry reply on a phone size, and a failure with nobody watching | Executed, passed, with axe on each state |
 | Container image build | `podman build` | Not executed: no Podman here |
-| Hosted CI | GitHub Actions on commit `992f717` | Executed, passed: 1,029 passed |
+| Hosted CI | GitHub Actions on commit `992f717` | Executed, passed: 1,029 passed. Later commits are checked on the pull request. |
 | Real Copilot model, Cloudflare Access, Safari | None | Blocked: no credentials, account, or browser here |
 
-New test files: `tests/test_audit_regressions.py` (by finding ID) and
-`tests/test_static_conversation_js.py` (browser logic in Node).
+New test files: `tests/test_audit_regressions.py` (by finding ID), `tests/test_routes_generation.py`
+(unattended generation), and `tests/test_static_conversation_js.py` (browser logic in Node). SDK
+behavior is covered in `tests/test_llm_stream_completion.py`.
 
 ## Second review
 
@@ -133,7 +165,7 @@ and 8 after. The largest gains are in UX, logic, performance, reliability, and b
 
 ## Important files to review
 
-`src/unflincher/routes/turns.py`, `routes/chat.py`, `routes/new_entry.py`, `routes/sse.py`,
+`src/unflincher/llm.py`, `routes/generation.py`, `routes/turns.py`, `routes/chat.py`, `routes/new_entry.py`, `routes/sse.py`,
 `importer.py`, `static/app.js`, `static/js/new-entry.js`, `constraints.txt`.
 
 ## Project status

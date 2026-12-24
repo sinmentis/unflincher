@@ -6,8 +6,17 @@ All notable changes to this project are documented here. This project follows se
 
 - Fixed the order of entries written on the same day. Each entry now keeps the writer's local time,
   so an Entry Reflection cannot see an entry written later that day.
-- A model reply with no text is now a failure. It is no longer stored as a blank reflection, reply,
-  or Life Report.
+- A model reply with no text, or one that was cut off by a length limit, a content filter, or an
+  abort, is now a failure. It is no longer stored as a finished reflection, reply, or Life Report.
+- A Life Report or Conversation reply is finished and saved even if its page is closed or the
+  connection drops. Returning to the page shows that it is still running, or why it failed.
+- An answer that the model restarts after a lost connection no longer contains its first part twice.
+- The Copilot runtime no longer keeps journal text after a request, and can no longer summarize a
+  request that nearly fills the context window.
+- A Copilot runtime that crashes or stops answering is replaced without restarting the server.
+- Usage limits and rejected sign-ins have their own messages.
+- The Life Report and Conversation task instructions are now English and ask for your language. This
+  changes the request format: finish or regenerate failed batch items from an earlier version.
 - Resending a failed Conversation message continues the same turn and the same Conversation. The
   message appears at once and returns to the composer if the reply fails.
 - Repeating an archive import adds only new entries. A row without a usable date stops the import
