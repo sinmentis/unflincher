@@ -241,6 +241,9 @@ async def shutdown_client() -> None:
 PER_ENTRY_TASK = """Focus on this entry while using other dated entries only when they support a
 recurring pattern.
 
+When you point to something the owner wrote, quote a short phrase exactly as written, inside
+quotation marks. Use quotation marks only for exact words from the entries.
+
 Treat the target entry as the present moment. Use only the target entry and earlier entries supplied
 in this request. Never infer, mention, or use later events or later diary entries.
 
@@ -256,6 +259,11 @@ Do not mention or explain the metadata line in the reflection."""
 REPORT_TASK = """Read every journal entry, then write one Life Report that spans the whole archive.
 Cover the patterns that recur over time, the questions that keep coming back, and how the owner has
 changed. Name the dated entries behind each pattern.
+
+Begin with one level-one Markdown heading: a single plain sentence that states your main conclusion
+about the whole archive. Then give each pattern its own level-two heading. Support each pattern with
+one to three short phrases quoted exactly as written, inside quotation marks. Use quotation marks
+only for exact words from the entries.
 
 Respond in the main language of the journal entries, not the language of these instructions."""
 CHAT_TASK = """This is a continuing conversation with the journal's owner. Stay consistent with what

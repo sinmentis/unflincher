@@ -1,16 +1,21 @@
 {% extends "base.html" %}
 {% block content %}
 {% set archive_metadata = t("timeline.entry_count", count=entry_count) %}
-{% if entries %}
+{% if not archive_is_empty %}
 <div class="timeline-layout">
   <section class="timeline-document" data-role="primary-task">
     {% with heading=t("timeline.heading"), metadata=archive_metadata %}
       {% include "partials/page_heading.html" %}
     {% endwith %}
-    {% include "partials/timeline_year_index.html" %}
+    <form class="archive-search" action="/archive" method="get" role="search">
+      <input type="search" name="q" value="{{ query }}" autocomplete="off"
+             placeholder="{{ t('finder.placeholder') }}" aria-label="{{ t('finder.placeholder') }}">
+    </form>
+    {% if years %}{% include "partials/timeline_year_index.html" %}{% endif %}
     {% if show_onboarding_panel %}
       {% include "partials/onboarding_start_panel.html" %}
     {% endif %}
+    {% if entries %}
     <div class="archive-index" id="timeline-entries" data-role="archive-index" data-entry-count="{{ entry_count }}">
       <div class="archive-thead" aria-hidden="true">
         <span>{{ t("timeline.column_date") }}</span>
@@ -38,6 +43,9 @@
         </a>
       {% endfor %}
     </div>
+    {% else %}
+    <p class="notice">{{ t("finder.empty") }}</p>
+    {% endif %}
   </section>
 </div>
 {% else %}

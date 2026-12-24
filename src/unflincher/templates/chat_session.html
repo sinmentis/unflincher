@@ -1,21 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ active_session_title or t("chat.default_title") }}{% endblock %}
 {% block content %}
-<div class="chat-layout">
-  {% include "partials/chat_sidebar.html" %}
+<div class="chat-layout" data-role="primary-task">
   <section class="conversation-workspace" aria-labelledby="chat-heading">
-    <header class="conversation-heading">
-      <h1 id="chat-heading">{{ active_session_title or t("chat.default_title") }}</h1>
-      <p class="conversation-context">{{ t("chat.context_note") }}</p>
-    </header>
-    {% with label=t("perspective.active_label", name=next_response_perspective_name) %}
-      {% include "partials/perspective_indicator.html" %}
-    {% endwith %}
     {% with notice_id="chat-notice", tone="failed", message="", hidden=true, live="polite" %}
       {% include "partials/inline_notice.html" %}
     {% endwith %}
     <div id="chat-thread" class="conversation-thread" data-role="conversation" data-stream-scroll
          role="group" aria-labelledby="chat-heading" tabindex="0">
+      <header class="conversation-heading">
+        <a class="back-link" href="/chat">{{ t("nav.chat") }}</a>
+        <h1 id="chat-heading">{{ active_session_title or t("chat.default_title") }}</h1>
+        <p class="conversation-context">{{ t("chat.context_note") }}</p>
+      </header>
       {% for msg in history %}
       {% with unanswered=loop.last and msg.role == "user" and not generation_status_url %}
         {% include "partials/conversation_message.html" %}
@@ -36,5 +33,7 @@
     </div>
   </section>
 </div>
+{% include "partials/evidence_data.html" %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/chat.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/evidence.js" defer></script>
+<script src="/static/js/chat.js" defer></script>{% endblock %}

@@ -1,0 +1,34 @@
+{# partials/session_list.html: sessions #}
+<ol class="session-list" data-role="session-list" aria-label="{{ t('chat_sidebar.aria') }}">
+  {% for s in sessions %}
+  <li class="session-row" data-role="session-row">
+    <a class="session-link" href="/chat/{{ s.id }}">
+      <span class="session-title">{{ s.title }}</span>
+      <span class="session-meta">
+        <span class="session-message-count">{{ t("chat_sidebar.message_count", count=s.message_count) }}</span>
+        <time datetime="{{ s.updated_at | utc_iso }}" data-local="datetime">{{ s.updated_at[:10] }} {{ s.updated_at[11:16] }}</time>
+      </span>
+    </a>
+    <button type="button" class="session-action" data-rename-session="{{ s.id }}"
+            aria-label="{{ t('chat_sidebar.rename_title') }}">
+      <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg>
+    </button>
+    <button type="button" class="session-action" data-delete-session="{{ s.id }}"
+            aria-label="{{ t('chat_sidebar.delete_title') }}">
+      <svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg>
+    </button>
+    <form id="rename-session-{{ s.id }}" class="session-inline-form"
+          data-session-id="{{ s.id }}" hidden>
+      <label class="visually-hidden" for="rename-title-{{ s.id }}">{{ t("chat_sidebar.rename_prompt") }}</label>
+      <input id="rename-title-{{ s.id }}" value="{{ s.title }}" maxlength="160">
+      <button type="submit" class="button">{{ t("common.save") }}</button>
+      <button type="button" class="button" data-cancel-rename>{{ t("common.cancel") }}</button>
+    </form>
+    {% with confirmation_id="delete-session-" ~ s.id, title=s.title,
+      body=t("chat_sidebar.delete_confirm"), confirm_label=t("chat_sidebar.delete_title"),
+      cancel_label=t("common.cancel") %}
+      {% include "partials/destructive_confirmation.html" %}
+    {% endwith %}
+  </li>
+  {% endfor %}
+</ol>

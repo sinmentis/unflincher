@@ -222,7 +222,7 @@ globalThis.window = {
 const elements = {};
 const element = (id) => elements[id] ??= {
   value: '', textContent: '', dataset: {contentRequired: 'Required', requestFailed: 'Failed'},
-  handlers: {}, focus() {}, addEventListener(type, handler) { this.handlers[type] = handler; },
+  handlers: {}, style: {}, focus() {}, querySelectorAll: () => [], addEventListener(type, handler) { this.handlers[type] = handler; },
 };
 const doc = {getElementById: element, documentElement: {lang: 'en'}};
 const storage = {
@@ -273,11 +273,39 @@ def test_a_saved_entry_cannot_be_submitted_twice_or_return_as_a_draft():
 def test_a_conversation_opens_at_its_latest_question():
     result = _run(r"""
       const {showLatestTurn} = require(process.argv[1]);
-      const thread = (...tops) => ({
-        offsetTop: 300, scrollTop: 0, querySelectorAll: () => tops.map((offsetTop) => ({offsetTop})),
+      const shown = [];
+      const thread = (...names) => ({
+        querySelectorAll: () => names.map((name) => ({scrollIntoView: () => shown.push(name)})),
       });
-      const long = thread(300, 900); const empty = thread();
-      showLatestTurn(long); showLatestTurn(empty);
-      process.stdout.write(JSON.stringify([long.scrollTop, empty.scrollTop]));
+      showLatestTurn(thread('first', 'last')); showLatestTurn(thread());
+      process.stdout.write(JSON.stringify(shown));
     """, STATIC / "js" / "chat.js")
-    assert result == [600, 0]
+    assert result == ["last"]
+
+
+def test_save_and_reflect_starts_the_reflection_and_never_loses_the_entry():
+    source = _WRITE_HARNESS + """
+      const urls = [];
+      const session = {};
+      globalThis.sessionStorage = {setItem: (key, value) => { session[key] = value; }};
+      window.UI_MESSAGES = {requestFailed: 'Failed'};
+      globalThis.fetch = async (url) => {
+        urls.push(url);
+        if (url === '/new') return {ok: true, json: async () => ({entry_id: 3})};
+        return {ok: %s, json: async () => { throw new Error('not json'); }};
+      };
+      element('new-content').value = 'one entry';
+      element('new-entry-form').handlers.submit({
+        preventDefault() {}, submitter: {dataset: {reflect: ''}},
+      }).then(() => process.stdout.write(JSON.stringify(
+        {urls, to: window.location.href, carried: Object.values(session)}
+      )));
+    """
+    modules = (STATIC / "app.js", STATIC / "js" / "new-entry.js")
+    started = _run(source % "true", *modules)
+    assert started["urls"][1:] == ["/entry/3/commentary"]
+    assert started["to"] == "/entry/3"
+    assert started["carried"] == []
+    refused = _run(source % "false", *modules)
+    assert refused["to"] == "/entry/3"
+    assert refused["carried"] == ["Failed"]

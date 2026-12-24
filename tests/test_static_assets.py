@@ -1,75 +1,46 @@
 import hashlib
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "src" / "unflincher" / "static"
 
 EXPECTED_SHA256 = {
-    "fonts/IBMPlexSans-Regular.woff2": "ba711a3085ff9f27440b6b9c4550cfc47c97bf36591d5da958b975bb3add8c1a",
-    "fonts/IBMPlexSans-SemiBold.woff2": "f78048030eab62e860efa39a0df79e2e5581bf122eb95b9bc42c0b8a4988d205",
-    "fonts/IBMPlexSansCondensed-Regular.woff2": "490b0b8a1f738857f90063ed9ff5d9c29a4dde2139db83ed80252e2a676f3226",
-    "fonts/IBMPlexSansCondensed-Medium.woff2": "d325f988f58729a26cc062c06738d6e234ed1d3de685dcb914d86aec6b36ce94",
-    "fonts/IBMPlexSansCondensed-SemiBold.woff2": "ec28b4f7f62878e81f86936dee2c49dd688bf0a654469e088d5cb758ee1fbbff",
-    "fonts/IBMPlexSansCondensed-Bold.woff2": "7ec435d503813d866db75da8fcc8fb4b1c1ce853475578e7a409c50bf9ab0516",
-    "fonts/IBMPlexMono-Regular.woff2": "49ce58b41a0e1cb921c0f58d9a5b8b96a2cc21437c7066f3ba4f24873076d131",
-    "fonts/IBMPlexMono-Medium.woff2": "8c2c290cbd998fa1f647e4572aca6ebbd72589551b0f3f9f8bb8628fbb8219d5",
-    "fonts/IBMPlexMono-SemiBold.woff2": "ed5eaca7522336959d6c3810bd9bb78424f0d964082d581bfbea169ee08d14e3",
-    "fonts/OFL.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+    "fonts/InterTight-cyrillic-ext.woff2": "9bba92a871106008d89cc9734c218a3660b92ff647bdfb6879bf0440fba002c0",
+    "fonts/InterTight-cyrillic.woff2": "3937173d62f238179ca073aee632d53ebc088967ac841bf213211be05720881a",
+    "fonts/InterTight-latin-ext.woff2": "fd9beddaaec644945809da574cf1caf342073c7e4b46a2ea5bd136c8cf1a9eca",
+    "fonts/InterTight-latin.woff2": "77fefe8ca19b9f69b5284832c519e0493127c1f091f0a8936884be7721c4e618",
+    "fonts/OFL.txt": "1e1c8b3dc6dfcbd5498a33f17fcc68ff2d39c599f6e8195fbf14601261dbef6a",
 }
 
 
-def test_pinned_ibm_plex_assets_match_expected_hashes():
+def test_pinned_font_assets_match_expected_hashes():
+    shipped = {f"fonts/{path.name}" for path in (STATIC / "fonts").glob("[!.]*")}
+    assert shipped == set(EXPECTED_SHA256)
     for relative_path, expected in EXPECTED_SHA256.items():
         content = (STATIC / relative_path).read_bytes()
         assert hashlib.sha256(content).hexdigest() == expected
 
 
-def test_desktop_workspace_stylesheets_use_optical_tokens_and_pinned_fonts():
-    for name in ("tokens.css", "base.css", "shell.css", "components.css", "pages.css"):
-        assert (STATIC / "css" / name).is_file()
-
+def test_stylesheets_load_only_the_pinned_fonts():
     tokens = (STATIC / "css" / "tokens.css").read_text()
-    for declaration in (
-        "--bg: #0c0d0d",
-        "--chrome: #101212",
-        "--entry-plane: #131616",
-        "--commentary-plane: #181b1b",
-        "--text: #efeee9",
-        "--prose: #c9cbc6",
-        "--rule: #303533",
-        "--control-border: #68716c",
-        "--soft-surface: #202524",
-        "--accent: #b78a68",
-        "--reading-max: 48rem",
-        "--brand-width: 12rem",
-    ):
-        assert declaration in tokens
-
-    css = "\n".join(
-        path.read_text() for path in sorted((STATIC / "css").glob("*.css"))
-    )
-    assert "@font-face" in tokens
-    assert "IBMPlexSans-Regular.woff2" in tokens
-    assert "IBMPlexSansCondensed-Regular.woff2" in tokens
-    assert "IBMPlexMono-Regular.woff2" in tokens
-    assert 'var(--font-display)' in css
-    assert 'var(--font-measure)' in css
-    assert "tabular-nums" in css
+    loaded = set(re.findall(r'url\("/static/(fonts/[^"]+)"\)', tokens))
+    assert loaded == {name for name in EXPECTED_SHA256 if name.endswith(".woff2")}
+    for name in ("base.css", "shell.css", "components.css", "pages.css"):
+        assert "@font-face" not in (STATIC / "css" / name).read_text()
 
 
-def test_desktop_workspace_components_are_layered_and_stateful():
+def test_chinese_japanese_and_korean_use_their_own_system_faces():
+    tokens = (STATIC / "css" / "tokens.css").read_text()
+    assert ':root:lang(ja) { --font-cjk: "Hiragino Sans"' in tokens
+    assert ':root:lang(ko) { --font-cjk: "Apple SD Gothic Neo"' in tokens
+    assert '--font-cjk: "PingFang SC"' in tokens
+
+
+def test_shared_components_live_in_the_component_layer():
     css = (STATIC / "css" / "components.css").read_text()
     for selector in (
-        ".page-heading",
-        ".button",
-        ".status-mark",
-        ".empty-state",
-        ".confirmation-dialog",
-        ".conversation-message",
-        ".session-row",
+        ".page-heading", ".button", ".status-mark", ".empty-state", ".confirmation-dialog",
+        ".conversation-message", ".dialog", ".quote", "mark",
     ):
-        assert selector in css
-    assert "var(--soft-surface)" in css
-    assert "var(--rule)" in css
-    assert "box-shadow" in css
-    assert "linear-gradient" in css
+        assert f"\n{selector}" in css

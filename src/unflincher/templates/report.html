@@ -1,34 +1,28 @@
 {% extends "base.html" %}
 {% block title %}{{ t("report.heading") }}{% endblock %}
 {% block content %}
+{% set conclusion = report_layout.conclusion if report_layout else none %}
 <div class="report-layout" data-role="primary-task" data-report-status="{{ report_status or 'empty' }}">
-  <nav class="report-mobile-tabs" aria-label="{{ t('report.mobile_tabs_aria') }}">
-    <a data-jump href="#report-document" class="is-active">{{ t("report.mobile_tab_report") }}</a>
-    <a data-jump href="#report-history">{{ t("report.mobile_tab_history") }}</a>
-  </nav>
   <article class="report-document" id="report-document" data-role="report-body">
-    <header class="page-heading report-heading">
+    <header class="report-heading">
+      {% if conclusion %}<p class="report-kicker">{{ t("report.heading") }}</p>{% endif %}
+      <h1{% if conclusion and conclusion | length > 60 %} class="is-long"{% endif %}>{{ conclusion or t("report.heading") }}</h1>
       <div class="report-heading-row">
-        <h1>{{ t("report.heading") }}</h1>
-        <button id="run-report" class="button button--accent" type="button"{% if not archive_entry_count or generation_status_url %} disabled{% endif %}>{{ t("report.generate_button") if has_any_successful_report else t("report.generate_first_button") }}</button>
-      </div>
-      {% if report_html %}
-      <p class="page-metadata">{{ t("report.coverage", count=covered_count, range=(covered_from or "")[:10] ~ " — " ~ (covered_to or "")[:10], behind=behind_count) }}</p>
-      <div class="report-stats-strip">
-        <div class="report-stat">
-          <span class="report-stat-value">{{ covered_count }}</span>
-          <span class="report-stat-label">{{ t("report.stats_entries_label") }}</span>
-        </div>
-        <div class="report-stat">
-          <span class="report-stat-value">{{ versions | length }}</span>
-          <span class="report-stat-label">{{ t("report.stats_reports_label") }}</span>
-        </div>
-        <div class="report-stat">
-          <span class="report-stat-value">{{ behind_count }}</span>
-          <span class="report-stat-label">{{ t("report.stats_behind_label") }}</span>
+        {% if report_layout %}
+        <p class="page-metadata">
+          {% if report_perspective_name %}
+            {% with label=t("perspective.historical_label", name=report_perspective_name) %}
+              {% include "partials/perspective_indicator.html" %}
+            {% endwith %}
+          {% endif %}
+          {{ t("report.coverage", count=covered_count, range=(covered_from or "")[:10] ~ " — " ~ (covered_to or "")[:10], behind=behind_count) }}
+        </p>
+        {% endif %}
+        <div class="report-actions">
+          {% if versions %}<a class="button" href="#report-history">{{ t("report.mobile_tab_history") }}</a>{% endif %}
+          <button id="run-report" class="button button--accent" type="button"{% if not archive_entry_count or generation_status_url %} disabled{% endif %}>{{ t("report.generate_button") if has_any_successful_report else t("report.generate_first_button") }}</button>
         </div>
       </div>
-      {% endif %}
     </header>
     {# Above the current report, which can be long: below it, nobody would see the new one start. #}
     {% if generation_status_url %}
@@ -37,21 +31,37 @@
     <p class="notice" data-tone="failed" data-failed-notice role="status">{{ generation_failure }}</p>
     {% endif %}
     <div id="report-stream" class="stream-surface" hidden aria-live="polite"></div>
+    {% if report_layout %}
+    {% if curve %}{% include "partials/wellbeing_curve.html" %}{% endif %}
+    <div id="report-body">
+      {% for section in report_layout.sections %}
+      <section class="report-section">
+        <div class="analysis-prose report-prose">{{ section.html | safe }}</div>
+        {% if section.evidence %}
+        <ul class="report-evidence">
+          {% for item in section.evidence %}
+          <li><a href="/entry/{{ item.entry_id }}" data-peek="{{ item.entry_id }}" data-peek-text="{{ item.text }}">
+            <q>{{ item.text }}</q>
+            <span><time datetime="{{ item.entry_date }}">{{ item.entry_date }}</time> {{ item.title }}</span>
+          </a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+      {% endfor %}
+    </div>
+    {% elif report_status == "failed" %}
     {% if report_perspective_name %}
       {% with label=t("perspective.historical_label", name=report_perspective_name) %}
         {% include "partials/perspective_indicator.html" %}
       {% endwith %}
     {% endif %}
-    {% if report_html %}
-    <div class="analysis-prose report-prose" id="report-body">{{ report_html | safe }}</div>
-    {% elif report_status == "failed" %}
     {% with notice_id="report-notice", tone="failed",
       message=t("report.failed_badge") ~ ": " ~ (report_error or t("common.request_failed")),
       hidden=false, live="polite" %}
       {% include "partials/inline_notice.html" %}
     {% endwith %}
-    {% else %}
-    {% if not archive_entry_count %}
+    {% elif not archive_entry_count %}
     {% with title=t("report.no_report_yet"), body=t("timeline.empty_help"),
       action_href="/new", action_label=t("timeline.write_first_entry_action") %}
       {% include "partials/empty_state.html" %}
@@ -63,13 +73,15 @@
       {% include "partials/empty_state.html" %}
     {% endwith %}
     {% endif %}
-    {% endif %}
   </article>
+  {% if versions or year_density %}
   <aside class="report-rail" id="report-history" data-role="report-history">
+    {% if versions %}{% include "partials/report_version_index.html" %}{% endif %}
     {% include "partials/report_density_strip.html" %}
-    {% include "partials/report_version_index.html" %}
-    <nav id="report-toc" class="report-toc" aria-label="{{ t('report.toc_aria') }}" hidden></nav>
   </aside>
+  {% endif %}
 </div>
+{% with quote_links=[] %}{% include "partials/evidence_data.html" %}{% endwith %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/report.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/evidence.js" defer></script>
+<script src="/static/js/report.js" defer></script>{% endblock %}

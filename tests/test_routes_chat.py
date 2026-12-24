@@ -112,12 +112,10 @@ def test_chat_session_view_404_for_missing_session(client):
     assert response.status_code == 404
 
 
-def test_chat_list_renders_session_ledger_and_composed_empty_state(client):
+def test_chat_list_renders_a_composed_empty_state(client):
     body = client.get("/chat").text
-    assert 'class="chat-layout"' in body
-    assert 'data-role="primary-task"' in body
-    assert 'class="session-ledger"' in body
-    assert 'data-role="session-list"' in body
+    assert 'class="chat-list" data-role="primary-task"' in body
+    assert 'data-role="session-list"' not in body
     assert 'class="empty-state"' in body
     assert 'src="/static/js/chat.js"' in body
 
@@ -154,10 +152,10 @@ def test_chat_stream_lives_inside_the_scrollable_thread(client):
     assert stream.parent == thread
 
 
-def test_chat_sidebar_uses_inline_rename_and_delete_controls(client):
+def test_chat_list_uses_inline_rename_and_delete_controls(client):
     db = client.app.state.db
     session_id = db.execute("INSERT INTO chat_session (title) VALUES ('Old title')").lastrowid
-    body = client.get(f"/chat/{session_id}").text
+    body = client.get("/chat").text
     assert f'data-rename-session="{session_id}"' in body
     assert f'data-delete-session="{session_id}"' in body
     assert f'id="rename-session-{session_id}"' in body
@@ -542,29 +540,6 @@ def test_chat_session_view_shows_the_active_perspective_for_the_next_response(cl
     assert body.count("Perspective for the next response") == 1
 
 
-def test_chat_session_view_promotes_active_perspective_into_the_header(client):
-    """The conversation header (matching Entry/Report) shows the CURRENT active Perspective via
-    perspective.active_label -- distinct text from the composer's next_response_label so the two
-    never read as duplicated on the same page."""
-    from unflincher.db import set_active_prompt
-    from unflincher.perspectives import get_preset
-
-    db = client.app.state.db
-    set_active_prompt(db, get_preset("challenger").prompt, "test-model")
-    session_id = db.execute("INSERT INTO chat_session (title) VALUES ('t')").lastrowid
-
-    body = client.get(f"/chat/{session_id}").text
-
-    assert "Active Perspective: Challenger" in body
-    assert body.index("Active Perspective: Challenger") < body.index('data-role="conversation"')
-
-
-def test_chat_new_also_promotes_active_perspective_into_the_header(client):
-    body = client.get("/chat/new").text
-    # Fresh install seeds Analyst active.
-    assert "Active Perspective: Analyst" in body
-
-
 def test_chat_session_view_renders_message_timestamps(client):
     db = client.app.state.db
     session_id = db.execute("INSERT INTO chat_session (title) VALUES ('t')").lastrowid
@@ -625,3 +600,18 @@ def test_changing_active_perspective_does_not_relabel_or_alter_past_messages(cli
     assert "reply under Coach" in after
     assert "Coach</div>" not in after
     assert "Challenger</div>" not in after
+
+
+def test_conversations_name_the_perspective_of_the_next_reply_once(client):
+    """Only the next reply uses the active Perspective, so the page says it beside the composer."""
+    from unflincher.db import set_active_prompt
+    from unflincher.perspectives import get_preset
+
+    # Fresh install seeds Analyst active.
+    assert client.get("/chat/new").text.count("Perspective for the next response: Analyst") == 1
+
+    db = client.app.state.db
+    set_active_prompt(db, get_preset("challenger").prompt, "test-model")
+    session_id = db.execute("INSERT INTO chat_session (title) VALUES ('t')").lastrowid
+    body = client.get(f"/chat/{session_id}").text
+    assert body.count("Perspective for the next response: Challenger") == 1

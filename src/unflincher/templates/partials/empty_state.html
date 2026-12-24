@@ -1,7 +1,6 @@
 {# empty_state.html: title, body, action_href, action_label, secondary_href (optional),
    secondary_label (optional) #}
 <section class="empty-state">
-  {% include "partials/brand_lockup.html" %}
   <h2>{{ title }}</h2>
   {% if body %}<p>{{ body }}</p>{% endif %}
   {% if action_href or secondary_href %}

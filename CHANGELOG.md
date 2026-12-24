@@ -4,6 +4,19 @@ All notable changes to this project are documented here. This project follows se
 
 ## Unreleased
 
+- Redesigned the application. An entry and its reflection now sit side by side, and each quotation in
+  a reflection is connected to the sentence it came from. Quotations from other entries open that
+  entry in place.
+- Home opens the newest entry. The Timeline moved to `/archive`, and Ctrl or Cmd+K finds an entry by
+  title, text, or date from any page.
+- The Life Report opens with a one-sentence conclusion, shows wellbeing over time, and places the
+  quoted passages beside each pattern. Existing reports keep their text and show a conclusion after
+  the next generation.
+- Reflections and Life Reports are now asked to quote the journal word for word. This changes the
+  request format: finish or regenerate failed batch items from an earlier version.
+- An Entry Reflection can be written from another Perspective without changing the active one
+  (ADR 0002).
+- Write has a second action that saves the entry and starts its reflection.
 - Fixed the order of entries written on the same day. Each entry now keeps the writer's local time,
   so an Entry Reflection cannot see an entry written later that day.
 - A model reply with no text, or one that was cut off by a length limit, a content filter, or an

@@ -17,6 +17,26 @@ function computeWordCount(text) {
   return cjkCharacters.length + words.length;
 }
 
+// The entry is already saved. If its reflection cannot start, the entry page says why and offers it
+// again (see entry.js).
+async function requestReflection(entryId) {
+  let message = window.UI_MESSAGES.requestFailed;
+  try {
+    const response = await fetch(`/entry/${entryId}/commentary`, {
+      method: "POST", headers: {"X-CSRF-Token": getCsrfToken()},
+    });
+    if (response.ok) return;
+    message = stableErrorNoticeMessage(await parseStableErrorDetail(response), message);
+  } catch {
+    // Keeps the general message.
+  }
+  try {
+    sessionStorage.setItem(REFLECTION_ERROR_KEY, message);
+  } catch {
+    // Storage is blocked. The entry page still offers the reflection.
+  }
+}
+
 function initNewEntryPage(doc = document, storage = window.localStorage) {
   const form = doc.getElementById("new-entry-form");
   if (!form) return;
@@ -26,7 +46,7 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
   const draftStatus = doc.getElementById("draft-status");
   const dateError = doc.getElementById("new-date-error");
   const notice = doc.getElementById("new-entry-notice");
-  const submit = doc.getElementById("save-entry");
+  const submitButtons = [...form.querySelectorAll('button[type="submit"]')];
   const dayOfWeekEl = doc.getElementById("entry-day-of-week");
   const wordCountEl = doc.getElementById("entry-word-count");
   const today = localDateString(new Date());
@@ -46,7 +66,7 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
     try {
       const weekday = new Intl.DateTimeFormat(doc.documentElement.lang || undefined, {weekday: "long"})
         .format(new Date(year, month - 1, day));
-      dayOfWeekEl.textContent = `· ${weekday}`;
+      dayOfWeekEl.textContent = weekday;
     } catch {
       dayOfWeekEl.textContent = "";
     }
@@ -54,6 +74,8 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
   const updateWordCount = () => {
     if (!wordCountEl) return;
     const template = form.dataset.wordCountLabel || "";
+    contentInput.style.height = "auto";
+    contentInput.style.height = `${contentInput.scrollHeight}px`;
     wordCountEl.textContent = template.replace("{count}", String(computeWordCount(contentInput.value)));
   };
   updateDayOfWeek();
@@ -107,7 +129,7 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
       return;
     }
     form.dataset.busy = "1";
-    submit.disabled = true;
+    submitButtons.forEach((button) => { button.disabled = true; });
     let saved = false;
     try {
       const response = await fetch("/new", {
@@ -137,13 +159,16 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
       window.clearTimeout(saveTimer);
       saveTimer = null;
       clearDraft(storage);
+      if (event.submitter?.dataset.reflect !== undefined) {
+        await requestReflection(entryId);
+      }
       window.location.href = `/entry/${entryId}`;
     } catch {
       setNotice(notice, form.dataset.requestFailed, "failed");
     } finally {
       if (!saved) {
         delete form.dataset.busy;
-        submit.disabled = false;
+        submitButtons.forEach((button) => { button.disabled = false; });
       }
     }
   });

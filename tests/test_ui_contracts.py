@@ -6,12 +6,16 @@ TEMPLATES = ROOT / "src" / "unflincher" / "templates"
 STATIC_JS = ROOT / "src" / "unflincher" / "static"
 PAGES_CSS = STATIC_JS / "css" / "pages.css"
 
-# Single responsive breakpoint defined in pages.css (Task 10). Mobile governs <=700px.
-MOBILE_QUERY = "@media (max-width: 43.75rem)"
+# Below this width the two entry panes stack and the page scrolls as one document.
+MOBILE_QUERY = "@media (max-width: 56rem)"
 
 
 def _template_source() -> str:
     return "\n".join(path.read_text() for path in TEMPLATES.rglob("*.html"))
+
+
+def _all_css() -> str:
+    return "\n".join(path.read_text() for path in sorted((STATIC_JS / "css").glob("*.css")))
 
 
 def _media_block(css: str, query: str) -> str:
@@ -123,125 +127,12 @@ def test_report_history_follows_report_body_in_source_order():
     )
 
 
-def test_report_generation_action_sits_beside_the_page_title_as_the_primary_action():
-    source = (TEMPLATES / "report.html").read_text()
-    heading_row = re.search(
-        r'<div class="report-heading-row">(.*?)</div>',
-        source,
-        re.DOTALL,
-    )
-    assert heading_row is not None
-    assert heading_row.group(1).index("<h1") < heading_row.group(1).index('id="run-report"')
-    assert source.index('id="run-report"') < source.index('id="report-body"')
-    button = re.search(
-        r'<button[^>]*\bid="run-report"[^>]*>',
-        source,
-        re.IGNORECASE,
-    )
-    assert button is not None
-    assert "button--accent" in button.group(0)
-    heading_row_css = _rule_body(PAGES_CSS.read_text(), ".report-heading-row")
-    assert "display: flex" in heading_row_css
-    assert "justify-content: space-between" in heading_row_css
-
-
 def test_chat_session_relies_on_persistent_chat_nav_pill():
     source = (TEMPLATES / "chat_session.html").read_text()
     topbar = (TEMPLATES / "partials" / "command_navigation.html").read_text()
     assert "mobile-chat-back" not in source
     assert "topbar-back" not in topbar
     assert 'data-nav="chat"' in topbar
-
-
-def test_conversation_turns_are_flat_and_unnumbered():
-    for name in ("entry_detail.html", "chat_session.html"):
-        source = (TEMPLATES / name).read_text()
-        assert '"%02d" % loop.index' not in source
-
-    components = (STATIC_JS / "css" / "components.css").read_text()
-    pages = PAGES_CSS.read_text()
-    assistant = _rule_body(components, ".conversation-message.is-assistant")
-    workspace_assistant = _rule_body(
-        pages, ".conversation-workspace .conversation-message.is-assistant"
-    )
-    assert "border-left" in assistant
-    assert "background" not in workspace_assistant
-
-
-def test_entry_commentary_generation_uses_quiet_buttons():
-    source = (TEMPLATES / "entry_detail.html").read_text()
-    for button_id in ("run-commentary", "retry-commentary"):
-        button = re.search(
-            rf'<button[^>]*\bid="{button_id}"[^>]*>',
-            source,
-            re.IGNORECASE,
-        )
-        assert button is not None
-        assert "button--accent" not in button.group(0)
-
-
-def test_new_entry_title_matches_the_entry_display_hierarchy():
-    css = PAGES_CSS.read_text()
-    title = _rule_body(css, ".writing-title")
-    assert "font: 600 clamp(2.25rem, 4vw, 3.75rem)" in title
-    assert "max-width: 52rem" in title
-    for theatrical_size in ("6rem", "15vw", "4.5rem"):
-        assert theatrical_size not in title
-
-
-def test_page_titles_use_the_shared_instrument_hierarchy():
-    base = (STATIC_JS / "css" / "base.css").read_text()
-    components = (STATIC_JS / "css" / "components.css").read_text()
-    pages = PAGES_CSS.read_text()
-
-    assert "font-weight: 600" in _rule_body(base, "h1")
-    entry_heading = _rule_body(pages, ".entry-record .page-heading")
-    assert "margin-bottom: var(--space-2)" in entry_heading
-    assert "border-bottom: 0" in entry_heading
-    assert "clamp(2.25rem, 4vw, 3.75rem)" in _rule_body(
-        pages, ".entry-record .page-heading h1"
-    )
-    assert "font-size: var(--text-xl)" in _rule_body(
-        pages, ".timeline-document .page-heading h1"
-    )
-    assert "font-size: var(--text-xl)" in _rule_body(
-        pages, ".report-document .page-heading h1"
-    )
-    assert "font-size: clamp(2rem, 4vw, 3.25rem)" in _rule_body(
-        pages, ".conversation-heading h1"
-    )
-    empty_title = _rule_body(components, ".empty-state h2")
-    assert "font-size: 1.75rem" in empty_title
-    assert "font-weight: 600" in _rule_body(base, "h2")
-
-
-def test_reading_surfaces_keep_a_comfortable_measure():
-    tokens = (STATIC_JS / "css" / "tokens.css").read_text()
-    pages = PAGES_CSS.read_text()
-    components = (STATIC_JS / "css" / "components.css").read_text()
-
-    assert "--reading-max: 48rem" in tokens
-    assert "--measure: 46rem" in tokens
-    assert "--leading-reading: 1.8" in tokens
-    assert "max-width: 48rem" in _rule_body(pages, ".diary-prose")
-    assert "max-width: 52rem" in _rule_body(pages, ".report-prose")
-    assert "minmax(0, var(--measure))" in _rule_body(components, ".conversation-message")
-
-
-def test_interaction_motion_is_targeted_and_keyboard_navigation_is_instant():
-    css = "\n".join(
-        path.read_text() for path in sorted((STATIC_JS / "css").glob("*.css"))
-    )
-    entry_js = (STATIC_JS / "js" / "entry.js").read_text()
-
-    assert "transition: all" not in css
-    assert "scale(0)" not in css
-    assert "animation: page-enter" not in css
-    assert "cubic-bezier(0.16, 1, 0.3, 1)" in css
-    assert ".button:active { transform: translateY(1px); }" in css
-    assert "transform: rotate(15deg)" in css
-    assert 'thumb.style.transitionDuration = "0ms"' in entry_js
-    assert "activate(target, {focus: true, instant: true})" in entry_js
 
 
 def test_primary_page_titles_do_not_repeat_matching_eyebrows():
@@ -275,178 +166,18 @@ def test_desktop_workspace_page_roles_exist():
         assert f'data-role="{role}"' in source
 
 
-def test_visual_contract_uses_the_optical_instrument_language():
-    source = _template_source()
-    css = "\n".join(
-        path.read_text() for path in sorted((STATIC_JS / "css").glob("*.css"))
-    )
-    for forbidden in (
-        "brand-seal",
-        "command-navigation",
-        "mobile-command-bar",
-        "archive-sequence",
-        "#d0645a",
-        "#a4ded1",
-    ):
-        assert forbidden not in source + css
-    assert 'font-family: "IBM Plex Sans Condensed"' in css
-    assert "--accent: #b78a68" in css
-    assert "repeating-conic-gradient" in css
-    assert "box-shadow" in css
-
-
-def test_mobile_layouts_collapse_in_source_order():
-    css = PAGES_CSS.read_text()
-    assert re.findall(r"@media \(max-width: [^)]+\)", css) == [MOBILE_QUERY]
-    assert not re.search(r"(?m)^\s*order\s*:", css)
-    mobile = _media_block(css, MOBILE_QUERY)
-    for selector in (
-        ".report-layout",
-        ".chat-layout",
-        ".writing-desk",
-        ".workshop-layout",
-    ):
-        body = _rule_body(mobile, selector)
-        assert "grid-template-columns: 1fr" in body
-        assert not re.search(r"(?m)^\s*order\s*:", body)
-
-
-def test_timeline_layout_returns_full_width_to_the_archive():
-    css = PAGES_CSS.read_text()
-    body = _rule_body(css, ".timeline-layout")
-    assert "width: 100%" in body
-    assert "max-width" not in body
-    assert "margin-inline" not in body
-    assert "grid-template-columns" not in body
-    track = _rule_body(css, ".timeline-year-track")
-    assert "grid-auto-columns: minmax(4.5rem, 1fr)" in track
-    assert "grid-auto-flow: column" in track
-    assert "animation: timeline-line-reveal" in _rule_body(
-        css, ".timeline-year-track::before"
-    )
-    assert "animation" not in _rule_body(css, ".year-node")
-
-
-def test_timeline_titles_remain_readable_on_mobile():
-    mobile = _media_block(PAGES_CSS.read_text(), MOBILE_QUERY)
-    title = _rule_body(mobile, ".archive-title")
-    assert "white-space: normal" in title
-    assert "text-overflow: clip" in title
-    assert "overflow: visible" in title
-
-
-def test_entry_layout_uses_the_removed_rail_space_for_reading():
-    css = PAGES_CSS.read_text()
-    body = _rule_body(css, ".entry-layout")
-    assert "width: 100%" in body
-    assert "max-width" not in body
-    assert "margin-inline" not in body
-    assert "grid-template-columns" not in body
-    assert "max-width: 48rem" in _rule_body(css, ".diary-prose")
-    source = (TEMPLATES / "entry_detail.html").read_text()
-    assert "entry-context" not in source
-    assert "entry-adjacent" not in source
-
-
-def test_entry_and_write_planes_fill_the_first_viewport():
-    css = PAGES_CSS.read_text()
-    for selector in (".entry-record", ".writing-editor"):
-        body = _rule_body(css, selector)
-        assert "min-height: calc(100dvh - var(--bar-height) - var(--space-7))" in body
-
-
-def test_report_and_writing_layouts_use_the_full_desktop_workspace():
-    css = PAGES_CSS.read_text()
-    for selector in (".report-layout", ".writing-desk-frame"):
-        body = _rule_body(css, selector)
-        assert "width: 100%" in body
-        assert "max-width" not in body
-        assert "margin-inline" not in body
-
-    assert "max-width: 52rem" in _rule_body(css, ".report-prose")
-    assert "max-width: 52rem" in _rule_body(css, ".writing-title")
-    assert "max-width: 52rem" in _rule_body(css, ".writing-body")
-    assert "max-width: 52rem" in _rule_body(css, ".entry-word-count")
-
-
 def test_conversation_titles_wrap_instead_of_truncating():
-    source = (TEMPLATES / "partials" / "chat_sidebar.html").read_text()
-    components = (STATIC_JS / "css" / "components.css").read_text()
-    pages = PAGES_CSS.read_text()
-
+    source = (TEMPLATES / "partials" / "session_list.html").read_text()
     assert 'class="session-title"' in source
-    title = _rule_body(components, ".session-title")
-    assert "white-space: normal" in title
+    title = _rule_body(PAGES_CSS.read_text(), ".session-title")
     assert "overflow-wrap: anywhere" in title
     assert "text-overflow" not in title
-    assert "grid-template-columns: minmax(19rem, 22rem) minmax(0, 1fr)" in _rule_body(
-        pages, ".chat-layout"
-    )
-
-
-def test_report_mobile_tabs_mirror_entry_sticky_tab_pattern():
-    """Life Report keeps its report/history jump links sticky after the mobile reflow."""
-    css = PAGES_CSS.read_text()
-    assert "display: none" in _rule_body(css, ".report-mobile-tabs")
-
-    mobile = _media_block(css, MOBILE_QUERY)
-    tabs_body = _rule_body(mobile, ".report-mobile-tabs")
-    assert "position: sticky" in tabs_body
-    assert "display: flex" in tabs_body
-    active_body = _rule_body(mobile, ".report-mobile-tabs a.is-active")
-    assert "var(--accent-teal-text)" in active_body
-    assert "var(--accent-teal)" in active_body
-
-
-def test_workshop_select_grids_can_shrink_below_option_width():
-    """Regression: a <select> defaults to min-width:auto (its widest <option>), which floors its
-    grid track and forces horizontal overflow -- worst on mobile with a long entry title or model
-    name. The fix requires BOTH min-width:0 on the selects AND minmax(0, 1fr) tracks so the column
-    can shrink below the intrinsic option width instead of overflowing the viewport."""
-    css = PAGES_CSS.read_text()
-    shrink = _rule_body(css, ".workshop-test-controls select")
-    assert "min-width: 0" in shrink
-    settings_shrink = _rule_body(css, ".workshop-settings-row select")
-    assert "min-width: 0" in settings_shrink
-    mobile = _media_block(css, MOBILE_QUERY)
-    for selector in (".workshop-test-controls", ".workshop-settings-row"):
-        body = _rule_body(mobile, selector)
-        assert "grid-template-columns: minmax(0, 1fr)" in body
-        # A bare `1fr` track (== minmax(auto, 1fr)) would floor at the widest option and overflow.
-        assert not re.search(r"grid-template-columns:\s*1fr\b", body)
-
-
-def test_workshop_test_button_keeps_its_label_visible():
-    css = PAGES_CSS.read_text()
-    controls = _rule_body(css, ".workshop-test-controls")
-    assert "grid-template-columns: minmax(0, 1fr)" in controls
-    button = _rule_body(css, ".workshop-test-controls .button")
-    assert "min-width: 4.75rem" in button
-    assert "justify-self: end" in button
-    assert "white-space: nowrap" in button
-
-
-def test_workshop_commit_actions_stack_cleanly_on_mobile():
-    css = PAGES_CSS.read_text()
-    mobile = _media_block(css, MOBILE_QUERY)
-    actions = _rule_body(mobile, ".workshop-commit-actions")
-    assert "flex-direction: column" in actions
-    assert "align-items: stretch" in actions
-    apply_all = _rule_body(mobile, ".workshop-apply-all")
-    assert "padding-left: 0" in apply_all
-    assert "border-left: 0" in apply_all
-    assert "width: 100%" in apply_all
-    button = _rule_body(mobile, ".workshop-commit-actions .button")
-    assert "width: 100%" in button
 
 
 def test_onboarding_steps_form_a_compact_responsive_grid():
-    css = PAGES_CSS.read_text()
-    steps = _rule_body(css, ".onboarding-steps")
+    steps = _rule_body(PAGES_CSS.read_text(), ".onboarding-steps")
     assert "repeat(auto-fit" in steps
     assert "minmax(min(" in steps
-    step = _rule_body(css, ".onboarding-step")
-    assert "grid-template-rows: auto 1fr auto" in step
 
 
 def test_accessibility_fallbacks_remain_present():
@@ -478,46 +209,6 @@ def _contrast_ratio(first: str, second: str) -> float:
         reverse=True,
     )
     return (high + 0.05) / (low + 0.05)
-
-
-def test_approved_text_and_control_pairings_meet_wcag_aa():
-    surfaces = ("#0c0d0d", "#101212", "#131616", "#181b1b", "#202524")
-    for foreground in ("#efeee9", "#c9cbc6", "#9a9f9b"):
-        for background in surfaces:
-            assert _contrast_ratio(foreground, background) >= 4.5
-    for background in surfaces:
-        assert _contrast_ratio("#68716c", background) >= 3.0
-    for background in surfaces[:-1]:
-        assert _contrast_ratio("#808682", background) >= 4.5
-
-    css = "\n".join(
-        path.read_text() for path in sorted((STATIC_JS / "css").glob("*.css"))
-    )
-    muted_text = re.compile(
-        r"(?:^|;)\s*color\s*:\s*var\(--muted\)",
-        flags=re.IGNORECASE,
-    )
-    flat_css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
-    for match in re.finditer(r"([^{}]*)\{([^{}]*)\}", flat_css):
-        selectors, declarations = match.groups()
-        assert not muted_text.search(declarations), selectors
-    base = (STATIC_JS / "css" / "base.css").read_text()
-    components = (STATIC_JS / "css" / "components.css").read_text()
-    controls = re.search(
-        r"input,\s*textarea,\s*select\s*\{[^}]*"
-        r"border:\s*1px solid var\(--control-border\)",
-        base,
-        flags=re.DOTALL,
-    )
-    assert controls is not None
-    assert "border: 1px solid var(--control-border)" in _rule_body(
-        components, ".button"
-    )
-
-
-def test_writing_planes_keep_the_approved_baseline_texture():
-    css = PAGES_CSS.read_text()
-    assert "repeating-linear-gradient" in css
 
 
 def test_retired_quiet_brutalism_tokens_are_removed():
@@ -578,3 +269,123 @@ def test_conversation_messages_never_carry_per_turn_perspective_badges():
     turn_markup = (TEMPLATES / "partials" / "conversation_message.html").read_text()
     assert "conversation-message" in turn_markup
     assert "perspective" not in turn_markup.lower()
+
+
+def test_report_generation_action_sits_under_the_conclusion_as_the_primary_action():
+    source = (TEMPLATES / "report.html").read_text()
+    assert source.index("<h1") < source.index('class="report-heading-row"') < source.index('id="run-report"')
+    assert source.index('id="run-report"') < source.index('id="report-body"')
+    button = re.search(r'<button[^>]*\bid="run-report"[^>]*>', source, re.IGNORECASE)
+    assert button is not None
+    assert "button--accent" in button.group(0)
+    heading_row_css = _rule_body(PAGES_CSS.read_text(), ".report-heading-row")
+    assert "display: flex" in heading_row_css
+    assert "justify-content: space-between" in heading_row_css
+
+
+def test_conversation_turns_are_unnumbered():
+    for name in ("entry_detail.html", "chat_session.html"):
+        assert '"%02d" % loop.index' not in (TEMPLATES / name).read_text()
+
+
+def test_perspective_choices_use_quiet_buttons():
+    choices = (TEMPLATES / "partials" / "perspective_choices.html").read_text()
+    retry = re.search(
+        r'<button[^>]*\bid="retry-commentary"[^>]*>', (TEMPLATES / "entry_detail.html").read_text()
+    )
+    assert 'id="run-commentary"' in choices
+    assert retry is not None
+    assert "button--accent" not in choices + retry.group(0)
+
+
+def test_interaction_motion_is_targeted():
+    css = _all_css()
+    assert "transition: all" not in css
+    assert "scale(0)" not in css
+    assert "cubic-bezier(0.16, 1, 0.3, 1)" in css
+    assert ".button:active { transform: translateY(1px); }" in css
+    # The connector line is the one scripted animation, and it respects reduced motion.
+    entry_js = (STATIC_JS / "js" / "entry.js").read_text()
+    assert entry_js.count(".animate(") == 1
+    assert "prefers-reduced-motion: reduce" in entry_js
+
+
+def test_visual_contract_uses_the_dark_precision_language():
+    source = _template_source()
+    css = _all_css()
+    for retired in (
+        "brand-seal", "command-navigation", "mobile-command-bar", "archive-sequence",
+        "#d0645a", "#a4ded1", "#b78a68", "IBM Plex", "repeating-linear-gradient", "blur(",
+    ):
+        assert retired not in source + css
+    assert 'font-family: "Inter Tight"' in css
+    assert "--accent: #8ea0ff" in css
+
+
+def test_analysis_is_the_raised_plane_and_the_journal_stays_bare():
+    css = PAGES_CSS.read_text()
+    assert "grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)" in _rule_body(css, ".entry-layout")
+    analysis = "".join(
+        match.group(1) for match in re.finditer(r"(?m)^\.entry-analysis \{([^}]*)\}", css)
+    )
+    assert "radial-gradient" in analysis
+    assert "box-shadow" in analysis
+    journal = _rule_body(css, ".entry-record")
+    assert "background" not in journal
+    assert "border:" not in journal
+    source = (TEMPLATES / "entry_detail.html").read_text()
+    assert source.index('id="diary-text"') < source.index('id="ai-commentary"')
+    assert "tablist" not in source
+
+
+def test_narrow_layouts_stack_in_source_order():
+    css = PAGES_CSS.read_text()
+    assert css.count(MOBILE_QUERY) == 1
+    assert not re.search(r"(?m)^\s*order\s*:", _all_css())
+    mobile = _media_block(css, MOBILE_QUERY)
+    assert "flex-direction: column" in _rule_body(mobile, ".entry-layout")
+    for selector in (".report-section", ".workshop-layout"):
+        assert "grid-template-columns: minmax(0, 1fr)" in _rule_body(mobile, selector)
+
+
+def test_archive_titles_remain_readable_on_mobile():
+    mobile = _media_block(PAGES_CSS.read_text(), MOBILE_QUERY)
+    assert "white-space: normal" in _rule_body(mobile, ".archive-row .archive-title")
+
+
+def test_reading_columns_keep_a_comfortable_measure():
+    css = PAGES_CSS.read_text()
+    assert "max-width: 40rem" in _rule_body(css, ".entry-record .entry-column")
+    assert "max-width: 42.5rem" in _rule_body(css, ".entry-analysis .entry-column")
+    assert "max-width: 42rem" in _rule_body(css, ".report-section .report-prose")
+    assert "47.5rem" in _rule_body(css, ".writing-column")
+
+
+def test_workshop_selects_can_shrink_below_option_width():
+    """A <select> defaults to min-width:auto (its widest <option>), which would floor its grid track
+    and overflow the page. Both the selects and their tracks have to be allowed to shrink."""
+    css = PAGES_CSS.read_text()
+    for selector in (".workshop-test-controls select", ".workshop-settings-row select"):
+        assert "min-width: 0" in _rule_body(css, selector)
+    assert "minmax(0, 1fr) auto" in _rule_body(css, ".workshop-test-controls")
+    assert "white-space: nowrap" in _rule_body(css, ".workshop-test-controls .button")
+
+
+def test_text_and_action_pairings_meet_wcag_aa():
+    tokens = dict(re.findall(
+        r"--([a-z-]+): (#[0-9a-f]{6});", (STATIC_JS / "css" / "tokens.css").read_text()
+    ))
+    surfaces = [tokens[name] for name in ("bg", "panel", "panel-top", "panel-bottom", "raised", "hover")]
+    for name in ("text", "prose", "secondary", "tertiary", "accent-text", "danger-text", "warn"):
+        for surface in surfaces:
+            assert _contrast_ratio(tokens[name], surface) >= 4.5, (name, surface)
+    assert _contrast_ratio(tokens["bg"], tokens["action"]) >= 4.5
+    # Focus rings and chart lines.
+    for surface in surfaces:
+        assert _contrast_ratio(tokens["accent"], surface) >= 3.0
+
+
+def test_the_wellbeing_curve_names_its_data_and_its_limits():
+    source = (TEMPLATES / "partials" / "wellbeing_curve.html").read_text()
+    assert 'aria-label="{{ t(\'wellbeing.curve_aria\'' in source
+    assert '<figcaption>{{ t("wellbeing.curve_caption") }}</figcaption>' in source

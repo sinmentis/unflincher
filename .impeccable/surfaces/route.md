@@ -13,18 +13,17 @@ Workshop, shared states, and responsive navigation. Mode: Operate.
 # Audience and job
 
 The sole owner repeatedly writes, navigates chronology, studies evidence-grounded patterns, and
-challenges interpretations in Conversation. These three activities remain equally prominent.
+challenges interpretations in Conversation. The journal and its analysis lead. Navigation and
+chronology step back.
 
 # Chosen direction
 
-Optical Aperture Instrument. Use blackened aluminum, smoked glass, bone-white engraving,
-oxidized-copper focus marks, square planes, calibrated circles, fine scales, and expansive reading
-fields. Fancy comes from proportion, material edges, and precision, not ornament.
+Dark precision, as described in DESIGN.md: the journal on black, the analysis on one raised plane,
+near-white type and actions, and periwinkle for evidence.
 
 # Memorable moment
 
-The Timeline year rail behaves like a calibrated focus mechanism. A selection moves one copper
-focus mark, resolves the relevant records, and leaves dates and titles completely legible.
+A fine line runs from a quotation in the analysis to the sentence it came from.
 
 # Constraints
 

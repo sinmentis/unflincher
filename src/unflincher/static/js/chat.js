@@ -7,7 +7,7 @@ function isValidSessionTitle(value) {
 function showLatestTurn(thread) {
   const questions = thread.querySelectorAll(".conversation-message.is-user");
   const latest = questions[questions.length - 1];
-  if (latest) thread.scrollTop = latest.offsetTop - thread.offsetTop;
+  latest?.scrollIntoView({block: "start"});
 }
 
 function initChatPage(doc = document) {

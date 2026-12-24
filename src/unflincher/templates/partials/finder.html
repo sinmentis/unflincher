@@ -1,0 +1,14 @@
+{# partials/finder.html: opened from the top bar or with Ctrl/Cmd+K (see app.js). Submitting the
+   form goes to the full archive page with the same query. #}
+<dialog id="finder" class="dialog finder" aria-label="{{ t('nav.find') }}">
+  <form class="finder-form" action="/archive" method="get" role="search">
+    <input type="search" name="q" id="finder-input" autocomplete="off"
+           placeholder="{{ t('finder.placeholder') }}" aria-label="{{ t('finder.placeholder') }}"
+           hx-get="/archive/search" hx-target="#finder-results" hx-sync="this:replace"
+           hx-trigger="finder-open, input changed delay:150ms">
+    <button type="button" class="icon-button" data-dialog-close aria-label="{{ t('common.close') }}">
+      <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+    </button>
+  </form>
+  <div id="finder-results" class="finder-results" aria-live="polite"></div>
+</dialog>

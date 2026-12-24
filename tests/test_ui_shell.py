@@ -23,6 +23,7 @@ SHELL_CSS = (
     ("path", "active_nav", "page_id"),
     [
         ("/", "timeline", "timeline"),
+        ("/archive", "timeline", "archive"),
         ("/entry/12", "timeline", "entry"),
         ("/report", "report", "report"),
         ("/report/4", "report", "report"),
@@ -40,7 +41,7 @@ def test_get_ui_state(path, active_nav, page_id):
 
 def test_base_document_has_desktop_workspace_metadata_and_landmarks(client):
     body = client.get("/").text
-    assert '<meta name="theme-color" content="#0c0d0d">' in body
+    assert '<meta name="theme-color" content="#08090a">' in body
     assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in body
     assert 'class="skip-link" href="#main-content"' in body
     assert 'class="app-topbar"' in body
@@ -79,56 +80,6 @@ def test_primary_nav_exposes_each_destination_once(client):
         assert body.count(f'data-nav="{key}"') == 1
     assert body.count('class="primary-nav"') == 1
     assert 'data-page="chat-list"' in body
-
-
-def test_mobile_back_link_targets_the_right_hub_on_every_non_timeline_page(client):
-    # Below 700px, every page but Timeline swaps the global header links for one contextual link.
-    # Chat sessions point back to the chat list; everything else points to Timeline.
-    timeline_body = client.get("/").text
-    assert "topbar-back" not in timeline_body
-    assert "topbar-mobile-back" not in timeline_body
-    assert 'class="primary-nav"' in timeline_body
-
-    for path, expected_href in (
-        ("/new", "/"),
-        ("/report", "/"),
-        ("/workshop", "/"),
-        ("/chat", "/"),
-        ("/chat/new", "/chat"),
-    ):
-        body = client.get(path).text
-        assert "topbar-back" not in body
-        assert f'class="topbar-mobile-back" href="{expected_href}"' in body
-        assert 'class="primary-nav"' in body
-        for key in ("timeline", "report", "chat", "new_entry", "workshop"):
-            assert f'data-nav="{key}"' in body
-
-
-def test_app_shell_uses_a_persistent_horizontal_instrument_header():
-    css = SHELL_CSS.read_text()
-
-    def declarations(selector):
-        match = re.search(rf"{re.escape(selector)}\s*\{{(?P<body>[^}}]+)\}}", css)
-        assert match is not None
-        return match.group("body")
-
-    topbar = declarations(".app-topbar")
-    assert "position: fixed" in topbar
-    assert "width: 100%" in topbar
-    assert "height: var(--bar-height)" in topbar
-    assert "grid-template-columns: var(--brand-width) minmax(0, 1fr)" in topbar
-    nav = declarations(".primary-nav")
-    assert "display: flex" in nav
-    assert "overflow-x: auto" in nav
-    link = declarations(".primary-nav a")
-    assert "display: inline-flex" in link
-    assert "min-height: var(--bar-height)" in link
-    assert "white-space: nowrap" in link
-    ticks = declarations(".app-topbar::after")
-    assert "repeating-linear-gradient" in ticks
-    overflow_cue = declarations(".primary-nav::after")
-    assert "position: sticky" in overflow_cue
-    assert "border-right: 1px solid var(--accent)" in overflow_cue
 
 
 def test_html_404_is_branded_but_json_404_keeps_api_shape(client):
@@ -178,8 +129,8 @@ def test_html_500_is_branded_but_json_500_keeps_api_shape(tmp_path, monkeypatch)
 def test_favicon_and_ordered_stylesheets_are_served(client):
     favicon = client.get("/static/favicon.svg")
     assert favicon.status_code == 200
-    assert 'fill="#0c0d0d"' in favicon.text
-    assert 'stroke="#b78a68"' in favicon.text
+    assert 'fill="#08090a"' in favicon.text
+    assert 'stroke="#8ea0ff"' in favicon.text
     assert ">U<" in favicon.text
     body = client.get("/").text
     names = ["tokens.css", "base.css", "shell.css", "components.css", "pages.css"]
@@ -198,3 +149,39 @@ def test_base_is_the_only_template_that_loads_the_shared_browser_script():
 def test_base_document_requests_no_indexing_for_the_private_app(client):
     body = client.get("/").text
     assert '<meta name="robots" content="noindex, nofollow">' in body
+
+
+def test_topbar_keeps_reading_in_the_middle_and_actions_at_the_edge(client):
+    body = client.get("/chat").text
+    nav = body[body.index('class="primary-nav"'):body.index("</nav>")]
+    assert re.findall(r'data-nav="([a-z_]+)"', nav) == ["timeline", "report", "chat"]
+    actions = body[body.index('class="topbar-actions"'):body.index("</header>")]
+    assert 'href="/archive" data-finder-open' in actions
+    assert 'data-nav="workshop"' in actions
+    assert 'data-nav="new_entry"' in actions
+
+
+def test_every_page_carries_the_finder_and_it_works_without_scripts(client):
+    for path in ("/", "/report", "/chat", "/chat/new", "/new", "/workshop", "/archive"):
+        body = client.get(path).text
+        assert body.count('<dialog id="finder"') == 1
+        assert 'class="finder-form" action="/archive" method="get"' in body
+
+
+def test_a_conversation_links_back_to_the_conversation_list(client):
+    assert '<a class="back-link" href="/chat">' in client.get("/chat/new").text
+
+
+def test_app_shell_is_one_screen_until_the_narrow_layout():
+    css = SHELL_CSS.read_text()
+
+    def declarations(selector):
+        match = re.search(rf"(?m)^{re.escape(selector)}\s*\{{(?P<body>[^}}]+)\}}", css)
+        assert match is not None
+        return match.group("body")
+
+    assert "grid-template-columns: 1fr auto 1fr" in declarations(".app-topbar")
+    assert "overflow: auto" in declarations(".page-shell")
+    narrow = css[css.index("@media (max-width: 56rem)"):]
+    assert "position: sticky" in narrow
+    assert ".page-shell { overflow: visible" in narrow

@@ -21,10 +21,12 @@ from unflincher.db import (
 )
 from unflincher.i18n import t
 from unflincher.perspectives import display_name_key
+from unflincher.quotes import load_quotable_entries
+from unflincher.report_layout import layout_report
 from unflincher.routes.errors import generation_safety_http_exception
 from unflincher.routes.generation import generation_context, relay_tokens
-from unflincher.sanitize import render_ai_markdown
 from unflincher.templates_env import get_current_language, templates, utc_iso
+from unflincher.wellbeing import build_curve, list_scores
 
 router = APIRouter()
 
@@ -51,86 +53,64 @@ def _year_density(db) -> list[dict]:
 @router.get("/report")
 async def report_page(request: Request):
     db = request.app.state.db
-    current_lang = get_current_language(request)
     report = get_current_report(db)
-    versions = list_report_versions(db)
-    archive_entry_count = len(get_ordered_entry_ids(db))
-    year_density = _year_density(db)
     generation = generation_context(request, report_target_key())
     failure = request.app.state.generations.failure(report_target_key())
     if failure is None or (
         report and datetime.fromisoformat(utc_iso(report["created_at"])) > failure.at
     ):
         generation["generation_failure"] = None
-    context = {
-        **generation,
-        "report_html": None,
-        "report_status": None,
-        "report_error": None,
-        "report_perspective_name": None,
-        "behind_count": 0,
-        "versions": versions,
-        "viewing_version_id": None,
-        "has_any_successful_report": report is not None,
-        "archive_entry_count": archive_entry_count,
-        "year_density": year_density,
-    }
-    if report:
-        context = {
-            **generation,
-            "report_html": render_ai_markdown(report["body_text"], heading_offset=1),
-            "report_status": report["status"],
-            "report_error": report["error"],
-            "report_perspective_name": t(current_lang, display_name_key(report["prompt_preset_key"])),
-            "covered_count": report["covered_entry_count"],
-            "covered_from": report["covered_from_date"],
-            "covered_to": report["covered_to_date"],
-            "behind_count": max(archive_entry_count - report["covered_entry_count"], 0),
-            "versions": versions,
-            "viewing_version_id": report["id"],
-            "has_any_successful_report": True,
-            "archive_entry_count": archive_entry_count,
-            "year_density": year_density,
-        }
-    return templates.TemplateResponse(request, "report.html", context)
+    return _render_report(request, report, generation, is_current=True)
 
 
 @router.get("/report/{report_id}")
 async def view_report_version(request: Request, report_id: int):
-    db = request.app.state.db
-    report = get_report_by_id(db, report_id)
+    report = get_report_by_id(request.app.state.db, report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="not found")
-    current_lang = get_current_language(request)
-    versions = list_report_versions(db)
+    return _render_report(request, report, {}, is_current=False)
+
+
+def _render_report(request: Request, report, generation: dict, *, is_current: bool):
+    db = request.app.state.db
     archive_entry_count = len(get_ordered_entry_ids(db))
-    # Independent of which historical version is being VIEWED here (which may itself be
-    # 'failed') -- the generate button's wording reflects whether the Life Report has EVER
-    # succeeded anywhere (see onboarding.py's same ok-status-only rule for get_current_report).
-    has_any_successful_report = get_current_report(db) is not None
-    return templates.TemplateResponse(
-        request,
-        "report.html",
-        {
-            "report_html": (
-                render_ai_markdown(report["body_text"], heading_offset=1)
-                if report["status"] == "ok"
-                else None
-            ),
+    context = {
+        **generation,
+        "report_layout": None,
+        "report_status": None,
+        "report_error": None,
+        "report_perspective_name": None,
+        "behind_count": 0,
+        "versions": list_report_versions(db),
+        "viewing_version_id": None,
+        # Independent of which historical version is being VIEWED here (which may itself be
+        # 'failed') -- the generate button's wording reflects whether the Life Report has EVER
+        # succeeded anywhere (see onboarding.py's same ok-status-only rule for get_current_report).
+        "has_any_successful_report": get_current_report(db) is not None,
+        "archive_entry_count": archive_entry_count,
+        "year_density": _year_density(db),
+        "curve": None,
+    }
+    if report:
+        lang = get_current_language(request)
+        context |= {
             "report_status": report["status"],
             "report_error": report["error"],
-            "report_perspective_name": t(current_lang, display_name_key(report["prompt_preset_key"])),
+            "report_perspective_name": t(lang, display_name_key(report["prompt_preset_key"])),
             "covered_count": report["covered_entry_count"],
             "covered_from": report["covered_from_date"],
             "covered_to": report["covered_to_date"],
             "behind_count": max(archive_entry_count - report["covered_entry_count"], 0),
-            "versions": versions,
-            "viewing_version_id": report_id,
-            "has_any_successful_report": has_any_successful_report,
-            "archive_entry_count": archive_entry_count,
-            "year_density": _year_density(db),
-        },
-    )
+            "viewing_version_id": report["id"],
+        }
+        if report["status"] == "ok":
+            entries = load_quotable_entries(db)
+            context["report_layout"] = layout_report(report["body_text"], entries)
+            if is_current:
+                # The scores are today's, so an older report must not appear to have used them.
+                labels = {entry["id"]: entry["label"] for entry in entries}
+                context["curve"] = build_curve(list_scores(db, labels))
+    return templates.TemplateResponse(request, "report.html", context)
 
 
 @router.post("/report/generate")
