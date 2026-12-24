@@ -190,11 +190,11 @@ def test_app_shell_is_one_screen_until_the_narrow_layout():
 
 def test_every_page_shows_the_running_version(client):
     for path in ("/", "/report", "/chat", "/chat/new", "/new", "/workshop"):
-        assert client.get(path).text.count('<span class="brand-version">v0.3.0</span>') == 1, path
+        assert client.get(path).text.count('<span class="brand-version">v0.4.0</span>') == 1, path
     missing = client.get("/does-not-exist", headers={"accept": "text/html"})
-    assert missing.text.count('<span class="brand-version">v0.3.0</span>') == 1
+    assert missing.text.count('<span class="brand-version">v0.4.0</span>') == 1
     # An installed development copy has no commit to name.
-    assert 'title="v0.3.0' not in client.get("/").text
+    assert 'title="v0.4.0' not in client.get("/").text
 
 
 def test_release_image_version_also_names_its_commit(client):

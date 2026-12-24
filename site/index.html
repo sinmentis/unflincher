@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#060607">
   <title>Unflincher: AI journal analysis that quotes your own words</title>
-  <meta name="description" content="Self-hosted AI that reads years of journal entries, finds recurring patterns, and links exact quotations to the sentences you wrote. Try the fictional demo.">
+  <meta name="description" content="Self-hosted AI that finds patterns across years of journal entries and ties each exact quotation to the sentence you wrote. Try the fictional demo.">
   <link rel="canonical" href="https://sinmentis.github.io/unflincher/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Unflincher">
   <meta property="og:locale" content="en_US">
   <meta property="og:title" content="Unflincher: AI journal analysis that quotes your own words">
-  <meta property="og:description" content="Self-hosted AI that reads years of journal entries, finds recurring patterns, and links exact quotations to the sentences you wrote. Try the fictional demo.">
+  <meta property="og:description" content="Self-hosted AI that finds patterns across years of journal entries and ties each exact quotation to the sentence you wrote. Try the fictional demo.">
   <meta property="og:url" content="https://sinmentis.github.io/unflincher/">
   <meta property="og:image" content="https://sinmentis.github.io/unflincher/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
@@ -19,7 +19,7 @@
   <meta property="og:image:alt" content="A fictional journal entry beside its AI reflection, joined by a line, with the message Your journal, read back to you in your own words.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Unflincher: AI journal analysis that quotes your own words">
-  <meta name="twitter:description" content="Self-hosted AI that reads years of journal entries, finds recurring patterns, and links exact quotations to the sentences you wrote. Try the fictional demo.">
+  <meta name="twitter:description" content="Self-hosted AI that finds patterns across years of journal entries and ties each exact quotation to the sentence you wrote. Try the fictional demo.">
   <meta name="twitter:image" content="https://sinmentis.github.io/unflincher/assets/images/social-preview.png">
   <meta name="twitter:image:alt" content="A fictional journal entry beside its AI reflection, joined by a line, with the message Your journal, read back to you in your own words.">
   <script type="application/ld+json">
@@ -38,8 +38,9 @@
         "@type": "WebPage",
         "@id": "https://sinmentis.github.io/unflincher/#webpage",
         "url": "https://sinmentis.github.io/unflincher/",
+        "dateModified": "2026-12-25",
         "name": "Unflincher: AI journal analysis that quotes your own words",
-        "description": "Self-hosted AI that reads years of journal entries, finds recurring patterns, and links exact quotations to the sentences you wrote. Try the fictional demo.",
+        "description": "Self-hosted AI that finds patterns across years of journal entries and ties each exact quotation to the sentence you wrote. Try the fictional demo.",
         "inLanguage": "en",
         "isPartOf": {
           "@id": "https://sinmentis.github.io/unflincher/#website"
@@ -57,6 +58,7 @@
         "featureList": [
           "Cross-year pattern reflection across a Journal Archive",
           "Entry Reflections whose quotations link to the sentences they came from",
+          "Quotations from earlier entries that open that day beside the analysis",
           "Life Reports with a conclusion, wellbeing over time, and dated Entry References",
           "Follow-up Conversations about generated interpretations",
           "Companion, Coach, Challenger, Analyst, and Custom Perspectives",
@@ -68,7 +70,7 @@
         "license": "https://polyformproject.org/licenses/noncommercial/1.0.0",
         "@id": "https://sinmentis.github.io/unflincher/#app",
         "operatingSystem": "Linux",
-        "softwareVersion": "0.3.0",
+        "softwareVersion": "0.4.0",
         "softwareRequirements": "Python 3.12 or newer, GitHub Copilot access",
         "image": "https://sinmentis.github.io/unflincher/assets/images/social-preview.png",
         "screenshot": [
@@ -76,7 +78,7 @@
           "https://sinmentis.github.io/unflincher/assets/images/demo-report.webp",
           "https://sinmentis.github.io/unflincher/assets/images/demo-conversation.webp"
         ],
-        "releaseNotes": "https://github.com/sinmentis/unflincher/blob/main/CHANGELOG.md"
+        "releaseNotes": "https://github.com/sinmentis/unflincher/releases/tag/v0.4.0"
       },
       {
         "@type": "SoftwareSourceCode",
@@ -98,6 +100,22 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Unflincher is an evidence-grounded AI reflection partner for people with years of journal entries. It reads across your Journal Archive, finds recurring patterns, points back to dated entries, and lets you challenge the interpretation in Conversation."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can AI find patterns across years of journal entries?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It can point to candidates. Unflincher reads the entries together, so an explanation you repeated in 2021 and 2024 can appear in one reading. A Life Report names the dated entries behind each pattern. An AI can still misread you, which is why every reading stays open to Conversation."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I check an AI reflection against my own journal?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Point at a quotation. When it matches an entry word for word, a line of light connects it to your sentence. If the sentence belongs to an earlier day, selecting it opens that day beside the reflection. A quotation with no exact match stays plain text."
             }
           },
           {
@@ -258,6 +276,7 @@
       <div class="evidence-copy">
         <h2>Trace every reading back to your own words.</h2>
         <p>Reflections and Life Reports are asked to quote your journal word for word. When a quotation matches an entry exactly, Unflincher links it to that sentence, so you can compare the reading with the original writing instead of treating it as a verdict.</p>
+        <p>A line of light joins the two. Select a quotation from an earlier entry and that day opens beside the analysis, with the words still marked.</p>
         <p class="muted">A quotation with no exact match stays plain text. An Entry Reference is a dated journal entry named as support. It is not an independently verified citation.</p>
         <a class="text-link" href="demo/?view=report">Explore the fictional Life Report</a>
       </div>
@@ -432,6 +451,14 @@
           <p>Unflincher is an evidence-grounded AI reflection partner for people with years of journal entries. It reads across your Journal Archive, finds recurring patterns, points back to dated entries, and lets you challenge the interpretation in Conversation.</p>
         </details>
         <details>
+          <summary>Can AI find patterns across years of journal entries?</summary>
+          <p>It can point to candidates. Unflincher reads the entries together, so an explanation you repeated in 2021 and 2024 can appear in one reading. A Life Report names the dated entries behind each pattern. An AI can still misread you, which is why every reading stays open to Conversation.</p>
+        </details>
+        <details>
+          <summary>How do I check an AI reflection against my own journal?</summary>
+          <p>Point at a quotation. When it matches an entry word for word, a line of light connects it to your sentence. If the sentence belongs to an earlier day, selecting it opens that day beside the reflection. A quotation with no exact match stays plain text.</p>
+        </details>
+        <details>
           <summary>What is a Perspective?</summary>
           <p>A Perspective is the globally active stance used for future Entry Reflections, Life Reports, and Conversations. Choose Companion, Coach, Challenger, Analyst, or Custom in Prompt Workshop. Changing it does not rewrite existing generated content. A single Entry Reflection can also be written from another preset.</p>
         </details>
@@ -473,7 +500,7 @@
 
   <footer class="site-footer">
     <p>Source available for noncommercial use under PolyForm Noncommercial 1.0.0. The demo uses fictional sample data only.</p>
-    <p><a href="https://github.com/sinmentis/unflincher/blob/main/CHANGELOG.md">Unflincher v0.3.0</a></p>
+    <p><a href="https://github.com/sinmentis/unflincher/releases/tag/v0.4.0">Unflincher v0.4.0</a></p>
   </footer>
 
   <script src="assets/js/evidence.js" defer></script>

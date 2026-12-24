@@ -4,6 +4,8 @@ All notable changes to this project are documented here. This project follows se
 
 ## Unreleased
 
+## 0.4.0 (2026-12-25)
+
 - Gave the application a new material and one living line of light. It connects a quotation to its
   sentence and opens into a spectrum where it enters the glass analysis pane, becomes the wellbeing
   curve, trembles while a reply is being written, and is the caret on the Write page. It carries on
@@ -18,6 +20,8 @@ All notable changes to this project are documented here. This project follows se
 - With reduced motion nothing animates. Without WebGL every page keeps a plain form.
 - The public demo runs the same light on its fictional journal, and its Write page takes words, which
   are never stored or sent.
+- The public pages explain how to trace a quotation, answer two more questions about analyzing a
+  journal with AI, and give the demo a short guide.
 
 ## 0.3.0 (2026-12-24)
 
