@@ -22,3 +22,26 @@ jobs:
         run: python -m pip install -c constraints.txt -e ".[dev]"
       - name: Test
         run: pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build the container image
+        run: |
+          docker build -f Containerfile -t unflincher:ci \
+            --build-arg "UNFLINCHER_REVISION=$GITHUB_SHA" \
+            --build-arg "UNFLINCHER_VERSION=ci" .
+      - name: Start it and read its health
+        run: |
+          docker run -d --name unflincher -p 127.0.0.1:8000:8000 \
+            -e UNFLINCHER_REQUIRE_ACCESS_AUTH=false unflincher:ci
+          for attempt in $(seq 30); do
+            curl -fsS http://127.0.0.1:8000/healthz && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/healthz | grep -F "$GITHUB_SHA"
+          curl -fsS http://127.0.0.1:8000/archive > /dev/null
+      - name: Show the log after a failure
+        if: failure()
+        run: docker logs unflincher
