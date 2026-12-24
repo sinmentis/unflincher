@@ -1,12 +1,13 @@
 /* The frame around the product demo. The product itself is styled by app.css. */
-.demo-main { max-width: 90rem; margin: 0 auto; padding: clamp(1.5rem, 4vw, 3rem) 1.25rem var(--space-8); }
-.demo-main h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); }
-.demo-main > h2 { margin: var(--space-6) 0 var(--space-3); font-size: 1.25rem; }
+.demo-main { max-width: 110rem; margin: 0 auto; padding: 1rem 1.25rem var(--space-8); }
+.demo-page :is(.site-header, .site-footer) { padding-inline: max(1.25rem, calc(50vw - 53.75rem)); }
+.demo-main h1 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.demo-main > h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .demo-main .demo-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
 .demo-badge { color: var(--tertiary); font-size: 0.9375rem; }
-.demo-note { max-width: 52rem; margin: var(--space-3) 0 0; color: var(--tertiary); font-size: 0.9375rem; }
+.demo-note { max-width: 52rem; margin: var(--space-5) 0 0; color: var(--tertiary); font-size: 0.9375rem; }
 
-.demo-viewbar { display: flex; overflow-x: auto; gap: 2px; margin-bottom: var(--space-3); scrollbar-width: none; }
+.demo-viewbar { position: relative; display: flex; overflow-x: auto; gap: 2px; margin-block: var(--space-3); scrollbar-width: none; }
 .demo-viewbar button {
   min-height: 2.75rem;
   flex: none;
@@ -21,18 +22,24 @@
 .demo-viewbar button:hover { color: var(--text); }
 .demo-viewbar button.is-active { background: #1a1c20; box-shadow: inset 0 0 0 1px #292c32, inset 0 1px 0 #373b43; color: var(--text); }
 
-.demo-shell { overflow: hidden; border-radius: var(--radius-xl); box-shadow: 0 0 0 1px var(--rule), 0 -1px 0 1px var(--edge); }
+.demo-stage { container: stage / inline-size; }
+.demo-shell { overflow: clip; border-radius: var(--radius-xl); box-shadow: 0 0 0 1px var(--rule), 0 -1px 0 1px var(--edge); }
 .demo-static-fallback { padding: var(--space-5); }
 .demo-fallback { display: grid; overflow-x: auto; grid-auto-columns: minmax(16rem, 42%); grid-auto-flow: column; gap: var(--space-4); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
 .demo-fallback img { border-radius: var(--radius-md); }
 .demo-error { padding: var(--space-5); background: var(--danger-soft); color: var(--danger-text); }
 .demo-error p:last-child { margin: 0; }
 
-/* The application fills the window. Here it fills the frame. */
-.product-demo { position: relative; }
+/* The application fills the window. Here it fills the frame, and app.css measures that frame. */
+.product-demo {
+  position: relative;
+  height: clamp(36rem, calc(100svh - 14rem), 75rem);
+  container: product / size;
+}
+.demo-embed .product-demo { height: clamp(36rem, calc(100svh - 9rem), 56rem); }
 .product-window {
   display: flex;
-  height: clamp(38rem, 86vh, 56rem);
+  height: 100%;
   flex-direction: column;
   background: var(--bg);
   color: var(--text);
@@ -43,7 +50,7 @@
 .product-demo .demo-perspective-name { color: var(--accent-text); font-size: 1.0625rem; font-weight: 600; }
 .product-demo .report-heading .perspective-indicator { display: block; }
 .product-demo .demo-preview { margin-top: 0; }
-.product-demo .demo-curve-plot { height: 20rem; }
+.product-demo .curve-plot { min-height: 18rem; }
 
 .demo-locked-note {
   position: absolute;
@@ -64,21 +71,26 @@
 }
 .demo-locked-note.is-visible { visibility: visible; }
 
-@media (max-width: 56rem) {
+/* A narrow frame stacks its columns and grows with its content, whatever the window's width. */
+@container stage (max-width: 56rem) {
+  .demo-stage .product-demo { height: auto; container-type: inline-size; }
   .product-window { height: auto; min-height: 36rem; }
   .product-demo .app-topbar { position: relative; }
-  .product-demo .demo-curve-plot { height: 17rem; }
+  .demo-locked-note { position: sticky; bottom: 1.5rem; left: auto; display: none; margin: 0 auto 1.5rem; transform: none; }
+  .demo-locked-note.is-visible { display: block; }
+}
+
+@media (max-width: 56rem) {
   .demo-main { padding-inline: 0; }
   .demo-main > :not(.demo-experience) { margin-inline: 1.25rem; }
   .demo-main .demo-viewbar { padding-inline: 1.25rem; }
   .demo-shell { border-radius: 0; }
-  .demo-locked-note { position: fixed; bottom: 1.5rem; }
 }
 
 /* ?capture=1 shows only the product, for the public screenshots. */
 .demo-capture :is(.site-header, .site-footer, .demo-heading, .demo-note, .demo-main > h2, .demo-viewbar) { display: none; }
 .demo-capture .demo-main { max-width: none; padding: 0; }
 .demo-capture .demo-shell { border-radius: 0; box-shadow: none; }
-.demo-capture .product-window { height: 100vh; }
+.demo-capture .demo-stage .product-demo { height: 100vh; }
 .demo-capture .draft-status a { display: none; }
 .demo-capture .product-demo .page-shell { scrollbar-width: none; }
