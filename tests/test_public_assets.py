@@ -1,4 +1,5 @@
 import hashlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,3 +39,14 @@ def test_every_public_page_loads_the_application_tokens():
 def test_public_favicon_matches_the_application():
     public = ROOT / "site" / "assets" / "images" / "favicon.svg"
     assert public.read_bytes() == (APP_STATIC / "favicon.svg").read_bytes()
+
+
+def test_demo_stylesheet_measures_its_frame_and_not_the_browser_window():
+    """The demo is a frame inside a page. Window units there squeezed the Life Report to zero width on
+    a 4K screen, because the frame stops growing long before the window does."""
+    css = (ROOT / "site" / "assets" / "css" / "app.css").read_text(encoding="utf-8")
+    assert not re.findall(r"\d(?:d|s|l)?v[wh]\b", css)
+    assert "@media (max-width:" not in css
+    assert "@container product (max-width: 56rem)" in css
+    demo_css = (ROOT / "site" / "assets" / "css" / "demo.css").read_text(encoding="utf-8")
+    assert "container: product / size" in demo_css

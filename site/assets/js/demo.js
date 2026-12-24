@@ -302,6 +302,36 @@ function renderTimeline(data) {
   );
 }
 
+// The lowest, highest, and latest month, then the largest turns between them (wellbeing.py, _pick_markers).
+function pickMarkers(positions, scores) {
+  var chosen = [];
+  function farEnough(index) {
+    return chosen.every(function (other) { return Math.abs(positions[index] - positions[other]) >= 0.12; });
+  }
+  [scores.length - 1, scores.indexOf(Math.min.apply(null, scores)), scores.indexOf(Math.max.apply(null, scores))]
+    .forEach(function (index) { if (farEnough(index)) chosen.push(index); });
+  while (chosen.length < 5) {
+    var anchors = chosen.concat(chosen.indexOf(0) === -1 ? [0] : []).sort(function (a, b) { return a - b; });
+    var best = null;
+    var deviation = 5;
+    for (var i = 1; i < anchors.length; i++) {
+      var left = anchors[i - 1];
+      var right = anchors[i];
+      for (var index = left + 1; index < right; index++) {
+        var ratio = (positions[index] - positions[left]) / (positions[right] - positions[left]);
+        var distance = Math.abs(scores[index] - scores[left] - (scores[right] - scores[left]) * ratio);
+        if (distance >= deviation && farEnough(index)) {
+          best = index;
+          deviation = distance;
+        }
+      }
+    }
+    if (best === null) break;
+    chosen.push(best);
+  }
+  return chosen.sort(function (a, b) { return a - b; });
+}
+
 function renderCurve(entries) {
   var scored = entries.filter(function (entry) { return entry.score; });
   if (scored.length < 4) return "";
@@ -315,31 +345,34 @@ function renderCurve(entries) {
     return {x: at(entry.date.slice(0, 7) + "-15") * 1000, y: (0.74 - scale(entry.score) * 0.48) * 300};
   });
   var line = smoothPath(points);
-  var low = scores.indexOf(Math.min.apply(null, scores));
-  var years = yearCounts(scored).slice(1).map(function (item) {
-    return {year: item.year, x: (at(item.year + "-01-01") * 100).toFixed(2) + "%"};
+  var essential = [scores.length - 1, scores.indexOf(Math.min.apply(null, scores)), scores.indexOf(Math.max.apply(null, scores))];
+  var years = yearCounts(scored).map(function (item, index) {
+    return {year: item.year, x: index ? (at(item.year + "-01-01") * 100).toFixed(2) + "%" : "0%"};
   });
-  var markers = [1, low, scored.length - 1].map(function (index) {
+  var markers = pickMarkers(points.map(function (point) { return point.x / 1000; }), scores).map(function (index) {
     var entry = scored[index];
+    var around = [scores[index - 3], scores[index + 3]].filter(Boolean);
+    var above = scores[index] >= around.reduce(function (sum, score) { return sum + score; }, 0) / (around.length || 1);
+    var anchor = points[index].x > 880 ? "end" : points[index].x < 120 ? "start" : "middle";
     var x = (points[index].x / 10).toFixed(2) + "%";
     var y = (points[index].y / 3).toFixed(2) + "%";
     return (
-      '<a href="?view=entry" class="curve-marker" data-entry-id="' + escapeHtml(entry.id) + '" aria-label="' +
+      '<a href="?view=entry" class="curve-marker' + (essential.indexOf(index) === -1 ? " is-minor" : "") + '" data-entry-id="' + escapeHtml(entry.id) + '" aria-label="' +
       escapeHtml(entry.date.slice(0, 7) + ", " + entry.score + ", " + entry.title) + '"><circle class="curve-target" cx="' + x +
-      '" cy="' + y + '" r="22"/><circle class="curve-dot" cx="' + x + '" cy="' + y + '" r="6"/>' +
-      '<text x="' + x + '" y="' + y + '" text-anchor="' + (points[index].x > 880 ? "end" : "middle") +
-      '" aria-hidden="true"><tspan class="curve-score" x="' + x + '" dy="' + (index === low ? 42 : -36) + '">' + entry.score +
-      '</tspan><tspan class="curve-title" x="' + x + '" dy="19">' + escapeHtml(entry.title) + "</tspan></text></a>"
+      '" cy="' + y + '" r="1.375rem"/><circle class="curve-dot" cx="' + x + '" cy="' + y + '" r="0.375rem"/>' +
+      '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor +
+      '" aria-hidden="true"><tspan class="curve-score" x="' + x + '" dy="' + (above ? "-2.25rem" : "2.625rem") + '">' + entry.score +
+      '</tspan><tspan class="curve-title" x="' + x + '" dy="1.1875rem">' + escapeHtml(entry.title) + "</tspan></text></a>"
     );
   }).join("");
   return (
-    '<figure class="wellbeing-curve"><svg class="curve-plot demo-curve-plot" role="group" aria-label="Wellbeing by month">' +
+    '<figure class="wellbeing-curve"><svg class="curve-plot" role="group" aria-label="Wellbeing by month">' +
     '<defs><linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient></defs>' +
-    years.map(function (item) { return '<line class="curve-year-line" x1="' + item.x + '" x2="' + item.x + '" y1="0" y2="100%"/>'; }).join("") +
+    years.slice(1).map(function (item) { return '<line class="curve-year-line" x1="' + item.x + '" x2="' + item.x + '" y1="0" y2="100%"/>'; }).join("") +
     '<svg viewBox="0 0 1000 300" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><path class="curve-area" d="' +
     line + "L" + points[points.length - 1].x.toFixed(1) + " 300L" + points[0].x.toFixed(1) + ' 300Z"/><path class="curve-glow" d="' + line +
     '"/><path class="curve-line" d="' + line + '"/></svg>' + markers + '</svg><svg class="curve-axis" aria-hidden="true">' +
-    years.map(function (item) { return '<text x="' + item.x + '" dx="6" y="18">' + item.year + "</text>"; }).join("") +
+    years.map(function (item) { return '<text x="' + item.x + '" dx="' + (item.x === "0%" ? "0" : "0.375rem") + '" y="1.125rem">' + item.year + "</text>"; }).join("") +
     "</svg><figcaption>Wellbeing, monthly average. Estimated from each reflection, not a diagnosis. Select a point to read an entry from that month.</figcaption></figure>"
   );
 }
@@ -368,7 +401,7 @@ function renderReport(data) {
     '<div class="report-layout"><article class="report-document"><header class="report-heading"><p class="report-kicker">Life Report</p>' +
     '<h1 class="is-long">' + escapeHtml(report.title || "Life Report") + '</h1><div class="report-heading-row"><p class="page-metadata">' +
     '<span class="perspective-indicator">Perspective: Analyst</span>Covers ' + entries.length + " entries · " + range +
-    ' · 0 behind</p><div class="report-actions">' + lockedButton("Generate / regenerate report", "button--accent") +
+    '</p><div class="report-actions">' + lockedButton("Generate / regenerate report", "button--accent") +
     "</div></div></header>" + renderCurve(entries) + "<div>" + sections + "</div></article></div>"
   );
 }
@@ -482,12 +515,16 @@ function connectQuotes(stage) {
   if (!layout || !wire || !stage.querySelector(".quote")) return null;
   var record = layout.querySelector(".entry-record");
   var analysis = layout.querySelector(".entry-analysis");
-  var stacked = window.matchMedia("(max-width: 56rem)");
   var active = "0";
+
+  // The frame, not the window, decides when the columns stack.
+  function isStacked() {
+    return window.getComputedStyle(layout).display === "flex";
+  }
 
   function draw() {
     wire.setAttribute("hidden", "");
-    if (stacked.matches) return;
+    if (isStacked()) return;
     var quote = analysis.querySelector('.quote[data-pair="' + active + '"]').getClientRects()[0];
     var mark = toArray(record.querySelector('mark[data-pair="' + active + '"]').getClientRects()).pop();
     if (!quote || !mark) return;
@@ -523,7 +560,7 @@ function connectQuotes(stage) {
 
   // Scrolls only the pane, or the page when the columns are stacked. The demo sits inside a longer page.
   function reveal(element) {
-    if (stacked.matches) {
+    if (isStacked()) {
       element.scrollIntoView({block: "center"});
       return;
     }
@@ -552,8 +589,18 @@ function connectQuotes(stage) {
     });
   });
   [record, analysis].forEach(function (pane) { pane.addEventListener("scroll", draw, {passive: true}); });
-  select(active);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+  // Starts on the first quotation whose two ends are both on screen, which a short window may not
+  // manage with the first one.
+  function selectVisible() {
+    var pairs = toArray(analysis.querySelectorAll(".quote")).map(function (quote) { return quote.getAttribute("data-pair"); });
+    for (var i = 0; i < pairs.length; i++) {
+      select(pairs[i]);
+      if (!wire.hasAttribute("hidden")) return;
+    }
+    select("0");
+  }
+  selectVisible();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(selectVisible);
   return draw;
 }
 
@@ -609,6 +656,10 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
       var active = normalizeView(button.getAttribute("data-view")) === state.view;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-current", active ? "true" : "false");
+      // The row scrolls sideways on a phone. Keep the open view in sight.
+      if (active && button.parentElement) {
+        button.parentElement.scrollLeft = button.offsetLeft - (button.parentElement.clientWidth - button.offsetWidth) / 2;
+      }
     });
     stage.innerHTML = renderView(state.view, state.data, state.entryId, state.perspective);
     toArray(stage.querySelectorAll("[data-product-view]")).forEach(function (link) {
