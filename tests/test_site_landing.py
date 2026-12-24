@@ -166,10 +166,10 @@ def test_landing_perspectives_and_proof_use_real_demo_views():
     assert 'href="demo/?view=conversation"' in html
     assert 'href="demo/?view=workshop"' in html
     for image in (
-        "demo-report.png",
-        "demo-conversation.png",
-        "demo-write.png",
-        "demo-workshop.png",
+        "demo-report.webp",
+        "demo-conversation.webp",
+        "demo-write.webp",
+        "demo-workshop.webp",
     ):
         assert f'src="assets/images/{image}"' in html
     assert "Choose the stance you need." in html
@@ -223,10 +223,10 @@ def test_landing_loads_the_reveal_script():
 
 def test_landing_is_responsive_and_reduced_motion_aware():
     css = LANDING_CSS.read_text(encoding="utf-8")
-    assert "@media (max-width: 768px)" in css
-    assert "grid-template-columns: 1fr" in css
+    assert "@media (max-width: 56rem)" in css
+    assert "grid-template-columns: minmax(0, 1fr)" in css
     assert "min-width: 0" in css
-    assert "calc(100dvh - 4.75rem)" in css
+    assert "[data-reveal]" in css
     js = SITE_JS.read_text(encoding="utf-8")
     assert "prefers-reduced-motion" in js
 
@@ -265,3 +265,17 @@ def test_landing_footer_shows_the_project_version():
     html = INDEX.read_text(encoding="utf-8")
     footer = html[html.index('class="site-footer"') : html.index("</footer>")]
     assert f">Unflincher v{version}</a>" in footer
+    assert f'"softwareVersion": "{version}"' in html
+    demo_js = (ROOT / "site" / "assets" / "js" / "demo.js").read_text(encoding="utf-8")
+    assert f'var APP_VERSION = "{version}";' in demo_js
+
+
+def test_landing_quotes_appear_word_for_word_in_the_sample_journal():
+    html = _flat(INDEX.read_text(encoding="utf-8"))
+    fixture = json.loads((ROOT / "site" / "data" / "sample-journal.json").read_text(encoding="utf-8"))
+    bodies = " ".join(entry["body"] for entry in fixture["entries"])
+    quotes = re.findall(r"<q>(.*?)</q>", html)
+    quotes += re.findall(r'class="pattern-entry">.*?<p>(.*?)</p>', html)
+    assert len(quotes) == 6
+    for quote in quotes:
+        assert quote in bodies

@@ -38,7 +38,7 @@ def test_readme_leads_with_promise_label_screenshot_and_links():
     assert "dated entries" in head
     assert "challenge" in head
     assert "Source available for noncommercial use" in head
-    assert "site/assets/images/demo-report.png" in head
+    assert "site/assets/images/demo-entry.webp" in head
     assert "sinmentis.github.io/unflincher/demo/" in head
     assert "docs/deployment.md" in head
 

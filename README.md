@@ -6,7 +6,7 @@ dated entries, and lets you challenge the reading in Conversation.
 
 Source available for noncommercial use.
 
-![Current wide Life Report with a fictional archive, report history, and dated Entry References.](site/assets/images/demo-report.png)
+![A fictional journal entry beside its Entry Reflection, with a line from a quotation to the sentence it came from.](site/assets/images/demo-entry.webp)
 
 - Explore the six-view fictional demo: https://sinmentis.github.io/unflincher/demo/
 - Install Unflincher: [docs/deployment.md](docs/deployment.md)
@@ -14,17 +14,17 @@ Source available for noncommercial use.
 <details>
 <summary>More current UI screenshots</summary>
 
-| Timeline | Entry Reflection |
+| Life Report | Timeline |
 | --- | --- |
-| ![Timeline with year-count nodes and the fictional archive table.](site/assets/images/demo-timeline.png) | ![Entry Reflection with a wellbeing score and segmented reading tabs.](site/assets/images/demo-entry.png) |
+| ![Life Report that opens with a one-sentence conclusion above a wellbeing curve.](site/assets/images/demo-report.webp) | ![Timeline of fictional entries grouped by year.](site/assets/images/demo-timeline.webp) |
 
 | Conversation | Write |
 | --- | --- |
-| ![Conversation with wrapped session titles and a full fictional thread.](site/assets/images/demo-conversation.png) | ![Write page with a metadata ledger and wide journal editor.](site/assets/images/demo-write.png) |
+| ![Conversation whose replies quote dated entries from the fictional journal.](site/assets/images/demo-conversation.webp) | ![Write page with a date, a title, and an empty page.](site/assets/images/demo-write.webp) |
 
 | Prompt Workshop |
 | --- |
-| ![Prompt Workshop with Perspective settings and a fictional preview.](site/assets/images/demo-workshop.png) |
+| ![Prompt Workshop with five Perspectives, a preview, and the instructions.](site/assets/images/demo-workshop.webp) |
 
 </details>
 
@@ -150,6 +150,7 @@ Reflections, Life Reports, or Conversations additionally requires `COPILOT_GITHU
 - Source code: https://github.com/sinmentis/unflincher
 - Support and issues: https://github.com/sinmentis/unflincher/issues
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
+- v0.3.0 release notes: [docs/release-notes-v0.3.0.md](docs/release-notes-v0.3.0.md)
 - v0.2.0 release notes: [docs/release-notes-v0.2.0.md](docs/release-notes-v0.2.0.md)
 - v0.1.0 release notes: [docs/release-notes-v0.1.0.md](docs/release-notes-v0.1.0.md)
 - Questions and licensing: [GitHub Discussions](https://github.com/sinmentis/unflincher/discussions)

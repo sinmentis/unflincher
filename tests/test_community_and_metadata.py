@@ -83,6 +83,15 @@ def test_changelog_and_release_notes_freeze_v0_2_0():
     assert _problems(notes) == []
 
 
+def test_v0_3_0_release_notes_cover_the_upgrade():
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    notes = (ROOT / "docs" / "release-notes-v0.3.0.md").read_text(encoding="utf-8")
+    assert changelog.index("## 0.3.0 (") < changelog.index("## 0.2.0 (")
+    assert "no schema migration" in notes
+    assert "request format changed" in notes
+    assert _problems(notes) == []
+
+
 def test_v0_1_0_release_notes_remain_historical_and_unchanged():
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     notes_path = ROOT / "docs" / "release-notes-v0.1.0.md"
@@ -98,6 +107,7 @@ def test_v0_1_0_release_notes_remain_historical_and_unchanged():
 def test_readme_links_changelog_release_notes_and_support():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "CHANGELOG.md" in text
+    assert "docs/release-notes-v0.3.0.md" in text
     assert "docs/release-notes-v0.2.0.md" in text
     assert "docs/release-notes-v0.1.0.md" in text
     assert "https://github.com/sinmentis/unflincher/discussions" in text
@@ -152,7 +162,7 @@ def test_gitleaks_ignore_allows_only_verified_false_positive():
 def test_pyproject_metadata_is_enriched_without_osi_classifier():
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     project = data["project"]
-    assert project["version"] == "0.2.0"
+    assert project["version"] == "0.3.0"
     assert project["description"] == (
         "Evidence-grounded AI reflection partner for finding patterns across years of journal entries."
     )

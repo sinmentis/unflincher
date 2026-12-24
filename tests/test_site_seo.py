@@ -8,11 +8,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 BASE = "https://sinmentis.github.io/unflincher/"
 LLMS = SITE / "llms.txt"
-SOCIAL_ALT = "Dark Unflincher social card with a fictional Life Report preview and the message See the patterns that one journal entry cannot show."
+SOCIAL_ALT = "A fictional journal entry beside its AI reflection, joined by a line, with the message Your journal, read back to you in your own words."
 EXPECTED_FEATURES = (
     "Cross-year pattern reflection across a Journal Archive",
-    "Entry Reflections grounded in journal context",
-    "Life Reports with dated Entry References",
+    "Entry Reflections whose quotations link to the sentences they came from",
+    "Life Reports with a conclusion, wellbeing over time, and dated Entry References",
     "Follow-up Conversations about generated interpretations",
     "Companion, Coach, Challenger, Analyst, and Custom Perspectives",
     "Prompt Workshop previews without persistence",
@@ -26,7 +26,7 @@ EXPECTED_FAQ = (
     ),
     (
         "What is a Perspective?",
-        "A Perspective is the globally active stance used for future Entry Reflections, Life Reports, and Conversations. Choose Companion, Coach, Challenger, Analyst, or Custom in Prompt Workshop. Changing it does not rewrite existing generated content.",
+        "A Perspective is the globally active stance used for future Entry Reflections, Life Reports, and Conversations. Choose Companion, Coach, Challenger, Analyst, or Custom in Prompt Workshop. Changing it does not rewrite existing generated content. A single Entry Reflection can also be written from another preset.",
     ),
     (
         "What is a Life Report?",
@@ -82,11 +82,11 @@ def _visible_faq(html: str) -> tuple[tuple[str, str], ...]:
 
 def test_index_has_canonical_and_social_metadata():
     html = (SITE / "index.html").read_text(encoding="utf-8")
-    assert "<title>Unflincher: an AI reflection partner for your journal</title>" in html
+    assert "<title>Unflincher: AI journal analysis that quotes your own words</title>" in html
     assert (
-        '<meta name="description" content="Unflincher reads years of journal entries, '
-        "finds recurring patterns, is designed to point back to dated entries, and keeps "
-        'the interpretation open to conversation.">'
+        '<meta name="description" content="Self-hosted AI that reads years of journal entries, '
+        "finds recurring patterns, and links exact quotations to the sentences you wrote. "
+        'Try the fictional demo.">'
     ) in html
     assert f'<link rel="canonical" href="{BASE}">' in html
     assert f'content="{BASE}assets/images/social-preview.png"' in html
@@ -143,7 +143,7 @@ def test_faq_json_ld_is_text_equivalent_to_visible_faq():
 def test_demo_page_has_its_own_canonical():
     html = (SITE / "demo" / "index.html").read_text(encoding="utf-8")
     assert f'<link rel="canonical" href="{BASE}demo/">' in html
-    assert '<meta name="twitter:title" content="Unflincher interactive demo">' in html
+    assert '<meta name="twitter:title" content="Unflincher demo: AI reflections on a fictional journal">' in html
     assert '<meta name="twitter:description"' in html
     assert f'<meta property="og:image:alt" content="{SOCIAL_ALT}">' in html
     assert f'<meta name="twitter:image:alt" content="{SOCIAL_ALT}">' in html
@@ -173,8 +173,8 @@ def test_sitemap_has_truthful_lastmod_for_existing_pages():
         assert len(lastmods) == 1
         pages[loc] = lastmods[0].firstChild.data
     assert pages == {
-        BASE: "2026-07-16",
-        f"{BASE}demo/": "2026-07-16",
+        BASE: "2026-12-24",
+        f"{BASE}demo/": "2026-12-24",
     }
 
 
@@ -218,3 +218,49 @@ def test_social_preview_is_declared_synthetic():
 def test_social_preview_source_is_not_in_the_published_site_tree():
     assert (ROOT / "tools" / "public-assets" / "social-preview.html").is_file()
     assert not (SITE / "assets" / "images" / "social-preview.html").exists()
+
+
+def test_titles_and_descriptions_fit_a_search_result():
+    for page in ("index.html", "demo/index.html"):
+        html = (SITE / page).read_text(encoding="utf-8")
+        title = re.search(r"<title>(.*?)</title>", html).group(1)
+        description = re.search(r'<meta name="description" content="(.*?)">', html).group(1)
+        assert len(title) <= 60, title
+        assert 70 <= len(description) <= 160, description
+        assert f'<meta property="og:title" content="{title}">' in html
+        assert f'<meta property="og:description" content="{description}">' in html
+
+
+def test_every_structured_data_image_exists_and_ids_resolve():
+    ids, references = set(), set()
+
+    def walk(node, key=None):
+        if isinstance(node, list):
+            for item in node:
+                walk(item, key)
+        elif isinstance(node, dict):
+            if set(node) == {"@id"}:
+                references.add(node["@id"])
+            elif "@id" in node:
+                ids.add(node["@id"])
+            for name, value in node.items():
+                walk(value, name)
+        elif key in {"image", "screenshot", "primaryImageOfPage"}:
+            assert (SITE / node.removeprefix(BASE)).is_file(), node
+
+    for page in ("index.html", "demo/index.html"):
+        walk(_json_ld((SITE / page).read_text(encoding="utf-8")))
+    assert references <= ids
+
+
+def test_only_the_first_image_loads_eagerly():
+    images = re.findall(r"<img[^>]*>", (SITE / "index.html").read_text(encoding="utf-8"))
+    assert 'fetchpriority="high"' in images[0]
+    assert all('loading="lazy"' in image for image in images[1:])
+
+
+def test_missing_page_is_not_indexed():
+    html = (SITE / "404.html").read_text(encoding="utf-8")
+    assert '<meta name="robots" content="noindex">' in html
+    # The file is served at any depth, so its links must include the base path.
+    assert not re.findall(r'(?:href|src)="(?!/unflincher/)', html)

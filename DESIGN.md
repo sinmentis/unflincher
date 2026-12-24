@@ -54,8 +54,9 @@ rounded:
 
 # Design System: Unflincher
 
-This describes the application in `src/unflincher`. The public site in `site/` and its screenshots
-still use the previous copper design and its own tokens (`site/assets/css/site.css`).
+This describes the application in `src/unflincher` and the public site in `site/`. The demo is styled
+by the application's own rules: `tools/build_demo_css.py` writes them to `site/assets/css/app.css`,
+which also supplies the site's tokens.
 
 ## Overview
 

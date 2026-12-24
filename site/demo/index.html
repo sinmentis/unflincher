@@ -3,36 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0c0d0d">
-  <title>Unflincher interactive demo</title>
-  <meta name="description" content="Interactive demo of Unflincher using fictional sample data. Runs entirely in your browser with no model calls.">
+  <meta name="theme-color" content="#08090a">
+  <title>Unflincher demo: AI reflections on a fictional journal</title>
+  <meta name="description" content="Try Unflincher on a fictional journal: entries beside their AI reflections, a Life Report, a Conversation, and five Perspectives. No account, no model calls.">
   <link rel="canonical" href="https://sinmentis.github.io/unflincher/demo/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Unflincher interactive demo">
-  <meta property="og:description" content="Try Unflincher on fictional sample data. No account, no model call, and no journal content is sent to a backend or model.">
+  <meta property="og:site_name" content="Unflincher">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Unflincher demo: AI reflections on a fictional journal">
+  <meta property="og:description" content="Try Unflincher on a fictional journal: entries beside their AI reflections, a Life Report, a Conversation, and five Perspectives. No account, no model calls.">
   <meta property="og:url" content="https://sinmentis.github.io/unflincher/demo/">
   <meta property="og:image" content="https://sinmentis.github.io/unflincher/assets/images/social-preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Dark Unflincher social card with a fictional Life Report preview and the message See the patterns that one journal entry cannot show.">
+  <meta property="og:image:alt" content="A fictional journal entry beside its AI reflection, joined by a line, with the message Your journal, read back to you in your own words.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Unflincher interactive demo">
-  <meta name="twitter:description" content="Try Unflincher on fictional sample data. No account, no model call, and no journal content is sent to a backend or model.">
+  <meta name="twitter:title" content="Unflincher demo: AI reflections on a fictional journal">
+  <meta name="twitter:description" content="Try Unflincher on a fictional journal: entries beside their AI reflections, a Life Report, a Conversation, and five Perspectives. No account, no model calls.">
   <meta name="twitter:image" content="https://sinmentis.github.io/unflincher/assets/images/social-preview.png">
-  <meta name="twitter:image:alt" content="Dark Unflincher social card with a fictional Life Report preview and the message See the patterns that one journal entry cannot show.">
+  <meta name="twitter:image:alt" content="A fictional journal entry beside its AI reflection, joined by a line, with the message Your journal, read back to you in your own words.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://sinmentis.github.io/unflincher/demo/#webpage",
+        "url": "https://sinmentis.github.io/unflincher/demo/",
+        "name": "Unflincher demo: AI reflections on a fictional journal",
+        "description": "Try Unflincher on a fictional journal: entries beside their AI reflections, a Life Report, a Conversation, and five Perspectives. No account, no model calls.",
+        "inLanguage": "en",
+        "isPartOf": {
+          "@id": "https://sinmentis.github.io/unflincher/#website"
+        },
+        "about": {
+          "@id": "https://sinmentis.github.io/unflincher/#app"
+        },
+        "primaryImageOfPage": "https://sinmentis.github.io/unflincher/assets/images/demo-entry.webp"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Unflincher",
+            "item": "https://sinmentis.github.io/unflincher/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Demo",
+            "item": "https://sinmentis.github.io/unflincher/demo/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="../assets/images/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/InterTight-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/app.css">
   <link rel="stylesheet" href="../assets/css/site.css">
   <link rel="stylesheet" href="../assets/css/demo.css">
 </head>
 <body>
-  <!--
-  THESIS: The fictional demo behaves like the same precision optical instrument as the private app, not a framed marketing facsimile.
-  OWN-WORLD: Blackened aluminum, smoked glass, bone-white engraving, oxidized-copper focus marks, square planes, hairline rules, calibrated circles, and restrained depth.
-  STORY: A visitor moves through six truthful fictional views and sees exactly how chronology, analysis, Conversation, writing, and prompt control relate.
-  FIRST VIEWPORT: A measured demo selector sits directly above the product instrument, with Timeline initially focused and every alternate view one explicit control away.
-  FORM: Optical Aperture Instrument, fourth of seven grounded directions, seed c1d622b8.
-  FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
-  -->
   <header class="site-header">
     <a class="site-wordmark" href="../">Unflincher</a>
     <nav class="site-nav" aria-label="Primary">
@@ -42,17 +77,17 @@
   </header>
   <main class="demo-main">
     <div class="demo-heading">
-      <h1>Interactive demo</h1>
+      <h1>Read a fictional journal with Unflincher</h1>
       <span class="demo-badge">Sample data</span>
     </div>
     <p class="demo-note">The interactive logic runs in your browser on fictional data. After the page assets load, it requests only the committed sample file. It performs no model calls, tracking, cookies, storage, or writable operations. Saving, generation, and live conversations are available only in the self-hosted app. The public site is hosted on GitHub Pages and is subject to GitHub's platform logging and privacy practices.</p>
     <h2>Explore six views</h2>
-    <section class="demo-experience" data-demo-root data-initial-view="timeline" data-fixture="../data/sample-journal.json">
+    <section class="demo-experience" data-demo-root data-initial-view="entry" data-fixture="../data/sample-journal.json">
       <nav class="demo-viewbar" aria-label="Demo views">
-        <button type="button" data-view="timeline">Timeline</button>
         <button type="button" data-view="entry">Entry Reflection</button>
         <button type="button" data-view="report">Life Report</button>
         <button type="button" data-view="conversation">Conversation</button>
+        <button type="button" data-view="timeline">Timeline</button>
         <button type="button" data-view="write">Write</button>
         <button type="button" data-view="workshop">Prompt Workshop</button>
       </nav>
@@ -60,12 +95,12 @@
         <div class="demo-stage" data-demo-stage aria-live="polite">
           <div class="demo-static-fallback" data-static-fallback>
             <ul class="demo-fallback">
-              <li><img src="../assets/images/demo-timeline.png" alt="Current desktop Timeline with year-count nodes and a full-width fictional journal table." width="1440" height="900"></li>
-              <li><img src="../assets/images/demo-entry.png" alt="Current desktop Entry Reflection with metadata, wellbeing score, and segmented reading tabs." width="1440" height="900"></li>
-              <li><img src="../assets/images/demo-report.png" alt="Current desktop Life Report with a wide reading surface and report history rail." width="1440" height="900"></li>
-              <li><img src="../assets/images/demo-conversation.png" alt="Current desktop Conversation with wrapped session titles and a full fictional thread." width="1440" height="900"></li>
-              <li><img src="../assets/images/demo-write.png" alt="Current desktop Write page with a metadata ledger and wide journal editor." width="1440" height="900"></li>
-              <li><img src="../assets/images/demo-workshop.png" alt="Current desktop Prompt Workshop with Perspective settings, draft instructions, and a fictional preview." width="1440" height="900"></li>
+              <li><img src="../assets/images/demo-entry.webp" alt="Fictional journal entry beside its Entry Reflection, with a quotation joined to its source sentence." width="1440" height="900" loading="lazy" decoding="async"></li>
+              <li><img src="../assets/images/demo-report.webp" alt="Life Report that opens with a one-sentence conclusion above a wellbeing curve from 2021 to 2024." width="1440" height="900" loading="lazy" decoding="async"></li>
+              <li><img src="../assets/images/demo-conversation.webp" alt="Conversation where a fictional Life Report is challenged and the reply quotes dated journal entries." width="1440" height="900" loading="lazy" decoding="async"></li>
+              <li><img src="../assets/images/demo-timeline.webp" alt="Timeline of twelve fictional journal entries grouped by year." width="1440" height="900" loading="lazy" decoding="async"></li>
+              <li><img src="../assets/images/demo-write.webp" alt="Write page with a date, a title, and an empty page." width="1440" height="900" loading="lazy" decoding="async"></li>
+              <li><img src="../assets/images/demo-workshop.webp" alt="Prompt Workshop with five Perspectives, a preview on one entry, and the instructions behind it." width="1440" height="900" loading="lazy" decoding="async"></li>
             </ul>
             <p>The interactive controls need JavaScript. The screenshots above show the six views.</p>
             <p>The self-hosted app stores journal data in your local SQLite database. Depending on the feature, generation can send either the full Journal Archive or an as-of entry context containing the target and earlier entries, plus the active prompt or draft instructions, Conversation history, and the current message through GitHub Copilot. Read the exact transmission list on the <a href="../#privacy">home page</a>.</p>

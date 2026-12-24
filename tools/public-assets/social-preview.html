@@ -2,198 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Unflincher social preview</title>
   <style>
     @font-face {
-      font-family: "Plex Condensed";
-      src: url("../../site/assets/fonts/IBMPlexSansCondensed-Regular.woff2") format("woff2");
-      font-weight: 400;
+      font-family: "Inter Tight";
+      src: url("../../site/assets/fonts/InterTight-latin.woff2") format("woff2");
+      font-weight: 100 900;
     }
-    @font-face {
-      font-family: "Plex Condensed";
-      src: url("../../site/assets/fonts/IBMPlexSansCondensed-SemiBold.woff2") format("woff2");
-      font-weight: 600;
-    }
-    @font-face {
-      font-family: "Plex Mono";
-      src: url("../../site/assets/fonts/IBMPlexMono-Regular.woff2") format("woff2");
-      font-weight: 400;
-    }
-    * { box-sizing: border-box; }
-    html,
-    body {
-      width: 1280px;
-      height: 640px;
-      margin: 0;
-      overflow: hidden;
-      background: #0c0d0d;
-      color: #f0eee8;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-    }
-    .card {
-      position: relative;
-      display: grid;
-      width: 1280px;
-      height: 640px;
-      grid-template-columns: minmax(0, 1fr) 500px;
-      gap: 68px;
-      padding: 64px 72px;
-      border: 1px solid #48514e;
-      background:
-        radial-gradient(circle at 82% 10%, rgba(183, 138, 104, 0.07), transparent 250px),
-        #0c0d0d;
-    }
-    .card::after {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      height: 7px;
-      background:
-        repeating-linear-gradient(90deg, transparent 0 40px, #48514e 40px 41px);
-      content: "";
-    }
-    .copy {
-      display: flex;
-      min-width: 0;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .wordmark {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin: 0;
-      font: 600 14px/1 "Plex Mono", monospace;
-      letter-spacing: 0.16em;
-    }
-    .wordmark::before {
-      display: grid;
-      width: 34px;
-      height: 34px;
-      place-items: center;
-      border: 1px solid #b78a68;
-      content: "U";
-      font-size: 11px;
-      font-weight: 400;
-      letter-spacing: 0;
-    }
-    h1 {
-      max-width: 650px;
-      margin: 0;
-      font: 600 64px/0.98 "Plex Condensed", sans-serif;
-      letter-spacing: -0.045em;
-    }
-    .foot {
-      margin: 0;
-      color: #858b87;
-      font: 400 15px/1 "Plex Mono", monospace;
-    }
-    .preview {
-      position: relative;
-      align-self: center;
-      padding: 30px;
-      border: 1px solid #48514e;
-      background:
-        linear-gradient(125deg, rgba(255, 255, 255, 0.025), transparent 40%),
-        #151919;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
-    }
-    .preview-head {
-      padding-bottom: 22px;
-      border-bottom: 1px solid #48514e;
-    }
-    .preview-head strong {
-      display: block;
-      font: 600 30px/1 "Plex Condensed", sans-serif;
-    }
-    .preview-head span {
-      color: #858b87;
-      font: 400 11px/1 "Plex Mono", monospace;
-    }
-    .stats {
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-      padding: 18px 0 22px;
-      border-bottom: 1px solid #48514e;
-    }
-    .stats div {
-      position: relative;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: baseline;
-      gap: 8px;
-    }
-    .stats div::before {
-      position: absolute;
-      top: -18px;
-      left: 0;
-      width: 1px;
-      height: 8px;
-      background: #b78a68;
-      content: "";
-    }
-    .stats strong {
-      grid-column: 2;
-      color: #e1b895;
-      font: 400 12px/1 "Plex Mono", monospace;
-      font-variant-numeric: tabular-nums;
-    }
-    .stats span {
-      grid-column: 1;
-      grid-row: 1;
-      color: #a7aaa5;
-      font: 400 9px/1.2 "Plex Mono", monospace;
-      text-transform: uppercase;
-    }
-    .perspective {
-      display: inline-block;
-      margin: 22px 0 18px;
-      padding: 6px 9px;
-      border: 1px solid #48514e;
-      border-left-color: #b78a68;
-      color: #e1b895;
-      font: 400 10px/1 "Plex Mono", monospace;
-    }
-    .section + .section {
-      margin-top: 18px;
-      padding-top: 18px;
-      border-top: 1px solid #303735;
-    }
-    .section strong {
-      display: block;
-      margin-bottom: 6px;
-      font: 600 17px/1.1 "Plex Condensed", sans-serif;
-    }
-    .section p {
-      margin: 0;
-      color: #cfcdc6;
-      font-size: 13px;
-      line-height: 1.5;
-    }
+    * { box-sizing: border-box; margin: 0; }
+    body { position: relative; width: 1280px; height: 640px; overflow: hidden; background: #08090a; color: #f3f4f6; font-family: "Inter Tight", sans-serif; -webkit-font-smoothing: antialiased; }
+    .copy { position: absolute; top: 60px; bottom: 60px; left: 64px; display: flex; width: 500px; flex-direction: column; justify-content: space-between; }
+    .wordmark { font-size: 24px; font-weight: 600; letter-spacing: 0.04em; }
+    h1 { font-size: 68px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; }
+    .foot { color: #989da7; font-size: 24px; line-height: 1.4; }
+    .product { position: absolute; top: 60px; left: 620px; width: 1160px; border-radius: 16px; box-shadow: 0 0 0 1px #212328, 0 -1px 0 1px #3a3e49; }
+    .product { clip-path: inset(-2px -2px -2px -2px round 16px); }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="copy">
-      <p class="wordmark">UNFLINCHER</p>
-      <div>
-        <h1>See the patterns that one journal entry cannot show.</h1>
-      </div>
-      <p class="foot">github.com/sinmentis/unflincher</p>
-    </div>
-    <div class="preview">
-      <div class="preview-head"><strong>Life Report</strong><span>Fictional archive</span></div>
-      <div class="stats">
-        <div><strong>6</strong><span>Entries</span></div>
-        <div><strong>1</strong><span>Report</span></div>
-        <div><strong>0</strong><span>Behind</span></div>
-      </div>
-      <span class="perspective">Perspective: Analyst</span>
-      <div class="section"><strong>A recurring pattern of delay</strong><p>The reason changes while the waiting stays constant.</p></div>
-      <div class="section"><strong>The turn toward reversible steps</strong><p>Smaller commitments finally produce movement.</p></div>
-    </div>
+  <div class="copy">
+    <p class="wordmark">UNFLINCHER</p>
+    <h1>Your journal, read back to you in your own words.</h1>
+    <p class="foot">AI journal analysis that links every match to the sentence you wrote. Fictional entry shown.</p>
   </div>
+  <img class="product" src="../../site/assets/images/demo-entry.webp" alt="">
 </body>
 </html>

@@ -6,11 +6,14 @@ the interpretation open to Conversation.
 
 ## Capabilities
 
-- Entry Reflection reads one entry in the context of the Journal Archive.
-- Life Report creates a cross-year synthesis with dated Entry References.
+- Entry Reflection reads one entry in the context of the entries before it, beside the entry itself.
+- Quotations that match an entry word for word are linked to that sentence. Others stay plain text.
+- Life Report creates a cross-year synthesis with a one-sentence conclusion, wellbeing over time, and
+  dated Entry References.
 - Conversation lets the owner challenge an Entry Reflection, Life Report, or archive-level reading.
 - Prompt Workshop applies one globally active Perspective: Companion, Coach, Challenger, Analyst, and Custom.
 - Changing the active Perspective affects future generation only and does not rewrite existing output.
+- A single Entry Reflection can be written from another preset without changing the active Perspective.
 
 ## Supported archive
 

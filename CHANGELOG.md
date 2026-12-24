@@ -4,6 +4,12 @@ All notable changes to this project are documented here. This project follows se
 
 ## Unreleased
 
+## 0.3.0 (2026-12-24)
+
+- Rebuilt the public landing page and demo in the application's design. The demo is styled by the
+  application's own rules, connects quotations to their sentences, and lets you switch Perspectives.
+- Rewrote the public titles, descriptions, and structured data, added a 404 page, and replaced the
+  public screenshots with sharper files that load only when they are needed.
 - Redesigned the application. An entry and its reflection now sit side by side, and each quotation in
   a reflection is connected to the sentence it came from. Quotations from other entries open that
   entry in place.

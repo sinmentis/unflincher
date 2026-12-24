@@ -48,6 +48,23 @@ def test_report_evidence_must_reference_existing_entries():
     assert any("unknown entry id" in error for error in errors)
 
 
+def test_report_quotes_must_appear_word_for_word_in_their_entry():
+    data = _fixture()
+    data["report"]["sections"][0]["quotes"][0] = "words nobody wrote"
+    assert any("word for word" in error for error in validator.validate_fixture(data))
+
+
+def test_fixture_reflections_quote_only_text_the_reader_could_already_have_written():
+    from unflincher.quotes import extract_quotes
+
+    entries = _fixture()["entries"]
+    for index, entry in enumerate(entries):
+        quotes = extract_quotes(entry["reflection"])
+        assert quotes, entry["id"]
+        for quote in quotes:
+            assert any(quote in earlier["body"] for earlier in entries[: index + 1]), quote
+
+
 def test_entries_must_span_three_distinct_years():
     data = _fixture()
     for index, entry in enumerate(data["entries"]):

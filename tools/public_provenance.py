@@ -46,6 +46,7 @@ def build_manifest(images_dir: Path, sources: dict) -> list[dict]:
                 "capture_command": meta.get("capture_command", ""),
                 "runtime": meta.get("runtime", ""),
                 "source_ref": meta.get("source_ref", ""),
+                "source_sha256": meta.get("source_sha256", ""),
             }
         )
     return manifest
@@ -99,9 +100,19 @@ def verify_manifest(images_dir: Path, manifest: list[dict]) -> list[str]:
             "capture_command",
             "runtime",
             "source_ref",
+            "source_sha256",
         ):
-            if not isinstance(entry.get(field), str):
+            if not isinstance(entry.get(field, ""), str):
                 errors.append(f"invalid {field} metadata for {name}")
+        # A recorded digest says which bytes were photographed. Unlike a commit, it survives a
+        # squash merge.
+        for field in ("source", "fixture"):
+            digest = entry.get(f"{field}_sha256")
+            if not digest or entry.get("source_ref"):
+                continue
+            recorded_path = repository_root / entry[field]
+            if not recorded_path.is_file() or _sha256(recorded_path) != digest:
+                errors.append(f"{field} changed since {name} was captured: {entry[field]}")
         source_ref = entry.get("source_ref")
         if source_ref:
             if not _is_git_commit_sha(source_ref):
@@ -146,7 +157,7 @@ def verify_manifest(images_dir: Path, manifest: list[dict]) -> list[str]:
                     f"current sha256 for {name} must not duplicate its own "
                     "approved_historical_sha256"
                 )
-    for pattern in ("*.png", "*.svg"):
+    for pattern in ("*.png", "*.svg", "*.webp"):
         for image_path in sorted(images_dir.glob(pattern)):
             if image_path.name not in declared:
                 errors.append(f"undeclared image on disk: {image_path.name}")
