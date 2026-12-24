@@ -28,22 +28,9 @@ def test_report_page_uses_balanced_report_structure(client):
     assert 'class="report-layout"' in body
     assert 'data-role="primary-task"' in body
     assert 'data-role="report-body"' in body
-    assert 'data-role="report-history"' in body
-    assert 'class="report-version-index"' in body
-    assert 'id="report-toc"' in body
     assert 'id="report-stream"' in body
     assert 'id="run-report"' in body
     assert 'src="/static/js/report.js"' in body
-
-
-def test_report_page_has_mobile_report_history_tabs(client):
-    """The mobile-only sticky tabs jump between the report document and history rail."""
-    body = client.get("/report").text
-    assert 'class="report-mobile-tabs"' in body
-    assert 'href="#report-document"' in body
-    assert 'href="#report-history"' in body
-    assert 'id="report-document"' in body
-    assert 'id="report-history"' in body
 
 
 def test_failed_historical_report_renders_failed_state(client):
@@ -80,9 +67,10 @@ def test_report_markdown_headings_stay_below_the_page_heading(client):
 
     assert 'id="report-body"' in body
     assert body.count("<h1") == 1
-    assert "<h2>Investigation</h2>" in body
-    assert "<h3>Pattern</h3>" in body
-    assert "<h4>Detail</h4>" in body
+    # The report's leading title is its conclusion, so it becomes the page heading.
+    assert "<h1>Investigation</h1>" in body
+    assert "<h2>Pattern</h2>" in body
+    assert "<h3>Detail</h3>" in body
 
 
 def test_generate_report_streams_and_persists_with_coverage(client, monkeypatch):

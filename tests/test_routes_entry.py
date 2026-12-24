@@ -402,7 +402,7 @@ def test_entry_detail_uses_segmented_reading_layout(client):
     assert 'src="/static/js/entry.js"' in body
 
 
-def test_entry_detail_places_precise_time_and_count_below_title_without_source(client):
+def test_entry_detail_places_precise_time_and_count_above_the_title_without_source(client):
     db = client.app.state.db
     entry_id = db.execute(
         "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
@@ -413,14 +413,13 @@ def test_entry_detail_places_precise_time_and_count_below_title_without_source(c
     body = client.get(f"/entry/{entry_id}").text
 
     assert 'class="record-metadata"' in body
-    assert '<time datetime="2026-07-13T08:09:10+00:00">2026-07-13 08:09:10</time>' in body
+    assert 'data-entry-date>2026-07-13 08:09:10</time>' in body
     assert "1 word" in body
     assert ">Manual<" not in body
     assert "entry-adjacent" not in body
     assert " / 001" not in body
     assert "Archive ID" not in body
-    assert body.index("<h1>A hard choice</h1>") < body.index('class="record-metadata"')
-    assert body.index('class="record-metadata"') < body.index('role="tablist"')
+    assert body.index('class="record-metadata"') < body.index(">A hard choice</h1>")
 
 
 def test_entry_detail_preserves_generation_hooks(client):
@@ -443,30 +442,6 @@ def test_entry_detail_preserves_generation_hooks(client):
     assert 'id="ai-commentary"' in body
     assert 'data-role="ai-commentary"' in body
     assert 'id="run-commentary"' in body or 'id="retry-commentary"' in body
-
-
-def test_entry_detail_has_segmented_tablist(client):
-    db = client.app.state.db
-    entry_id = db.execute(
-        "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
-        "entry_date, source) VALUES ('t', '<p>x</p>', '<p>x</p>', 'x', '2026-01-01', 'import')"
-    ).lastrowid
-
-    body = client.get(f"/entry/{entry_id}").text
-
-    assert 'id="diary-text"' in body
-    assert 'id="chat-section"' in body
-    assert 'role="tablist"' in body
-    assert body.count('role="tab"') == 3
-    assert 'id="tab-body"' in body
-    assert 'id="tab-reflection"' in body
-    assert 'id="tab-conversation"' in body
-    assert 'aria-controls="panel-body"' in body
-    assert 'aria-controls="commentary-section"' in body
-    assert 'aria-controls="chat-section"' in body
-    # Body is the only tab selected by default; the others start unselected and hidden.
-    assert 'id="tab-body" type="button">' in body
-    assert body.count('aria-selected="true"') == 1
 
 
 def test_entry_detail_shows_word_count_in_metadata(client):
@@ -518,29 +493,6 @@ def test_entry_detail_omits_adjacent_entry_navigation(client):
 
     assert "entry-adjacent-nav" not in body
     assert "entry-adjacent-link" not in body
-
-
-def test_entry_detail_reflection_tab_has_no_completion_highlight(client):
-    db = client.app.state.db
-    entry_id = db.execute(
-        "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
-        "entry_date, source) VALUES ('t', '<p>x</p>', '<p>x</p>', 'x', "
-        "'2026-01-01', 'import')"
-    ).lastrowid
-    prompt_id = db.execute(
-        "INSERT INTO persona_prompt (version_no, body_text, model, is_active) "
-        "VALUES (2, 'p', 'test-model', 0)"
-    ).lastrowid
-    db.execute(
-        "INSERT INTO entry_commentary (entry_id, prompt_version_id, model, body_text, status) "
-        "VALUES (?, ?, 'm', 'reflection', 'ok')",
-        (entry_id, prompt_id),
-    )
-
-    body = client.get(f"/entry/{entry_id}").text
-    reflection_tab = body[body.index('id="tab-reflection"'):body.index("</button>", body.index('id="tab-reflection"'))]
-
-    assert "status-mark" not in reflection_tab
 
 
 def test_entry_detail_shows_non_diagnostic_wellbeing_score(client):
@@ -734,7 +686,7 @@ def test_entry_detail_shows_perspective_for_current_commentary(client):
 
     body = client.get(f"/entry/{entry_id}").text
 
-    assert "Perspective: Companion" in body
+    assert "Companion reflection" in body
 
 
 def test_entry_detail_shows_custom_for_null_preset_key(client):
@@ -752,7 +704,7 @@ def test_entry_detail_shows_custom_for_null_preset_key(client):
 
     body = client.get(f"/entry/{entry_id}").text
 
-    assert "Perspective: Custom" in body
+    assert "Custom reflection" in body
 
 
 def test_entry_detail_shows_custom_for_unknown_historical_preset_key(client):
@@ -771,7 +723,7 @@ def test_entry_detail_shows_custom_for_unknown_historical_preset_key(client):
 
     body = client.get(f"/entry/{entry_id}").text
 
-    assert "Perspective: Custom" in body
+    assert "Custom reflection" in body
 
 
 def test_entry_detail_has_no_perspective_indicator_when_no_commentary_exists(client):
@@ -803,7 +755,7 @@ def test_entry_detail_composer_always_shows_the_globally_active_perspective(clie
 
     body = client.get(f"/entry/{entry_id}").text
 
-    assert "Perspective: Challenger" in body
+    assert "Challenger reflection" in body
     # Fresh install seeds Analyst active -- the composer must show that, not Challenger.
     assert "Perspective for the next response: Analyst" in body
 
@@ -824,7 +776,7 @@ def test_entry_detail_perspective_indicator_translates(client):
 
     body = client.get(f"/entry/{entry_id}").text
 
-    assert "Perspektive: Begleiter" in body
+    assert "Reflexion: Begleiter" in body
     assert "Perspektive für die nächste Antwort: Analyst" in body
 
 
@@ -833,13 +785,14 @@ def test_entry_detail_perspective_indicator_translates(client):
 # reflection" once an Entry Reflection already exists.
 # ---------------------------------------------------------------------------
 
-def test_run_commentary_button_says_generate_when_no_reflection_exists_yet(client):
+def test_an_entry_without_a_reflection_offers_every_perspective(client):
     db = client.app.state.db
     entry_id = _insert_entry(db)
 
     body = client.get(f"/entry/{entry_id}").text
 
-    assert ">Generate reflection<" in body
+    assert 'class="reflection-start"' in body
+    assert body.count("data-generate") == 4
     assert ">Regenerate reflection<" not in body
 
 
@@ -860,3 +813,14 @@ def test_run_commentary_button_says_regenerate_once_a_reflection_exists(client):
 
     assert ">Regenerate reflection<" in body
     assert ">Generate reflection<" not in body
+
+
+def test_entry_detail_puts_the_analysis_beside_the_journal(client):
+    entry_id = _insert_entry(client.app.state.db)
+    body = client.get(f"/entry/{entry_id}").text
+    assert 'role="tablist"' not in body
+    positions = [body.index(f'id="{name}"') for name in ("diary-text", "commentary-section", "chat-section")]
+    assert positions == sorted(positions)
+    # Both panes scroll on their own, so the keyboard has to be able to reach them.
+    assert 'class="entry-record" tabindex="0"' in body
+    assert 'class="entry-analysis" tabindex="0"' in body

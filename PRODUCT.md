@@ -38,7 +38,8 @@ Reflections, and keeps every reading open to challenge in Conversation.
   line. New entries are written in the application.
 - Timeline, Entry Reflection, Life Report, Conversation, Write, and Prompt Workshop are recurring
   parts of one personal reflection practice.
-- One globally active Perspective shapes future generation without rewriting historical output.
+- One globally active Perspective shapes future generation without rewriting historical output. A
+  single Entry Reflection can be written from another preset.
 - GitHub Copilot is the only model integration.
 - An internet-reachable deployment sits behind Cloudflare Access. Journal content is stored in a
   local SQLite database.

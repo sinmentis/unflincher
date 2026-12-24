@@ -42,6 +42,7 @@ from unflincher.db import (
 )
 from unflincher.i18n import t
 from unflincher.perspectives import display_name_key
+from unflincher.quotes import as_json, link_quotes, load_quotable_entries
 from unflincher.routes.errors import generation_safety_http_exception
 from unflincher.routes.generation import generation_context, relay_tokens
 from unflincher.routes.turns import MessageRequest, NonBlankText, split_unanswered_turn
@@ -140,11 +141,10 @@ async def chat_list(request: Request):
 @router.get("/chat/new")
 async def chat_new(request: Request):
     db = request.app.state.db
-    sessions = list_chat_sessions(db)
     return templates.TemplateResponse(
         request, "chat_session.html",
         {
-            "sessions": sessions, "active_session_id": None, "active_session_title": None,
+            "quote_links": [], "active_session_id": None, "active_session_title": None,
             "history": [], "next_response_perspective_name": _next_response_perspective_name(request, db),
         },
     )
@@ -156,7 +156,6 @@ async def chat_session_view(request: Request, session_id: int):
     session = get_chat_session(db, session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="session not found")
-    sessions = list_chat_sessions(db)
     history_rows = db.execute(
         "SELECT role, content, created_at FROM chat_message WHERE session_id = ? ORDER BY id",
         (session_id,),
@@ -164,7 +163,10 @@ async def chat_session_view(request: Request, session_id: int):
     return templates.TemplateResponse(
         request, "chat_session.html",
         {
-            "sessions": sessions,
+            "quote_links": as_json(link_quotes(
+                "\n".join(m["content"] for m in history_rows if m["role"] == "assistant"),
+                load_quotable_entries(db),
+            )),
             "active_session_id": session_id,
             "active_session_title": session["title"],
             "history": _render_history(history_rows),

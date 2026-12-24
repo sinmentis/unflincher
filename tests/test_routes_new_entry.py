@@ -55,9 +55,10 @@ def test_new_entry_page_uses_balanced_writing_desk(client):
     assert 'id="new-entry-notice"' in body
     assert 'id="new-date-error"' in body
     assert 'src="/static/js/new-entry.js"' in body
-    # Exactly one save action: the quiet metadata/editor split never introduces a
-    # second trigger such as a mock-only "Save and generate commentary" button.
-    assert body.count('type="submit"') == 1
+    # Two save actions: one only saves, the other also asks for a reflection.
+    assert re.findall(r'<button id="([a-z-]+)"[^>]*type="submit"', body) == [
+        "save-entry", "save-and-reflect",
+    ]
     assert "style=" not in body
     # Source order matches the approved mock: the quiet metadata rail precedes the
     # dominant editor, and the responsive layout keeps that order without CSS `order`.

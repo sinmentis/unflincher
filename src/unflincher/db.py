@@ -1103,6 +1103,35 @@ def set_active_prompt(
         raise
 
 
+def ensure_preset_prompt_version(conn: sqlite3.Connection, preset_key: str, model: str) -> int:
+    """The id of a persona_prompt version holding exactly this shipped preset and model, created
+    inactive when none exists. The active Perspective never changes here."""
+    from unflincher.perspectives import get_preset
+
+    body_text = get_preset(preset_key).prompt
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        row = conn.execute(
+            "SELECT id FROM persona_prompt WHERE body_text = ? AND model = ? AND preset_key = ? "
+            "ORDER BY id DESC LIMIT 1",
+            (body_text, model, preset_key),
+        ).fetchone()
+        if row is not None:
+            version_id = row["id"]
+        else:
+            latest = conn.execute("SELECT MAX(version_no) AS m FROM persona_prompt").fetchone()
+            version_id = conn.execute(
+                "INSERT INTO persona_prompt (version_no, body_text, model, preset_key, is_active, "
+                "created_at) VALUES (?, ?, ?, ?, 0, ?)",
+                ((latest["m"] or 0) + 1, body_text, model, preset_key, _now()),
+            ).lastrowid
+        conn.execute("COMMIT")
+        return version_id
+    except Exception:
+        conn.execute("ROLLBACK")
+        raise
+
+
 def get_current_commentary(conn: sqlite3.Connection, entry_id: int) -> sqlite3.Row | None:
     # "Current" is the highest successful RESULT ID, not latest created_at (see the plan's
     # Persistence and migration section) -- exclusive same-target leases serialize admission and
@@ -1725,6 +1754,34 @@ def get_entry_year_counts(conn: sqlite3.Connection) -> list[dict]:
         "GROUP BY year ORDER BY year DESC"
     ).fetchall()
     return [{"year": r["year"], "count": r["count"]} for r in rows]
+
+
+def get_neighbor_entry_ids(
+    conn: sqlite3.Connection, entry_id: int, entry_date: str,
+) -> tuple[int | None, int | None]:
+    """(older, newer) in canonical archive order."""
+    older = conn.execute(
+        "SELECT id FROM diary_entry WHERE (entry_date, id) < (?, ?) "
+        "ORDER BY entry_date DESC, id DESC LIMIT 1", (entry_date, entry_id),
+    ).fetchone()
+    newer = conn.execute(
+        "SELECT id FROM diary_entry WHERE (entry_date, id) > (?, ?) "
+        "ORDER BY entry_date ASC, id ASC LIMIT 1", (entry_date, entry_id),
+    ).fetchone()
+    return (older["id"] if older else None, newer["id"] if newer else None)
+
+
+def search_entries(conn: sqlite3.Connection, query: str, *, limit: int = -1) -> list[sqlite3.Row]:
+    """Entries whose title, text, or date contains `query`, newest first. An empty query matches all."""
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
+    return conn.execute(
+        "SELECT id, title, entry_date, content_text FROM diary_entry "
+        "WHERE title LIKE ? ESCAPE '\\' OR content_text LIKE ? ESCAPE '\\' "
+        "OR substr(entry_date, 1, 10) LIKE ? ESCAPE '\\' "
+        "ORDER BY entry_date DESC, id DESC LIMIT ?",
+        (pattern, pattern, pattern, limit),
+    ).fetchall()
 
 
 def get_distinct_entry_days(conn: sqlite3.Connection) -> list[str]:

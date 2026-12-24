@@ -51,28 +51,6 @@ def test_timeline_module_loads_without_browser_globals():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
-def test_report_heading_descriptions_preserve_ids_and_generate_stable_fallbacks():
-    output = _run_node(
-        "report.js",
-        """
-        const {REPORT_HEADING_SELECTOR, describeReportHeadings} = require(process.argv[1]);
-        const result = describeReportHeadings([
-          {id: 'existing', textContent: 'Pattern'},
-          {id: '', textContent: '  Cost of delay  '},
-        ]);
-        process.stdout.write(JSON.stringify({selector: REPORT_HEADING_SELECTOR, result}));
-        """,
-    )
-    assert json.loads(output) == {
-        "selector": "h2, h3, h4",
-        "result": [
-            {"id": "existing", "label": "Pattern"},
-            {"id": "report-section-2", "label": "Cost of delay"},
-        ],
-    }
-
-
-@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
 def test_local_date_string_does_not_convert_to_utc():
     output = _run_node(
         "../app.js",
@@ -403,11 +381,10 @@ const triggerEl = {
 const fakeDoc = {
   getElementById(id) {
     if (id === 'commentary-notice') return noticeEl;
-    if (id === 'run-commentary') return triggerEl;
     return null;
   },
   querySelector() { return null; },
-  querySelectorAll() { return []; },
+  querySelectorAll(selector) { return selector === '[data-generate]' ? [triggerEl] : []; },
 };
 initEntryPage(fakeDoc);
 """
@@ -505,201 +482,65 @@ def test_entry_commentary_trigger_still_reports_busy_on_409():
     assert result == {"text": "Busy", "tone": "busy", "hidden": False}
 
 
-# Fakes the 3-tab segmented control (Body/Reflection/Conversation) + its panels and thumb, using
-# plain objects rather than a DOM library -- entry.js only touches getAttribute/setAttribute,
-# addEventListener, classList.toggle/contains, and offsetWidth/offsetLeft, none of which need a
-# real DOM. No trigger/composer elements are registered, so those code paths in initEntryPage
-# stay inert and don't need setNotice/streamInto/etc. defined as globals.
-_ENTRY_SEGMENTED_HARNESS_PRELUDE = """
-function makeTab(id, controls, offsetLeft, selected) {
-  const attrs = {'aria-selected': selected ? 'true' : 'false', 'aria-controls': controls};
-  const handlers = {};
-  return {
-    id,
-    tabIndex: -1,
-    offsetWidth: 100,
-    offsetLeft,
-    focused: false,
-    getAttribute(name) { return attrs[name]; },
-    setAttribute(name, value) { attrs[name] = String(value); },
-    addEventListener(type, cb) { handlers[type] = cb; },
-    focus() { this.focused = true; },
-    fire(type, event) { handlers[type](event); },
-  };
-}
-function makePanel(id) {
-  const classes = new Set();
-  return {
-    id,
-    hidden: true,
-    classList: {
-      toggle(cls, on) { if (on) classes.add(cls); else classes.delete(cls); },
-      contains(cls) { return classes.has(cls); },
-    },
-  };
-}
-
-const tabBody = makeTab('tab-body', 'panel-body', 0, true);
-const tabReflection = makeTab('tab-reflection', 'commentary-section', 100, false);
-const tabConversation = makeTab('tab-conversation', 'chat-section', 200, false);
-const tabs = [tabBody, tabReflection, tabConversation];
-
-const panelBody = makePanel('panel-body');
-panelBody.hidden = false;
-const panelReflection = makePanel('commentary-section');
-const panelConversation = makePanel('chat-section');
-const panelsById = {
-  'panel-body': panelBody,
-  'commentary-section': panelReflection,
-  'chat-section': panelConversation,
-};
-
-const thumb = {style: {}};
-
-const fakeDoc = {
-  getElementById(id) { return panelsById[id] || null; },
-  querySelectorAll(sel) { return sel === '.entry-segmented-tab' ? tabs : []; },
-  querySelector(sel) { return sel === '.entry-segmented-thumb' ? thumb : null; },
-};
-
-const {initEntryPage} = require(process.argv[1]);
-initEntryPage(fakeDoc);
-
-function snapshot() {
-  return {
-    selected: tabs.map((t) => t.getAttribute('aria-selected')),
-    tabIndex: tabs.map((t) => t.tabIndex),
-    panelHidden: {body: panelBody.hidden, reflection: panelReflection.hidden, conversation: panelConversation.hidden},
-    panelActive: {
-      body: panelBody.classList.contains('is-active'),
-      reflection: panelReflection.classList.contains('is-active'),
-      conversation: panelConversation.classList.contains('is-active'),
-    },
-    thumbTransform: thumb.style.transform,
-  };
-}
-"""
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_quotations_split_across_text_nodes_are_marked_piece_by_piece():
+    output = _run_node(
+        "evidence.js",
+        """
+        const {textSlices} = require(process.argv[1]);
+        process.stdout.write(JSON.stringify([
+          textSlices([5, 5, 5], 3, 12), textSlices([5, 5], 5, 10), textSlices([5], 1, 2),
+        ]));
+        """,
+    )
+    assert json.loads(output) == [
+        [{"node": 0, "from": 3, "to": 5}, {"node": 1, "from": 0, "to": 5}, {"node": 2, "from": 0, "to": 2}],
+        [{"node": 1, "from": 0, "to": 5}],
+        [{"node": 0, "from": 1, "to": 2}],
+    ]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
-def test_entry_segmented_control_click_switches_active_panel():
-    """Clicking a tab selects it, hides the other panels, and moves the thumb under it."""
-    output = subprocess.run(
-        [
-            "node", "-e",
-            _ENTRY_SEGMENTED_HARNESS_PRELUDE + """
-            tabReflection.fire('click');
-            process.stdout.write(JSON.stringify(snapshot()));
-            """,
-            str(STATIC_JS / "entry.js"),
-        ],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    result = json.loads(output)
-
-    assert result["selected"] == ["false", "true", "false"]
-    assert result["tabIndex"] == [-1, 0, -1]
-    assert result["panelHidden"] == {"body": True, "reflection": False, "conversation": True}
-    assert result["panelActive"] == {"body": False, "reflection": True, "conversation": False}
-    assert result["thumbTransform"] == "translateX(100px)"
+def test_damaged_quote_data_leaves_the_page_readable():
+    output = _run_node(
+        "evidence.js",
+        """
+        const {readQuoteLinks} = require(process.argv[1]);
+        const page = (textContent) => ({getElementById: () => textContent === null ? null : {textContent}});
+        process.stdout.write(JSON.stringify([
+          readQuoteLinks(page(null)), readQuoteLinks(page('{')), readQuoteLinks(page('[{"entry": 1}]')),
+        ]));
+        """,
+    )
+    assert json.loads(output) == [[], [], [{"entry": 1}]]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
-def test_entry_segmented_control_preserves_selected_panel_across_reload():
-    """A persisted chat turn reloads the entry, so the selected panel must survive that reload."""
-    output = subprocess.run(
-        [
-            "node", "-e",
-            _ENTRY_SEGMENTED_HARNESS_PRELUDE + """
-            const history = {
-              state: {unrelated: 'preserved'},
-              replaceState(state) { this.state = state; },
-            };
-            fakeDoc.defaultView = {history};
-            initEntryPage(fakeDoc);
-
-            tabConversation.fire('click');
-            const storedPanel = history.state.unflincherEntryPanel;
-
-            tabBody.setAttribute('aria-selected', 'true');
-            tabConversation.setAttribute('aria-selected', 'false');
-            panelBody.hidden = false;
-            panelBody.classList.toggle('is-active', true);
-            panelConversation.hidden = true;
-            panelConversation.classList.toggle('is-active', false);
-
-            initEntryPage(fakeDoc);
-            process.stdout.write(JSON.stringify({
-              storedPanel,
-              unrelatedState: history.state.unrelated,
-              selectedAfterReload: tabs.find(
-                (tab) => tab.getAttribute('aria-selected') === 'true'
-              ).id,
-              conversationHiddenAfterReload: panelConversation.hidden,
-            }));
-            """,
-            str(STATIC_JS / "entry.js"),
-        ],
-        capture_output=True, text=True, check=True,
-    ).stdout
-
-    assert json.loads(output) == {
-        "storedPanel": "chat-section",
-        "unrelatedState": "preserved",
-        "selectedAfterReload": "tab-conversation",
-        "conversationHiddenAfterReload": False,
-    }
+def test_arrow_keys_turn_pages_only_when_nothing_else_needs_them():
+    output = _run_node(
+        "entry.js",
+        """
+        const {neighborForKey} = require(process.argv[1]);
+        const doc = {querySelector: (selector) => selector};
+        const press = (key, {typing = false, ...modifiers} = {}) => neighborForKey(
+          {key, ...modifiers, target: {closest: () => typing ? {} : null}}, doc,
+        );
+        process.stdout.write(JSON.stringify([
+          press('ArrowLeft'), press('ArrowRight'), press('ArrowUp'),
+          press('ArrowLeft', {typing: true}), press('ArrowLeft', {altKey: true}),
+        ]));
+        """,
+    )
+    assert json.loads(output) == ["[data-older]", "[data-newer]", None, None, None]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
-def test_entry_segmented_control_arrow_keys_move_focus_and_wrap():
-    """ArrowRight/ArrowLeft roving-tabindex navigation wraps at both ends, Home/End jump straight
-    to the first/last tab, each of those keys calls preventDefault (so the page doesn't scroll),
-    and an unrelated key (Enter) is left alone entirely."""
-    output = subprocess.run(
-        [
-            "node", "-e",
-            _ENTRY_SEGMENTED_HARNESS_PRELUDE + """
-            function press(tab, key) {
-              let defaultPrevented = false;
-              tab.fire('keydown', {key, preventDefault() { defaultPrevented = true; }});
-              return defaultPrevented;
-            }
-
-            const rightPrevented = press(tabBody, 'ArrowRight');
-            const afterRight = tabReflection.getAttribute('aria-selected') === 'true' && tabReflection.focused;
-
-            const wrapPrevented = press(tabConversation, 'ArrowRight');
-            const afterWrap = tabBody.getAttribute('aria-selected') === 'true' && tabBody.focused;
-
-            const endPrevented = press(tabBody, 'End');
-            const afterEnd = tabConversation.getAttribute('aria-selected') === 'true' && tabConversation.focused;
-
-            const homePrevented = press(tabConversation, 'Home');
-            const afterHome = tabBody.getAttribute('aria-selected') === 'true' && tabBody.focused;
-
-            const leftPrevented = press(tabBody, 'ArrowLeft');
-            const afterLeft = tabConversation.getAttribute('aria-selected') === 'true' && tabConversation.focused;
-
-            const enterPrevented = press(tabBody, 'Enter');
-
-            process.stdout.write(JSON.stringify({
-              rightPrevented, afterRight, wrapPrevented, afterWrap,
-              endPrevented, afterEnd, homePrevented, afterHome,
-              leftPrevented, afterLeft, enterPrevented,
-            }));
-            """,
-            str(STATIC_JS / "entry.js"),
-        ],
-        capture_output=True, text=True, check=True,
-    ).stdout
-    result = json.loads(output)
-
-    assert result == {
-        "rightPrevented": True, "afterRight": True,
-        "wrapPrevented": True, "afterWrap": True,
-        "endPrevented": True, "afterEnd": True,
-        "homePrevented": True, "afterHome": True,
-        "leftPrevented": True, "afterLeft": True,
-        "enterPrevented": False,
-    }
+def test_connector_line_runs_level_to_the_column_edge_before_it_turns():
+    output = _run_node(
+        "entry.js",
+        """
+        const {wirePath} = require(process.argv[1]);
+        process.stdout.write(wirePath({fromX: 10, fromY: 20, columnEdge: 100, toX: 200, toY: 5}));
+        """,
+    )
+    assert output == "M10 20H100C160 20 140 5 200 5"

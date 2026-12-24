@@ -30,16 +30,16 @@ def test_all_languages_have_identical_key_sets():
 
 
 def test_t_returns_known_key_in_requested_language():
-    assert t("zh-Hans", "nav.timeline") == "时间线"
-    assert t("en", "nav.timeline") == "Timeline"
+    assert t("zh-Hans", "nav.journal") == "日记"
+    assert t("en", "nav.journal") == "Journal"
 
 
 def test_t_falls_back_to_english_for_unknown_language():
-    assert t("klingon", "nav.timeline") == "Timeline"
+    assert t("klingon", "nav.journal") == "Journal"
 
 
 def test_t_falls_back_to_english_for_empty_string_language():
-    assert t("", "nav.timeline") == "Timeline"
+    assert t("", "nav.journal") == "Journal"
 
 
 def test_t_interpolates_kwargs():
@@ -64,7 +64,7 @@ def test_startup_key_parity_assertion_actually_fires_on_a_broken_catalog():
     import unflincher.i18n as i18n_module
 
     broken = {lang: dict(cat) for lang, cat in i18n_module.TRANSLATIONS.items()}
-    del broken["ja"]["nav.timeline"]
+    del broken["ja"]["nav.journal"]
 
     original = i18n_module.TRANSLATIONS
     i18n_module.TRANSLATIONS = broken

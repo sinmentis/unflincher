@@ -18,6 +18,10 @@ _CJK_CHARACTER_RE = re.compile(
 _WORD_RE = re.compile(r"[^\W_]+(?:['’-][^\W_]+)*", re.UNICODE)
 
 
+def contains_cjk(text: str) -> bool:
+    return _CJK_CHARACTER_RE.search(text) is not None
+
+
 def count_writing_units(text: str) -> int:
     """Count CJK characters individually and whitespace-delimited language as words."""
     cjk_count = len(_CJK_CHARACTER_RE.findall(text))
