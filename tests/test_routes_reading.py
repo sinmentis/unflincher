@@ -155,3 +155,18 @@ def test_the_report_shows_the_curve_once_four_months_have_scores(client, months)
     body = client.get("/report").text
     assert "<h1>You kept going.</h1>" in body
     assert ('class="wellbeing-curve"' in body) is (months == 4)
+    if months == 4:
+        read_out = json.loads(re.search(r"data-curve-months>(.*?)</script>", body, re.S).group(1))
+        assert [month["score"] for month in read_out] == [41, 42, 43, 44]
+        assert all(0 <= month["x"] <= 1 and 0 <= month["y"] <= 1 for month in read_out)
+
+
+def test_archive_days_gives_the_year_strip_every_entry_in_order(client):
+    db = client.app.state.db
+    later = _entry(db, "Kettle", "still warm today", "2024-03-02T08:00:00+12:00")
+    earlier = _entry(db, "Harbour", "calm", "2023-05-06")
+    _reflect(db, later, "Noted.", 61)
+    assert client.get("/archive/days").json() == [
+        {"id": earlier, "day": "2023-05-06", "title": "Harbour", "words": 1, "score": None},
+        {"id": later, "day": "2024-03-02", "title": "Kettle", "words": 3, "score": 61},
+    ]

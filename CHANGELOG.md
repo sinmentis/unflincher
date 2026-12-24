@@ -4,6 +4,21 @@ All notable changes to this project are documented here. This project follows se
 
 ## Unreleased
 
+- Gave the application a new material and one living line of light. It connects a quotation to its
+  sentence and opens into a spectrum where it enters the glass analysis pane, becomes the wellbeing
+  curve, trembles while a reply is being written, and is the caret on the Write page. It carries on
+  from one page to the next. The layout has not changed.
+- Following a quotation from another entry on a wide screen now opens that day in the journal column,
+  with the analysis still beside it. Escape goes back.
+- The strip under an entry shows every entry as its own bar. Point at one for its title and date, and
+  click to open it.
+- Pointing at the wellbeing curve reads out any month.
+- The whole interface grows with the window, so a 4K screen is filled and its text is readable.
+- Chinese text uses a bundled Noto Sans SC on systems without PingFang SC.
+- With reduced motion nothing animates. Without WebGL every page keeps a plain form.
+- The public demo runs the same light on its fictional journal, and its Write page takes words, which
+  are never stored or sent.
+
 ## 0.3.0 (2026-12-24)
 
 - Rebuilt the public landing page and demo in the application's design. The demo is styled by the

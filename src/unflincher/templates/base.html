@@ -4,15 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#08090a">
+  <meta name="theme-color" content="#060607">
   <meta name="description" content="{{ t('meta.description') }}">
   <title>{% block title %}{{ t("nav.title") }}{% endblock %}</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  {% if lang not in ("ja", "ko") %}<link rel="stylesheet" href="/static/css/noto-sans-sc.css">{% endif %}
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/base.css">
   <link rel="stylesheet" href="/static/css/shell.css">
   <link rel="stylesheet" href="/static/css/components.css">
   <link rel="stylesheet" href="/static/css/pages.css">
+  <link rel="stylesheet" href="/static/css/motion.css">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
   <script id="ui-messages" type="application/json">{{ {
     "streamInterrupted": t("app_js.stream_interrupted"),
@@ -37,6 +39,7 @@
 </head>
 <body data-page="{{ page_id }}">
   <script src="/static/app.js"></script>
+  <canvas class="light-room" id="light-room" aria-hidden="true"></canvas>
   {% include "partials/icon_sprite.html" %}
   <a class="skip-link" href="#main-content">{{ t("shell.skip_to_content") }}</a>
   {% include "partials/command_navigation.html" %}
@@ -44,6 +47,10 @@
     {% block content %}{% endblock %}
   </main>
   {% include "partials/finder.html" %}
+  <canvas class="light-line" id="light-line" aria-hidden="true"></canvas>
   {% block scripts %}{% endblock %}
+  <script src="/static/js/light.js" defer></script>
+  <script src="/static/js/strip.js" defer></script>
+  <script src="/static/js/scene.js" defer></script>
 </body>
 </html>

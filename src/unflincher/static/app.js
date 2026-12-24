@@ -358,6 +358,26 @@ if (typeof window !== "undefined") {
   window.UI_MESSAGES = UI_MESSAGES;
 }
 
+// Titles and analysis arrive with motion, except right after a reply, when the page reloads to show
+// the stored turn, and for readers who asked for less motion. Runs before the first paint.
+const QUIET_KEY = "unflincher-quiet";
+
+function initMotion() {
+  let isQuiet = false;
+  try {
+    isQuiet = window.sessionStorage.getItem(QUIET_KEY) !== null;
+    window.sessionStorage.removeItem(QUIET_KEY);
+  } catch {
+    // Storage is blocked. The page arrives with motion.
+  }
+  if (isQuiet || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.documentElement.classList.add("has-motion");
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined" && document.documentElement && window.matchMedia) {
+  initMotion();
+}
+
 function setNotice(element, message, tone = "info") {
   element.textContent = message;
   element.dataset.tone = tone;
@@ -537,7 +557,15 @@ async function sendConversationTurn(form, message, onDone) {
   thread.insertBefore(turn, target.parentNode === thread ? target : null);
   setDraft("");
 
-  await streamInto(form.dataset.endpoint, {message}, target, onDone, (error) => {
+  const finish = (payload) => {
+    try {
+      window.sessionStorage?.setItem(QUIET_KEY, "1");
+    } catch {
+      // Storage is blocked. The page arrives with motion again.
+    }
+    onDone(payload);
+  };
+  await streamInto(form.dataset.endpoint, {message}, target, finish, (error) => {
     // An HTTP refusal happens before the server stores anything.
     if (error instanceof StreamRequestError) turn.remove();
     else turn.dataset.failedTurn = message;

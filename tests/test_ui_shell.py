@@ -42,7 +42,7 @@ def test_get_ui_state(path, active_nav, page_id):
 
 def test_base_document_has_desktop_workspace_metadata_and_landmarks(client):
     body = client.get("/").text
-    assert '<meta name="theme-color" content="#08090a">' in body
+    assert '<meta name="theme-color" content="#060607">' in body
     assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in body
     assert 'class="skip-link" href="#main-content"' in body
     assert 'class="app-topbar"' in body

@@ -63,7 +63,10 @@ def link_quotes(text: str, entries: list, *, prefer_id: int | None = None) -> li
 def as_json(links: list[QuoteLink]) -> list[dict]:
     """The shape static/js/evidence.js reads from the page's #quote-links block."""
     return [
-        {"text": link.text, "entry": link.entry_id, "date": link.entry_date[:7].replace("-", ".")}
+        {
+            "text": link.text, "entry": link.entry_id,
+            "date": link.entry_date[:7].replace("-", "."),
+        }
         for link in links
     ]
 

@@ -304,10 +304,24 @@ def test_interaction_motion_is_targeted():
     assert "scale(0)" not in css
     assert "cubic-bezier(0.16, 1, 0.3, 1)" in css
     assert ".button:active { transform: translateY(1px); }" in css
-    # The connector line is the one scripted animation, and it respects reduced motion.
-    entry_js = (STATIC_JS / "js" / "entry.js").read_text()
-    assert entry_js.count(".animate(") == 1
-    assert "prefers-reduced-motion: reduce" in entry_js
+    # Arrival animations wait for app.js, which skips them when the reader prefers reduced motion.
+    motion = (STATIC_JS / "css" / "motion.css").read_text()
+    moving = [
+        line for line in motion.splitlines()
+        if re.search(r"animation: [a-z-]+ \d", line) and not line.startswith("::view-transition")
+    ]
+    assert moving
+    assert all(re.match(r"\.(has-motion|is-landing|reel)\b", line) for line in moving), moving
+    assert "prefers-reduced-motion: reduce" in (STATIC_JS / "app.js").read_text()
+    assert "prefers-reduced-motion: reduce" in (STATIC_JS / "js" / "scene.js").read_text()
+
+
+def test_pages_keep_their_meaning_without_the_light():
+    """scene.js adds .has-light once WebGL runs. Only then may the plain curve and caret give way."""
+    css = _all_css() + (STATIC_JS / "css" / "motion.css").read_text()
+    for rule in re.findall(r"(?m)^[^\n{}]*\{[^}]*(?:caret-color: transparent|display: none)[^}]*\}", css):
+        if any(name in rule for name in (".curve-line", ".curve-glow", ".curve-area", ".writing-", ".stream-surface")):
+            assert rule.startswith(".has-light"), rule
 
 
 def test_visual_contract_uses_the_dark_precision_language():
@@ -315,11 +329,11 @@ def test_visual_contract_uses_the_dark_precision_language():
     css = _all_css()
     for retired in (
         "brand-seal", "command-navigation", "mobile-command-bar", "archive-sequence",
-        "#d0645a", "#a4ded1", "#b78a68", "IBM Plex", "repeating-linear-gradient", "blur(",
+        "#d0645a", "#a4ded1", "#b78a68", "IBM Plex", "repeating-linear-gradient", "backdrop-filter", "#8ea0ff",
     ):
         assert retired not in source + css
     assert 'font-family: "Inter Tight"' in css
-    assert "--accent: #8ea0ff" in css
+    assert "--accent: #f4f4f3" in css
 
 
 def test_analysis_is_the_raised_plane_and_the_journal_stays_bare():
@@ -328,7 +342,7 @@ def test_analysis_is_the_raised_plane_and_the_journal_stays_bare():
     analysis = "".join(
         match.group(1) for match in re.finditer(r"(?m)^\.entry-analysis \{([^}]*)\}", css)
     )
-    assert "radial-gradient" in analysis
+    assert "var(--glass)" in analysis
     assert "box-shadow" in analysis
     journal = _rule_body(css, ".entry-record")
     assert "background" not in journal

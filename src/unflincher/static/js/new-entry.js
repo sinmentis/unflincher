@@ -93,6 +93,9 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
     updateWordCount();
   }
 
+  // With a keyboard at hand the page is ready to write. On a phone this would raise the keyboard.
+  if (window.matchMedia?.("(pointer: fine)").matches) contentInput.focus({preventScroll: true});
+
   let saveTimer = null;
   const flushDraft = () => {
     if (saveTimer === null) return;

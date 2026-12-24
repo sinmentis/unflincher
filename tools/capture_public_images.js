@@ -39,7 +39,8 @@ async function main() {
   const sources = JSON.parse(fs.readFileSync(SOURCES, "utf8"));
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await chromium.launch();
+  // The demo's light needs WebGL, which a machine without a GPU draws in software.
+  const browser = await chromium.launch({args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]});
   const runtime = `HeadlessChrome/${browser.version()}`;
 
   const encoder = await browser.newPage();
@@ -59,7 +60,7 @@ async function main() {
     const page = await browser.newPage({viewport, deviceScaleFactor, reducedMotion: "reduce"});
     await page.goto(base + url, {waitUntil: "networkidle"});
     await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(2500);
     const file = path.join(IMAGES, name);
     const previous = fs.existsSync(file) ? sha256(file) : null;
     const png = await page.screenshot();

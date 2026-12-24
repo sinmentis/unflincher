@@ -70,6 +70,7 @@ function iconSvg(name) {
       '<path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4"/>' +
       '<circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    back: '<path d="m14 6-6 6 6 6"/>',
   };
   return '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24">' + (shapes[name] || "") + "</svg>";
 }
@@ -158,9 +159,13 @@ function markQuotes(text, links, render) {
   }, escapeHtml(text));
 }
 
-function quoteLink(quote, link) {
+// `pair`, `data-peek`, and `data-peek-text` are what the application's scene.js reads. It numbers
+// entries from 1, as the application's database does.
+function quoteLink(quote, link, pair, entries) {
+  var number = entries.map(function (entry) { return entry.id; }).indexOf(link.entry) + 1;
   return (
-    '<a class="quote-link" href="?view=entry" data-entry-id="' + escapeHtml(link.entry) + '">' + quote +
+    '<a class="quote-link" href="?view=entry" data-pair="' + pair + '" data-peek="' + number + '" data-peek-text="' +
+    escapeHtml(link.text) + '" data-entry-id="' + escapeHtml(link.entry) + '">' + quote +
     '<time datetime="' + escapeHtml(link.date) + '">' + escapeHtml(link.date.slice(0, 7).replace("-", ".")) +
     "</time></a>"
   );
@@ -193,7 +198,7 @@ function renderSparkline(entries) {
   });
   var last = points[points.length - 1];
   return (
-    '<svg class="sparkline" viewBox="0 0 130 40" aria-hidden="true"><path d="' + smoothPath(points) +
+    '<svg class="sparkline" viewBox="0 0 130 40" aria-hidden="true"><path pathLength="1" d="' + smoothPath(points) +
     '"/><circle cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="3.5"/></svg>'
   );
 }
@@ -212,7 +217,7 @@ function renderYearStrip(entries, current) {
     return (
       '<a href="?view=timeline" data-product-view="timeline"' +
       (item.year === current.date.slice(0, 4) ? ' aria-current="true"' : "") +
-      ' aria-label="' + item.year + ", " + item.count + ' entries"><span>' + item.year +
+      ' data-year="' + item.year + '" aria-label="' + item.year + ", " + item.count + ' entries"><span>' + item.year +
       '</span><svg viewBox="0 0 104 18" preserveAspectRatio="none" aria-hidden="true">' + bars + "</svg></a>"
     );
   }).join("");
@@ -228,6 +233,13 @@ function renderComposer(placeholder) {
   );
 }
 
+function renderRecordMetadata(entry) {
+  return (
+    '<p class="record-metadata"><time datetime="' + escapeHtml(entry.date) + '">' + escapeHtml(entry.date) +
+    "</time><span>" + wordCount(entry.body) + " words</span></p>"
+  );
+}
+
 function renderEntry(data, entryId) {
   var entries = (data && data.entries) || [];
   var entry = findEntry(data, entryId);
@@ -239,8 +251,8 @@ function renderEntry(data, entryId) {
   var body = markQuotes(entry.body, own, function (quote, link) {
     return '<mark data-pair="' + own.indexOf(link) + '">' + quote + "</mark>";
   });
-  var reflection = markQuotes(entry.reflection, links, function (quote, link) {
-    if (link.entry !== entry.id) return quoteLink(quote, link);
+  var reflection = markQuotes(entry.reflection, links, function (quote, link, order) {
+    if (link.entry !== entry.id) return quoteLink(quote, link, "other-" + order, entries);
     return '<span class="quote" role="button" tabindex="0" data-pair="' + own.indexOf(link) + '">' + quote + "</span>";
   });
   function neighbor(target, label) {
@@ -249,21 +261,19 @@ function renderEntry(data, entryId) {
       : "<span>" + label + "</span>";
   }
   return renderProduct("entry", "entry",
-    '<div class="entry-layout"><article class="entry-record" tabindex="0" aria-labelledby="entry-heading"><div class="entry-column">' +
-    '<p class="record-metadata"><time datetime="' + escapeHtml(entry.date) + '">' + escapeHtml(entry.date) +
-    "</time><span>" + wordCount(entry.body) + ' words</span></p><h1 id="entry-heading">' + escapeHtml(entry.title) +
+    '<div class="entry-layout" data-current-entry="' + (index + 1) + '"><article class="entry-record" tabindex="0" aria-labelledby="entry-heading"><div class="entry-column">' +
+    renderRecordMetadata(entry) + '<h1 id="entry-heading">' + escapeHtml(entry.title) +
     '</h1><div class="diary-prose">' + renderParagraphs(body) + "</div></div></article>" +
     '<section class="entry-analysis" tabindex="0" aria-label="Entry Reflection"><div class="entry-column">' +
     '<header class="analysis-heading"><div class="perspective-menu"><span class="demo-perspective-name">Analyst reflection</span></div>' +
     (entry.score
-      ? '<div class="entry-wellbeing-score" title="AI reflection signal based on the writing, not a diagnosis.">' +
+      ? '<div class="entry-wellbeing-score" data-score="' + entry.score + '" title="AI reflection signal based on the writing, not a diagnosis.">' +
         '<span class="wellbeing-label" aria-hidden="true">Wellbeing</span>' + renderSparkline(known) +
         '<strong aria-hidden="true">' + entry.score + '</strong><span class="visually-hidden">Wellbeing ' +
         entry.score + "/100</span></div>"
       : "") +
     '</header><div class="analysis-prose" id="ai-commentary">' + renderParagraphs(reflection) + "</div></div>" +
-    renderComposer("Question this reflection...") + "</section>" +
-    '<svg class="evidence-wire" aria-hidden="true" hidden><path class="evidence-wire-glow"/><path class="evidence-wire-line"/><circle r="3"/><circle r="3"/></svg></div>' +
+    renderComposer("Question this reflection...") + "</section></div>" +
     '<footer class="entry-strip">' + neighbor(entries[index - 1], "Older") +
     '<nav class="year-strip" aria-label="Entries by year">' + renderYearStrip(entries, entry) + "</nav>" +
     neighbor(entries[index + 1], "Newer") + "</footer>"
@@ -345,6 +355,12 @@ function renderCurve(entries) {
     return {x: at(entry.date.slice(0, 7) + "-15") * 1000, y: (0.74 - scale(entry.score) * 0.48) * 300};
   });
   var line = smoothPath(points);
+  var months = scored.map(function (entry, index) {
+    return {
+      x: points[index].x / 1000, y: points[index].y / 300, score: entry.score, month: entry.date.slice(0, 7),
+      entry: entries.indexOf(entry) + 1, title: entry.title,
+    };
+  });
   var essential = [scores.length - 1, scores.indexOf(Math.min.apply(null, scores)), scores.indexOf(Math.max.apply(null, scores))];
   var years = yearCounts(scored).map(function (item, index) {
     return {year: item.year, x: index ? (at(item.year + "-01-01") * 100).toFixed(2) + "%" : "0%"};
@@ -359,10 +375,10 @@ function renderCurve(entries) {
     return (
       '<a href="?view=entry" class="curve-marker' + (essential.indexOf(index) === -1 ? " is-minor" : "") + '" data-entry-id="' + escapeHtml(entry.id) + '" aria-label="' +
       escapeHtml(entry.date.slice(0, 7) + ", " + entry.score + ", " + entry.title) + '"><circle class="curve-target" cx="' + x +
-      '" cy="' + y + '" r="1.375rem"/><circle class="curve-dot" cx="' + x + '" cy="' + y + '" r="0.375rem"/>' +
+      '" cy="' + y + '" r="1.375rem"/><circle class="curve-dot" cx="' + x + '" cy="' + y + '" r="0.3rem"/>' +
       '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor +
-      '" aria-hidden="true"><tspan class="curve-score" x="' + x + '" dy="' + (above ? "-2.25rem" : "2.625rem") + '">' + entry.score +
-      '</tspan><tspan class="curve-title" x="' + x + '" dy="1.1875rem">' + escapeHtml(entry.title) + "</tspan></text></a>"
+      '" aria-hidden="true"><tspan class="curve-score" x="' + x + '" dy="' + (above ? "-2.25rem" : "2.75rem") + '">' + entry.score +
+      '</tspan><tspan class="curve-title" x="' + x + '" dy="1.25rem">' + escapeHtml(entry.title) + "</tspan></text></a>"
     );
   }).join("");
   return (
@@ -371,8 +387,9 @@ function renderCurve(entries) {
     years.slice(1).map(function (item) { return '<line class="curve-year-line" x1="' + item.x + '" x2="' + item.x + '" y1="0" y2="100%"/>'; }).join("") +
     '<svg viewBox="0 0 1000 300" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><path class="curve-area" d="' +
     line + "L" + points[points.length - 1].x.toFixed(1) + " 300L" + points[0].x.toFixed(1) + ' 300Z"/><path class="curve-glow" d="' + line +
-    '"/><path class="curve-line" d="' + line + '"/></svg>' + markers + '</svg><svg class="curve-axis" aria-hidden="true">' +
-    years.map(function (item) { return '<text x="' + item.x + '" dx="' + (item.x === "0%" ? "0" : "0.375rem") + '" y="1.125rem">' + item.year + "</text>"; }).join("") +
+    '"/><path class="curve-line" d="' + line + '"/></svg>' + markers + '</svg><script type="application/json" data-curve-months>' +
+    JSON.stringify(months).replace(/</g, "\\u003c") + '</script><svg class="curve-axis" aria-hidden="true">' +
+    years.map(function (item) { return '<text x="' + item.x + '" dx="' + (item.x === "0%" ? "0" : "0.375rem") + '" y="1.25rem">' + item.year + "</text>"; }).join("") +
     "</svg><figcaption>Wellbeing, monthly average. Estimated from each reflection, not a diagnosis. Select a point to read an entry from that month.</figcaption></figure>"
   );
 }
@@ -412,7 +429,9 @@ function renderConversation(data) {
   var messages = (conversation.messages || []).map(function (message, index) {
     var assistant = message.role === "assistant";
     var copy = assistant
-      ? renderParagraphs(markQuotes(message.text, findQuotes(message.text, entries, null), quoteLink))
+      ? renderParagraphs(markQuotes(message.text, findQuotes(message.text, entries, null), function (quote, link, order) {
+        return quoteLink(quote, link, "other-" + index + "-" + order, entries);
+      }))
       : escapeHtml(message.text);
     return (
       '<article class="conversation-message ' + (assistant ? "is-assistant" : "is-user") + '"><div class="message-stamp"><span>' +
@@ -430,9 +449,9 @@ function renderConversation(data) {
 function renderWrite() {
   return renderProduct("write", "new-entry",
     '<section class="writing-desk-frame" aria-label="Write"><div class="writing-desk"><div class="writing-column"><header class="writing-ledger">' +
-    '<input type="date" value="2024-03-02" readonly aria-label="Date"><span>Saturday</span><span>0 words</span><span>Last entry 10 days ago</span></header>' +
-    '<div class="writing-editor"><input class="writing-title" type="text" readonly placeholder="Title" aria-label="Title">' +
-    '<textarea class="writing-body" readonly placeholder="What\'s on your mind today..." aria-label="Entry text"></textarea></div></div>' +
+    '<input type="date" value="2024-03-02" readonly aria-label="Date"><span>Saturday</span><span data-word-count>0 words</span><span>Last entry 10 days ago</span></header>' +
+    '<div class="writing-editor"><input class="writing-title" type="text" placeholder="Title" aria-label="Title">' +
+    '<textarea class="writing-body" placeholder="What\'s on your mind today..." aria-label="Entry text"></textarea></div></div>' +
     '<footer class="writing-dock"><p class="draft-status"><a href="?view=entry" data-product-view="entry">Back to the journal</a></p>' +
     lockedButton("Save entry") + lockedButton("Save and reflect", "button--accent") + "</footer></div></section>"
   );
@@ -508,100 +527,70 @@ function toArray(list) {
   return Array.prototype.slice.call(list);
 }
 
-// Draws the line from the selected quotation to the sentence it came from, as entry.js does.
-function connectQuotes(stage) {
-  var layout = stage.querySelector(".entry-layout");
-  var wire = stage.querySelector(".evidence-wire");
-  if (!layout || !wire || !stage.querySelector(".quote")) return null;
-  var record = layout.querySelector(".entry-record");
-  var analysis = layout.querySelector(".entry-analysis");
-  var active = "0";
+// The column scene.js shows when a visitor follows a quotation back to its day.
+function entryColumn(entry) {
+  var holder = document.createElement("div");
+  holder.innerHTML = renderRecordMetadata(entry) + "<h2>" + escapeHtml(entry.title) + '</h2><div class="diary-prose">' +
+    renderParagraphs(escapeHtml(entry.body)) + "</div>";
+  return holder;
+}
 
-  // The frame, not the window, decides when the columns stack.
-  function isStacked() {
-    return window.getComputedStyle(layout).display === "flex";
-  }
+function createBackButton(date) {
+  var button = document.createElement("button");
+  button.type = "button";
+  button.className = "record-back";
+  button.setAttribute("data-open-label", "Open this entry");
+  button.innerHTML = iconSvg("back") + "Back to " + escapeHtml(date.replace(/-/g, "."));
+  return button;
+}
 
-  function draw() {
-    wire.setAttribute("hidden", "");
-    if (isStacked()) return;
-    var quote = analysis.querySelector('.quote[data-pair="' + active + '"]').getClientRects()[0];
-    var mark = toArray(record.querySelector('mark[data-pair="' + active + '"]').getClientRects()).pop();
-    if (!quote || !mark) return;
-    var origin = layout.getBoundingClientRect();
-    var recordBox = record.getBoundingClientRect();
-    var top = analysis.getBoundingClientRect().top + 8;
-    var bottom = analysis.querySelector(".conversation-dock").getBoundingClientRect().top - 8;
-    var quoteY = quote.top + quote.height / 2;
-    if (mark.bottom < recordBox.top + 8 || mark.bottom > recordBox.bottom - 8 || quoteY < top || quoteY > bottom) return;
-    var fromX = mark.right - origin.left;
-    var fromY = mark.bottom - origin.top + 2;
-    var toX = analysis.querySelector("#ai-commentary").getBoundingClientRect().left - origin.left - 16;
-    var toY = quoteY - origin.top;
-    var edge = Math.max(fromX, record.querySelector(".diary-prose").getBoundingClientRect().right - origin.left + 4);
-    var bend = (toX - edge) * 0.6;
-    var path = "M" + fromX + " " + fromY + "H" + edge + "C" + (edge + bend) + " " + fromY + " " + (toX - bend) + " " + toY + " " + toX + " " + toY;
-    toArray(wire.querySelectorAll("path")).forEach(function (element) { element.setAttribute("d", path); });
-    var dots = wire.querySelectorAll("circle");
-    dots[0].setAttribute("cx", fromX);
-    dots[0].setAttribute("cy", fromY);
-    dots[1].setAttribute("cx", toX);
-    dots[1].setAttribute("cy", toY);
-    wire.removeAttribute("hidden");
-  }
-
-  function select(pair) {
-    active = pair;
-    toArray(layout.querySelectorAll("[data-pair]")).forEach(function (element) {
-      element.classList.toggle("is-active", element.getAttribute("data-pair") === active);
-    });
-    draw();
-  }
-
-  // Scrolls only the pane, or the page when the columns are stacked. The demo sits inside a longer page.
-  function reveal(element) {
-    if (isStacked()) {
-      element.scrollIntoView({block: "center"});
-      return;
-    }
-    var pane = element.closest(".entry-record, .entry-analysis");
-    var box = element.getBoundingClientRect();
-    var paneBox = pane.getBoundingClientRect();
-    if (box.top < paneBox.top || box.bottom > paneBox.bottom) pane.scrollTop += box.top - paneBox.top - paneBox.height / 2;
-  }
-
-  toArray(layout.querySelectorAll("[data-pair]")).forEach(function (element) {
-    var pair = element.getAttribute("data-pair");
-    var other = element.tagName === "MARK" ? ".quote" : "mark";
-    function follow() {
-      select(pair);
-      reveal(layout.querySelector(other + '[data-pair="' + pair + '"]'));
-    }
-    element.addEventListener("pointerenter", function (event) {
-      if (event.pointerType === "mouse") select(pair);
-    });
-    element.addEventListener("focus", function () { select(pair); });
-    element.addEventListener("click", follow);
-    element.addEventListener("keydown", function (event) {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      follow();
-    });
+// Runs the application's own light (light.js, strip.js, scene.js) inside the frame. One pair of
+// canvases lives as long as the page, so the line carries on from one view to the next. It starts
+// when the frame first comes into view and rests while it is out of view.
+function createLight(rootEl, openEntry) {
+  if (typeof createScene !== "function") return null;
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var canvases = ["room", "line"].map(function (name) {
+    var canvas = document.createElement("canvas");
+    canvas.className = "light-" + name;
+    canvas.setAttribute("aria-hidden", "true");
+    return canvas;
   });
-  [record, analysis].forEach(function (pane) { pane.addEventListener("scroll", draw, {passive: true}); });
-  // Starts on the first quotation whose two ends are both on screen, which a short window may not
-  // manage with the first one.
-  function selectVisible() {
-    var pairs = toArray(analysis.querySelectorAll(".quote")).map(function (quote) { return quote.getAttribute("data-pair"); });
-    for (var i = 0; i < pairs.length; i++) {
-      select(pairs[i]);
-      if (!wire.hasAttribute("hidden")) return;
-    }
-    select("0");
-  }
-  selectVisible();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(selectVisible);
-  return draw;
+  var scene = null;
+  var lights = null;
+  var isSeen = false;
+  var show = null;
+
+  new IntersectionObserver(function (records) {
+    isSeen = records[records.length - 1].isIntersecting;
+    if (isSeen && !scene && show) show();
+    else if (scene) scene.run(isSeen);
+  }).observe(rootEl);
+
+  return function (frame, entries, current) {
+    if (scene) scene.stop();
+    scene = null;
+    frame.prepend(canvases[0], canvases[1]);
+    show = function () {
+      frame.classList.toggle("has-motion", !still);
+      scene = createScene({
+        frame: frame,
+        roomCanvas: canvases[0],
+        lineCanvas: canvases[1],
+        backButton: current ? createBackButton(current.date) : null,
+        still: still,
+        lights: lights,
+        loadEntry: function (number) { return Promise.resolve(entryColumn(entries[number - 1])); },
+        openEntry: openEntry,
+        peek: openEntry,
+      });
+      lights = scene.lights;
+      scene.setDays(entries.map(function (entry, index) {
+        return {id: index + 1, day: entry.date, title: entry.title, words: wordCount(entry.body), score: entry.score};
+      }));
+    };
+    if (isSeen) show();
+  };
 }
 
 async function initDemo(rootEl, fetchImpl, fixtureUrl) {
@@ -618,21 +607,37 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
     entryId: null,
     perspective: "analyst",
   };
-  var redraw = null;
+  var light = typeof window !== "undefined" && window.document ? createLight(rootEl, function (number) {
+    openEntry(state.data.entries[number - 1].id);
+  }) : null;
+
+  function openEntry(entryId) {
+    state.entryId = entryId;
+    state.view = "entry";
+    paint();
+  }
 
   function selectView(rawView) {
     state.view = normalizeView(rawView);
     state.entryId = null;
     paint();
+    // The caret is the light on the Write page, so it is put on the page at once.
+    var page = state.view === "write" && window.matchMedia("(pointer: fine)").matches && stage.querySelector(".writing-body");
+    if (page) page.focus({preventScroll: true});
   }
 
-  // Follows a link inside the demo, but leaves modified clicks to the browser.
-  function onActivate(element, action) {
-    element.addEventListener("click", function (event) {
-      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault();
-      action();
-    });
+  // Follows a link inside the demo, but leaves modified clicks to the browser. scene.js handles a
+  // click first when it means something on the open page, such as following a quotation to its day.
+  function onClick(event) {
+    var link = event.target.closest("[data-product-view], [data-entry-id], [data-locked]");
+    if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (link.hasAttribute("data-locked")) {
+      stage.querySelector(".demo-locked-note").classList.add("is-visible");
+      return;
+    }
+    event.preventDefault();
+    if (link.hasAttribute("data-entry-id")) openEntry(link.getAttribute("data-entry-id"));
+    else selectView(link.getAttribute("data-product-view"));
   }
 
   function bindYearFilter() {
@@ -662,21 +667,6 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
       }
     });
     stage.innerHTML = renderView(state.view, state.data, state.entryId, state.perspective);
-    toArray(stage.querySelectorAll("[data-product-view]")).forEach(function (link) {
-      onActivate(link, function () { selectView(link.getAttribute("data-product-view")); });
-    });
-    toArray(stage.querySelectorAll("[data-entry-id]")).forEach(function (link) {
-      onActivate(link, function () {
-        state.entryId = link.getAttribute("data-entry-id");
-        state.view = "entry";
-        paint();
-      });
-    });
-    toArray(stage.querySelectorAll("[data-locked]")).forEach(function (button) {
-      button.addEventListener("click", function () {
-        stage.querySelector(".demo-locked-note").classList.add("is-visible");
-      });
-    });
     toArray(stage.querySelectorAll(".perspective-radio")).forEach(function (radio) {
       radio.addEventListener("change", function () {
         state.perspective = radio.value;
@@ -684,8 +674,15 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
         stage.querySelector(".perspective-radio:checked").focus();
       });
     });
+    toArray(stage.querySelectorAll(".writing-body")).forEach(function (body) {
+      body.addEventListener("input", function () {
+        stage.querySelector("[data-word-count]").textContent = wordCount(body.value) + " words";
+      });
+    });
     bindYearFilter();
-    redraw = state.view === "entry" && typeof window !== "undefined" ? connectQuotes(stage) : null;
+    if (light) {
+      light(stage.querySelector(".product-window"), state.data.entries, state.view === "entry" ? findEntry(state.data, state.entryId) : null);
+    }
   }
 
   try {
@@ -697,9 +694,7 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
     buttons.forEach(function (button) {
       button.addEventListener("click", function () { selectView(button.getAttribute("data-view")); });
     });
-    if (typeof window !== "undefined" && window.addEventListener) {
-      window.addEventListener("resize", function () { if (redraw) redraw(); });
-    }
+    if (stage.addEventListener) stage.addEventListener("click", onClick);
     paint();
   } catch (error) {
     stage.innerHTML = renderError() + fallbackHtml;

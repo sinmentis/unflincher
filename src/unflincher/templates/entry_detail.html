@@ -35,11 +35,11 @@
             </div>
           </details>
           {% if wellbeing_score is not none %}
-          <div class="entry-wellbeing-score" title="{{ t('entry.wellbeing_score_help') }}">
+          <div class="entry-wellbeing-score" data-score="{{ wellbeing_score }}" title="{{ t('entry.wellbeing_score_help') }}">
             <span class="wellbeing-label" aria-hidden="true">{{ t("wellbeing.label") }}</span>
             {% if score_sparkline %}
             <svg class="sparkline" viewBox="0 0 {{ score_sparkline.width }} {{ score_sparkline.height }}" aria-hidden="true">
-              <path d="{{ score_sparkline.path }}"/>
+              <path pathLength="1" d="{{ score_sparkline.path }}"/>
               <circle cx="{{ score_sparkline.x }}" cy="{{ score_sparkline.y }}" r="3.5"/>
             </svg>
             {% endif %}
@@ -99,15 +99,12 @@
       {% endwith %}
     </div>
   </section>
-  <svg class="evidence-wire" id="evidence-wire" aria-hidden="true" hidden>
-    <path class="evidence-wire-glow"/><path class="evidence-wire-line"/><circle r="3"/><circle r="3"/>
-  </svg>
 </div>
 <footer class="entry-strip">
   {% if older_entry_id %}<a href="/entry/{{ older_entry_id }}" rel="prev" data-older>{{ t("entry.older") }}</a>{% else %}<span>{{ t("entry.older") }}</span>{% endif %}
   <nav class="year-strip" aria-label="{{ t('report.density_heading') }}">
     {% for year in year_strip %}
-    <a href="/archive?q={{ year.year }}-" data-finder-open="{{ year.year }}-"
+    <a href="/archive?q={{ year.year }}-" data-finder-open="{{ year.year }}-" data-year="{{ year.year }}"
        {% if year.is_current %}aria-current="true"{% endif %}
        aria-label="{{ year.year }}, {{ t('timeline.entry_count', count=year.count) }}">
       <span>{{ year.year }}</span>
@@ -119,6 +116,9 @@
   </nav>
   {% if newer_entry_id %}<a href="/entry/{{ newer_entry_id }}" rel="next" data-newer>{{ t("entry.newer") }}</a>{% else %}<span>{{ t("entry.newer") }}</span>{% endif %}
 </footer>
+<template id="record-back"><button type="button" class="record-back" data-open-label="{{ t('peek.open') }}">
+  <svg class="icon" aria-hidden="true"><use href="#icon-back"></use></svg>{{ t("entry.back_to", date=entry.entry_date[:10] | replace("-", ".")) }}
+</button></template>
 {% include "partials/evidence_data.html" %}
 {% endblock %}
 {% block scripts %}<script src="/static/js/evidence.js" defer></script>

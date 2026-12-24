@@ -17,6 +17,15 @@ def _run_node(module_name: str, source: str) -> str:
     ).stdout
 
 
+def _run_scene(source: str) -> str:
+    """scene.js reads light.js's helpers as page globals, as the browser provides them."""
+    return _run_node(
+        "scene.js",
+        "Object.assign(globalThis, require(process.argv[1].replace('scene.js', 'light.js')));"
+        "const {curveReader, fillGoal, titleWords} = require(process.argv[1]);" + source,
+    )
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
 def test_entry_module_loads_without_browser_globals():
     output = _run_node(
@@ -535,12 +544,67 @@ def test_arrow_keys_turn_pages_only_when_nothing_else_needs_them():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
-def test_connector_line_runs_level_to_the_column_edge_before_it_turns():
-    output = _run_node(
-        "entry.js",
+def test_the_light_reads_the_curve_at_the_months_the_server_drew():
+    output = _run_scene(
         """
-        const {wirePath} = require(process.argv[1]);
-        process.stdout.write(wirePath({fromX: 10, fromY: 20, columnEdge: 100, toX: 200, toY: 5}));
-        """,
+        const months = [{x: 0, y: 0.5, score: 50}, {x: 0.4, y: 0.2, score: 70}, {x: 1, y: 0.8, score: 30}];
+        const read = curveReader(months);
+        console.log(JSON.stringify([0, 0.4, 1, 0.7].map((x) => [read(x).y.toFixed(2), Math.round(read(x).score)])));
+        """
     )
-    assert output == "M10 20H100C160 20 140 5 200 5"
+    assert json.loads(output) == [["0.50", 50], ["0.20", 70], ["0.80", 30], ["0.50", 50]]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_the_light_gives_each_part_of_a_shape_its_share_of_the_line():
+    output = _run_scene(
+        """
+        const list = () => new Array(10).fill(0);
+        const goal = {x: list(), y: list(), glow: list(), split: list(), hold: list(), tint: list().concat(list(), list())};
+        goal.tint.set = (values, at) => values.forEach((value, index) => { goal.tint[at + index] = value; });
+        const across = (from, to, y) => (t) => [from + (to - from) * t, y];
+        fillGoal(goal, 10, [{n: 1, at: across(0, 100, 5), hold: 1}, {n: 1, at: across(100, 140, 5), glow: 0.5}],
+          [1, 0.5, 0], {left: 10, top: 5});
+        console.log(JSON.stringify(goal));
+        """
+    )
+    goal = json.loads(output)
+    assert (goal["x"][0], goal["x"][5], goal["x"][9]) == (-10, 90, 130)
+    assert goal["x"] == sorted(goal["x"])
+    assert set(goal["y"]) == {0}
+    assert goal["hold"] == [1] * 5 + [0] * 5
+    assert goal["glow"] == [1] * 5 + [0.5] * 5
+    assert goal["tint"][-3:] == [1, 0.5, 0]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_a_title_keeps_punctuation_with_the_word_before_it():
+    output = _run_scene(
+        'console.log(JSON.stringify([titleWords("Waiting, then moving.", "en"), titleWords("你等了两年，才动。", "zh")]));'
+    )
+    english, chinese = json.loads(output)
+    assert english == ["Waiting, ", "then ", "moving."]
+    assert "".join(chinese) == "你等了两年，才动。"
+    assert not any(word.startswith(("，", "。")) for word in chinese)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_wellbeing_scores_run_from_a_cool_light_to_a_warm_one():
+    output = _run_node(
+        "light.js",
+        "const {moodOf} = require(process.argv[1]); console.log(JSON.stringify([20, 85, null].map(moodOf)));",
+    )
+    low, high, unscored = json.loads(output)
+    assert low[2] > low[0]
+    assert high[0] > high[2]
+    assert unscored == [1, 1, 1]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_the_year_strip_places_a_day_by_its_date():
+    output = _run_node(
+        "strip.js",
+        'const {dayOfYear} = require(process.argv[1]);'
+        'console.log(["2024-01-01", "2024-03-01", "2023-12-31"].map(dayOfYear).join());',
+    )
+    assert output.strip() == "0,60,364"

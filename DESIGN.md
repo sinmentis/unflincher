@@ -1,41 +1,37 @@
 ---
 name: Unflincher
-description: Your journal on black, and a precise second reading of it on the one raised plane.
+description: Your journal in a dark room, a second reading of it on glass, and one line of light between them.
 colors:
-  bg: "#08090a"
-  panel: "#111215"
-  panel-top: "#131519"
-  panel-bottom: "#0d0e10"
-  raised: "#1a1c21"
-  hover: "#23262e"
-  rule: "#212328"
-  rule-strong: "#33363e"
-  edge: "#3a3e49"
-  edge-lit: "#454b66"
-  text: "#f3f4f6"
-  prose: "#dfe1e6"
-  secondary: "#c2c5cc"
-  tertiary: "#989da7"
-  accent: "#8ea0ff"
-  accent-text: "#b9c4ff"
-  accent-line: "#6271c9"
-  action: "#eceef2"
+  bg: "#060607"
+  panel: "#111113"
+  panel-top: "#151517"
+  panel-bottom: "#0c0c0e"
+  raised: "#1a1b1e"
+  hover: "#222326"
+  text: "#f4f4f3"
+  prose: "#d9dadb"
+  secondary: "#b4b6ba"
+  tertiary: "#999ca3"
+  dimmed: "#7b7e85"
+  accent: "#f4f4f3"
+  accent-text: "#ffffff"
+  action: "#f0f0f1"
   warn: "#e3b46c"
   danger-text: "#ffaaa0"
   danger-border: "#7a4640"
 typography:
   statement:
-    fontSize: "clamp(2.25rem, 5vw, 4.5rem)"
-    fontWeight: 600
-    lineHeight: 1.16
-    letterSpacing: "-0.035em"
-  title:
-    fontSize: "clamp(2.375rem, 4vw, 3.75rem)"
-    fontWeight: 600
-    lineHeight: 1.15
+    fontSize: "clamp(2.25rem, 5vw, 4.8rem)"
+    fontWeight: 300
+    lineHeight: 1.18
     letterSpacing: "-0.03em"
+  title:
+    fontSize: "clamp(2.375rem, 4vw, 3.9rem)"
+    fontWeight: 300
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
   lead:
-    fontSize: "clamp(1.375rem, 1.75vw, 1.625rem)"
+    fontSize: "clamp(1.375rem, 1.75vw, 1.7rem)"
     fontWeight: 500
     lineHeight: 1.7
   reading:
@@ -61,23 +57,29 @@ which also supplies the site's tokens.
 ## Overview
 
 The two things worth looking at are the journal and the analysis. Everything else steps back. The
-journal has no box: its words sit on the black page. The analysis is the only raised surface, lit
-from above, because it is the part that was made for the reader. A thin line connects a quotation in
-the analysis to the sentence it came from. That line is the signature of the product: every reading
-can be traced to the owner's own words.
+journal has no box: its words lie in a dark room. The analysis is a pane of glass, because it is the
+part that was made for the reader. One line of light connects a quotation in the analysis to the
+sentence it came from, and opens into its spectrum where it enters the glass. That line is the
+signature of the product: every reading can be traced to the owner's own words.
 
 Lists, dates, and the archive are ways back to an entry. They live in a dialog (Ctrl or Cmd+K) and in
 a quiet strip under the entry, never in a permanent sidebar.
 
 ## Rules
 
-**Analysis is the raised plane.** The periwinkle glow and the lit top edge belong to generated
-reading: the reflection panel, the first-steps panel, and the instructions that produce it. Do not
-put journal text in a card.
+**Analysis is glass.** The translucent pane and its lit edge belong to generated reading: the
+reflection panel, the first-steps panel, and the instructions that produce it. Do not put journal
+text in a card.
 
-**Periwinkle means evidence.** `--accent` marks quotations, their connector, the wellbeing line,
-live generation, the selected Perspective, and keyboard focus. It never fills a button. Primary
-actions are near-white (`--action`), at most one per view.
+**There is one line, and it always means something.** It never decorates. On each page it does the
+one job that page has: it ties a quotation to its sentence, it is the wellbeing curve, it trembles
+while a reply is being written, it is the caret on the Write page, it rests under the heading of a
+list. It travels between those shapes, and from one page to the next, instead of being redrawn.
+
+**The palette is neutral.** Surfaces are white at a low opacity over near-black. Colour appears only
+where light would make it: in the spectrum inside the glass, and in the warmth of a wellbeing score,
+from ice blue when it is low to champagne when it is high. Primary actions are near-white
+(`--action-fill`), at most one per view.
 
 **Say the conclusion first.** The first paragraph of a reflection is set as the lead. The Life
 Report's page heading is its conclusion, not the words "Life Report". A report without one falls
@@ -92,9 +94,10 @@ estimates and not a diagnosis.
 
 ## Type
 
-One family: Inter Tight, variable, self-hosted for Latin and Cyrillic. Chinese, Japanese, and Korean
-use the reader's system face, chosen per language with `:lang()` because the same characters have
-different forms in each. Hierarchy comes from size and weight. There are no uppercase labels and no
+Inter Tight, variable, self-hosted for Latin and Cyrillic, and Noto Sans SC for Chinese where the
+system has no PingFang SC, so light headings stay light on Windows. Japanese and Korean use the
+reader's system face, chosen with `:lang()` because the same characters have different forms in each.
+Large type is light (300). Hierarchy comes from size. There are no uppercase labels and no
 monospaced readouts. Changing figures use `tabular-nums`.
 
 Reading columns are 40rem for the journal, 42.5rem for the analysis, and 47.5rem for writing and
@@ -102,7 +105,9 @@ Conversations.
 
 ## Layout
 
-The page is one screen: a 3.75rem top bar, then panes that scroll on their own. The top bar has the
+Every size is in rem, and the root size grows with the window, limited by its shorter side, so a 4K
+screen shows the same composition as a laptop and not a small one in the middle. The page is one
+screen: a 3.75rem top bar, then panes that scroll on their own. The top bar has the
 brand at the left, the three places to read in the middle, and the actions at the right.
 
 - **Entry:** journal and analysis in two equal columns, a composer fixed at the foot of the
@@ -112,28 +117,44 @@ brand at the left, the three places to read in the middle, and the actions at th
 - **Conversations and Write:** one centred column. Write hides the navigation.
 - **Prompt Workshop:** Perspectives and settings at the left, instructions and preview at the right.
 
-Below 56rem the columns stack in source order and the page scrolls as one document. The connector
-line is replaced by the matching highlights: selecting a quotation scrolls to its sentence.
+Below 56rem the columns stack in source order and the page scrolls as one document. The line then runs
+down the left margin, and selecting a quotation scrolls to its sentence.
 
 ## Surfaces and shape
 
-A surface is drawn with an inset hairline and a slightly brighter top edge (`--edge-shadow`). Drop
-shadows belong to dialogs, menus, and the analysis panel. Radii run from 0.375rem on small controls
+A surface is a translucent gradient (`--glass`) with an inset hairline and a brighter top edge
+(`--edge-shadow`). The analysis pane's edge also brightens under the pointer and where the line enters.
+Drop shadows belong to dialogs, menus, and glass. Radii run from 0.375rem on small controls
 to 1rem on panes. Failed and busy states change the surface's outline and text colour and always say
 what happened in words.
 
 ## Motion
 
 150ms for hover and press, 260ms for highlights, 420ms for dialogs, all on
-`cubic-bezier(0.16, 1, 0.3, 1)`. The connector draws itself once in 520ms when the selected
-quotation changes. Nothing else moves unless work is in progress.
+`cubic-bezier(0.16, 1, 0.3, 1)`.
+
+- **Arrival.** A title rises word by word, or character by character in Chinese, Japanese, and Korean.
+  The analysis lands a character at a time in at most 3.2 seconds, then becomes plain text again. After
+  a reply is sent the page returns without any of this.
+- **The line.** It moves like a taut string: quick, with one small overshoot, and it gives way to the
+  pointer. It holds still where it underlines words.
+- **Tracing.** Pointing at a quotation dims everything but the two connected passages. Following one to
+  another entry changes only the journal column, and Escape goes back.
+- **The curve.** Pointing at it reads out any month.
+
+`static/js/light.js` draws the room and the line with WebGL. `scene.js` reads the page and says where
+the line belongs. `strip.js` draws the year strip, one bar for each entry. `motion.css` holds every
+animation. After 20 seconds without input the light drops to 15 frames a second.
 
 ## Accessibility
 
 - Text pairings meet WCAG AA, checked by `tests/test_ui_contracts.py`.
 - Both entry panes take keyboard focus so they can be scrolled. Quotations and curve points are
   reachable with Tab. Left and right arrows change entry unless the reader is typing.
-- Reduced motion removes the line drawing and smooth scrolling. Forced colours restore borders.
+- With reduced motion the line still connects, but it takes its place at once and nothing arrives,
+  sways, or dims slowly. Forced colours restore borders and remove the glow.
+- Without WebGL, quotations keep their underlines, and the curve and the caret their plain form
+  (`.has-light` marks the difference).
 - Touch targets are at least 2.75rem.
 - Without scripts, the finder link opens the archive page, quotations stay readable, and curve
   points link to their entries.

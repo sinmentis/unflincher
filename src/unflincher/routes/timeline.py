@@ -13,6 +13,7 @@ from unflincher.db import (
 from unflincher.onboarding import ACTIVE, IMPORT_DOCS_URL, get_onboarding_state
 from unflincher.templates_env import templates
 from unflincher.text_metrics import count_writing_units, entry_label
+from unflincher.wellbeing import list_scores
 
 router = APIRouter()
 
@@ -95,6 +96,20 @@ async def home(request: Request):
 @router.get("/archive")
 async def archive(request: Request, q: str = ""):
     return _render_archive(request, q.strip())
+
+
+@router.get("/archive/days")
+async def archive_days(request: Request):
+    """Every entry as one bar of the year strip (see static/js/strip.js), oldest first."""
+    db = request.app.state.db
+    scores = {point.entry_id: point.score for point in list_scores(db, {})}
+    return [
+        {
+            "id": row["id"], "day": row["entry_date"][:10], "title": entry_label(row),
+            "words": count_writing_units(row["content_text"]), "score": scores.get(row["id"]),
+        }
+        for row in reversed(search_entries(db, ""))
+    ]
 
 
 @router.get("/archive/search")
