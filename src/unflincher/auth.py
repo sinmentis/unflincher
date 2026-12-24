@@ -3,6 +3,7 @@ accept 'Access + localhost-binding' only because they can't be modified; diary i
 code, so it also checks the JWT signature/claims to stop any other local process on the
 shared VM from reaching this app's port unauthenticated."""
 import jwt
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -37,7 +38,10 @@ class AccessJWTMiddleware(BaseHTTPMiddleware):
             return JSONResponse({"detail": "missing Cloudflare Access token"}, status_code=403)
 
         try:
-            signing_key = self.jwks_client.get_signing_key_from_jwt(token)
+            if self.jwks_client is None:
+                raise jwt.PyJWTError("UNFLINCHER_CF_TEAM_DOMAIN is not configured")
+            # A cache miss fetches the key set with blocking urllib, so keep it off the event loop.
+            signing_key = await run_in_threadpool(self.jwks_client.get_signing_key_from_jwt, token)
             claims = jwt.decode(
                 token,
                 signing_key.key,

@@ -103,6 +103,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': "That model isn't available right now. Choose another model.",
         'app_js.model_catalog_outage': "Couldn't verify the model list. Try again in a moment, or keep the current model.",
         'app_js.empty_instructions': "Instructions can't be empty.",
+        'app_js.maintenance_locked': 'Unflincher is being updated. Try again in a few minutes.',
+        'generation.running': 'Writing… You can leave this page and come back.',
+        'app_js.model_rate_limited': 'The model is over its usage limit right now. Try again later or choose another model.',
+        'app_js.model_auth_failed': 'GitHub Copilot rejected the sign-in. Check the configured token.',
+        'app_js.reply_incomplete': 'The model stopped before finishing. Try again.',
         'app_js.context_too_large': (
             'This request is too large: about {estimated} tokens, but the selected model '
             'allows up to {limit}.'
@@ -207,6 +212,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
              'app_js.unsupported_model': '该模型目前不可用，请选择其他模型。',
              'app_js.model_catalog_outage': '无法确认模型列表，请稍后重试，或继续使用当前模型。',
              'app_js.empty_instructions': '说明内容不能为空。',
+             'app_js.maintenance_locked': 'Unflincher 正在更新，请几分钟后重试。',
+             'generation.running': '正在生成……你可以离开此页面，稍后再回来。',
+             'app_js.model_rate_limited': '该模型目前已达到使用上限，请稍后重试或选择其他模型。',
+             'app_js.model_auth_failed': 'GitHub Copilot 拒绝了登录，请检查已配置的令牌。',
+             'app_js.reply_incomplete': '模型在写完之前停止了，请重试。',
              'app_js.context_too_large': '此次请求过大：约 {estimated} 个 token，但所选模型上限为 {limit}。',
              'app_js.context_too_large_actions': '请选择上下文窗口更大的模型，或减少归档条目或对话历史后重试。',
              'workshop.test_run_button': '试跑',
@@ -305,6 +315,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'このモデルは現在利用できません。別のモデルを選択してください。',
         'app_js.model_catalog_outage': 'モデル一覧を確認できませんでした。しばらくして再試行するか、現在のモデルのまま続けてください。',
         'app_js.empty_instructions': '指示を空にすることはできません。',
+        'app_js.maintenance_locked': 'Unflincher を更新しています。数分後にもう一度お試しください。',
+        'generation.running': '生成中です… このページを離れて、後で戻っても大丈夫です。',
+        'app_js.model_rate_limited': 'このモデルは現在、利用上限に達しています。後で再試行するか、別のモデルを選択してください。',
+        'app_js.model_auth_failed': 'GitHub Copilot に認証を拒否されました。設定済みのトークンを確認してください。',
+        'app_js.reply_incomplete': 'モデルが途中で停止しました。もう一度お試しください。',
         'app_js.context_too_large': 'このリクエストは大きすぎます：約 {estimated} トークンですが、選択したモデルの上限は {limit} です。',
         'app_js.context_too_large_actions': 'コンテキストウィンドウがより大きいモデルを選ぶか、アーカイブや会話履歴を減らしてから再試行してください。',
         'workshop.test_run_button': '実行',
@@ -403,6 +418,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': '현재 이 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.',
         'app_js.model_catalog_outage': '모델 목록을 확인할 수 없습니다. 잠시 후 다시 시도하거나 현재 모델을 유지하세요.',
         'app_js.empty_instructions': '지침을 비워둘 수 없습니다.',
+        'app_js.maintenance_locked': 'Unflincher를 업데이트하고 있습니다. 몇 분 후에 다시 시도하세요.',
+        'generation.running': '작성 중… 이 페이지를 떠났다가 다시 돌아와도 됩니다.',
+        'app_js.model_rate_limited': '이 모델은 현재 사용 한도에 도달했습니다. 나중에 다시 시도하거나 다른 모델을 선택하세요.',
+        'app_js.model_auth_failed': 'GitHub Copilot이 로그인을 거부했습니다. 설정된 토큰을 확인하세요.',
+        'app_js.reply_incomplete': '모델이 끝까지 작성하지 못하고 멈췄습니다. 다시 시도하세요.',
         'app_js.context_too_large': '요청이 너무 큽니다: 약 {estimated} 토큰이지만 선택한 모델의 한도는 {limit}입니다.',
         'app_js.context_too_large_actions': '컨텍스트 창이 더 큰 모델을 선택하거나 아카이브 또는 대화 기록을 줄인 후 다시 시도하세요.',
         'workshop.test_run_button': '테스트 실행',
@@ -503,6 +523,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Ese modelo no está disponible ahora. Elige otro modelo.',
         'app_js.model_catalog_outage': 'No se pudo verificar la lista de modelos. Inténtalo de nuevo en un momento o mantén el modelo actual.',
         'app_js.empty_instructions': 'Las instrucciones no pueden estar vacías.',
+        'app_js.maintenance_locked': 'Unflincher se está actualizando. Inténtalo de nuevo en unos minutos.',
+        'generation.running': 'Escribiendo… Puedes salir de esta página y volver después.',
+        'app_js.model_rate_limited': 'El modelo ha alcanzado su límite de uso. Inténtalo más tarde o elige otro modelo.',
+        'app_js.model_auth_failed': 'GitHub Copilot rechazó el inicio de sesión. Revisa el token configurado.',
+        'app_js.reply_incomplete': 'El modelo se detuvo antes de terminar. Inténtalo de nuevo.',
         'app_js.context_too_large': (
             'Esta solicitud es demasiado grande: unos {estimated} tokens, pero el modelo '
             'seleccionado permite hasta {limit}.'
@@ -610,6 +635,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': "Ce modèle n'est pas disponible pour le moment. Choisissez un autre modèle.",
         'app_js.model_catalog_outage': 'Impossible de vérifier la liste des modèles. Réessayez dans un instant ou conservez le modèle actuel.',
         'app_js.empty_instructions': 'Les instructions ne peuvent pas être vides.',
+        'app_js.maintenance_locked': 'Unflincher est en cours de mise à jour. Réessayez dans quelques minutes.',
+        'generation.running': 'Rédaction en cours… Vous pouvez quitter cette page et revenir plus tard.',
+        'app_js.model_rate_limited': 'Ce modèle a atteint sa limite d\'utilisation. Réessayez plus tard ou choisissez un autre modèle.',
+        'app_js.model_auth_failed': 'GitHub Copilot a refusé la connexion. Vérifiez le jeton configuré.',
+        'app_js.reply_incomplete': 'Le modèle s\'est arrêté avant la fin. Réessayez.',
         'app_js.context_too_large': (
             'Cette requête est trop volumineuse : environ {estimated} jetons, mais le modèle '
             'sélectionné autorise jusqu\'à {limit}.'
@@ -716,6 +746,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Dieses Modell ist derzeit nicht verfügbar. Wähle ein anderes Modell.',
         'app_js.model_catalog_outage': 'Die Modellliste konnte nicht geprüft werden. Versuche es gleich noch einmal oder behalte das aktuelle Modell.',
         'app_js.empty_instructions': 'Anweisungen dürfen nicht leer sein.',
+        'app_js.maintenance_locked': 'Unflincher wird gerade aktualisiert. Versuche es in ein paar Minuten erneut.',
+        'generation.running': 'Wird geschrieben… Du kannst diese Seite verlassen und später zurückkommen.',
+        'app_js.model_rate_limited': 'Das Nutzungslimit dieses Modells ist gerade erreicht. Versuche es später erneut oder wähle ein anderes Modell.',
+        'app_js.model_auth_failed': 'GitHub Copilot hat die Anmeldung abgelehnt. Prüfe das konfigurierte Token.',
+        'app_js.reply_incomplete': 'Das Modell hat vor dem Ende aufgehört. Versuche es erneut.',
         'app_js.context_too_large': (
             'Diese Anfrage ist zu groß: etwa {estimated} Token, aber das gewählte Modell '
             'erlaubt bis zu {limit}.'
@@ -822,6 +857,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Эта модель сейчас недоступна. Выберите другую модель.',
         'app_js.model_catalog_outage': 'Не удалось проверить список моделей. Повторите попытку позже или оставьте текущую модель.',
         'app_js.empty_instructions': 'Инструкции не могут быть пустыми.',
+        'app_js.maintenance_locked': 'Unflincher обновляется. Повторите попытку через несколько минут.',
+        'generation.running': 'Идёт генерация… Можно закрыть страницу и вернуться позже.',
+        'app_js.model_rate_limited': 'Лимит использования этой модели сейчас исчерпан. Повторите попытку позже или выберите другую модель.',
+        'app_js.model_auth_failed': 'GitHub Copilot отклонил вход. Проверьте настроенный токен.',
+        'app_js.reply_incomplete': 'Модель остановилась, не закончив ответ. Повторите попытку.',
         'app_js.context_too_large': (
             'Этот запрос слишком большой: около {estimated} токенов, но выбранная модель '
             'допускает до {limit}.'
@@ -928,6 +968,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Esse modelo não está disponível agora. Escolha outro modelo.',
         'app_js.model_catalog_outage': 'Não foi possível verificar a lista de modelos. Tente novamente em instantes ou mantenha o modelo atual.',
         'app_js.empty_instructions': 'As instruções não podem ficar vazias.',
+        'app_js.maintenance_locked': 'O Unflincher está sendo atualizado. Tente novamente em alguns minutos.',
+        'generation.running': 'Escrevendo… Você pode sair desta página e voltar depois.',
+        'app_js.model_rate_limited': 'O modelo atingiu o limite de uso no momento. Tente mais tarde ou escolha outro modelo.',
+        'app_js.model_auth_failed': 'O GitHub Copilot recusou o login. Verifique o token configurado.',
+        'app_js.reply_incomplete': 'O modelo parou antes de terminar. Tente novamente.',
         'app_js.context_too_large': (
             'Esta solicitação é muito grande: cerca de {estimated} tokens, mas o modelo '
             'selecionado permite até {limit}.'
@@ -1016,6 +1061,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count}-day writing streak",
         "new_entry.days_since_last_label": "Last entry {count} days ago",
         "new_entry.word_count_label": "{count} words",
+        "new_entry.content_required": "Write something before saving.",
         "workshop.apply_all_scope": "{count} Entry Reflections + the Life Report",
         "entry.tab_reflection": "Reflection",
         "entry.segmented_aria": "Entry sections",
@@ -1087,6 +1133,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "连续写作 {count} 天",
         "new_entry.days_since_last_label": "上次记录是 {count} 天前",
         "new_entry.word_count_label": "{count} 字",
+        "new_entry.content_required": "请先写点内容再保存。",
         "workshop.apply_all_scope": "{count} 篇日记反思 + 综合人生报告",
         "entry.tab_reflection": "反思",
         "entry.segmented_aria": "日记分区",
@@ -1158,6 +1205,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count}日連続で記入",
         "new_entry.days_since_last_label": "前回の記入から {count} 日",
         "new_entry.word_count_label": "{count} 文字",
+        "new_entry.content_required": "本文を入力してから保存してください。",
         "workshop.apply_all_scope": "日記の振り返り {count} 件 + 人生レポート",
         "entry.tab_reflection": "振り返り",
         "entry.segmented_aria": "日記のセクション",
@@ -1229,6 +1277,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count}일 연속 작성",
         "new_entry.days_since_last_label": "마지막 기록 {count}일 전",
         "new_entry.word_count_label": "{count}자",
+        "new_entry.content_required": "내용을 입력한 후 저장하세요.",
         "workshop.apply_all_scope": "일기 성찰 {count}개 + 인생 리포트",
         "entry.tab_reflection": "성찰",
         "entry.segmented_aria": "일기 섹션",
@@ -1300,6 +1349,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Racha de {count} días escribiendo",
         "new_entry.days_since_last_label": "Última entrada hace {count} días",
         "new_entry.word_count_label": "{count} palabras",
+        "new_entry.content_required": "Escribe algo antes de guardar.",
         "workshop.apply_all_scope": "{count} Reflexiones de entradas + el Informe de vida",
         "entry.tab_reflection": "Reflexión",
         "entry.segmented_aria": "Secciones de la entrada",
@@ -1371,6 +1421,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Série de {count} jours d'écriture",
         "new_entry.days_since_last_label": "Dernière entrée il y a {count} jours",
         "new_entry.word_count_label": "{count} mots",
+        "new_entry.content_required": "Écrivez quelque chose avant d'enregistrer.",
         "workshop.apply_all_scope": "{count} Réflexions sur les entrées + le Rapport de vie",
         "entry.tab_reflection": "Réflexion",
         "entry.segmented_aria": "Sections de l'entrée",
@@ -1442,6 +1493,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count} Tage in Folge geschrieben",
         "new_entry.days_since_last_label": "Letzter Eintrag vor {count} Tagen",
         "new_entry.word_count_label": "{count} Wörter",
+        "new_entry.content_required": "Schreibe etwas, bevor du speicherst.",
         "workshop.apply_all_scope": "{count} Eintragsreflexionen + der Lebensbericht",
         "entry.tab_reflection": "Reflexion",
         "entry.segmented_aria": "Eintragsabschnitte",
@@ -1513,6 +1565,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Пишете {count} дней подряд",
         "new_entry.days_since_last_label": "Последняя запись {count} дн. назад",
         "new_entry.word_count_label": "{count} слов",
+        "new_entry.content_required": "Напишите что-нибудь перед сохранением.",
         "workshop.apply_all_scope": "{count} рефлексий записей + Отчёт о жизни",
         "entry.tab_reflection": "Рефлексия",
         "entry.segmented_aria": "Разделы записи",
@@ -1584,6 +1637,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Sequência de {count} dias escrevendo",
         "new_entry.days_since_last_label": "Última entrada há {count} dias",
         "new_entry.word_count_label": "{count} palavras",
+        "new_entry.content_required": "Escreva algo antes de salvar.",
         "workshop.apply_all_scope": "{count} Reflexões de entradas + o Relatório de vida",
         "entry.tab_reflection": "Reflexão",
         "entry.segmented_aria": "Seções da entrada",

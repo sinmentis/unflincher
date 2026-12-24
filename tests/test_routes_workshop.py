@@ -3,7 +3,7 @@ import re
 import pytest
 
 import unflincher.llm as llm_module
-from unflincher.db import start_regen_job
+from legacy_jobs import start_legacy_regen_job
 from unflincher.llm import validate_selected_model as _real_validate_selected_model
 
 
@@ -275,11 +275,11 @@ def test_apply_all_rejects_concurrent_job(client):
     db = client.app.state.db
     _seed_entries(db)
 
-    # Directly create a running job to simulate "one already in flight" — start_regen_job
+    # Directly create a running job to simulate "one already in flight" — start_legacy_regen_job
     # alone is enough to hold the single-flight lock; no need to race a real background task.
-    from unflincher.db import get_active_prompt, start_regen_job
+    from unflincher.db import get_active_prompt
     active_prompt = get_active_prompt(db)
-    start_regen_job(db, active_prompt["id"], [1])
+    start_legacy_regen_job(db, active_prompt["id"], [1])
 
     response = client.post("/workshop/apply-all")
     assert response.status_code == 409
@@ -323,7 +323,7 @@ def test_apply_and_regenerate_busy_rejection_does_not_save_prompt(client):
         "SELECT id, body_text, model FROM persona_prompt WHERE is_active = 1"
     ).fetchone()
     before_count = db.execute("SELECT COUNT(*) AS n FROM persona_prompt").fetchone()["n"]
-    start_regen_job(db, original["id"], entry_ids)
+    start_legacy_regen_job(db, original["id"], entry_ids)
 
     response = client.post(
         "/workshop/apply-all",
@@ -1072,7 +1072,7 @@ def test_apply_all_legacy_no_body_response_includes_existing_preset_key(client, 
 
 
 def test_apply_all_busy_rollback_persists_no_prompt_or_preset_key(client):
-    from unflincher.db import get_active_prompt, start_regen_job
+    from unflincher.db import get_active_prompt
 
     db = client.app.state.db
     entry_ids = _seed_entries(db)
@@ -1080,7 +1080,7 @@ def test_apply_all_busy_rollback_persists_no_prompt_or_preset_key(client):
         "SELECT id, preset_key FROM persona_prompt WHERE is_active = 1"
     ).fetchone()
     active_prompt = get_active_prompt(db)
-    start_regen_job(db, active_prompt["id"], entry_ids)
+    start_legacy_regen_job(db, active_prompt["id"], entry_ids)
 
     response = client.post(
         "/workshop/apply-all",

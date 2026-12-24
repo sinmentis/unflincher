@@ -5,8 +5,12 @@ Thanks for your interest in Unflincher.
 ## Setup
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python3 -m venv .venv && .venv/bin/pip install -c constraints.txt -e ".[dev]"
 ```
+
+`constraints.txt` holds the exact versions that CI and the container image install. After changing a
+dependency in `pyproject.toml`, or to take newer releases, regenerate it with the command recorded at
+the top of that file and run the full suite. `uv` is needed only for that step.
 
 ## Tests
 

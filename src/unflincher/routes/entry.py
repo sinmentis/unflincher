@@ -21,7 +21,8 @@ from unflincher.i18n import t
 from unflincher.perspectives import display_name_key
 from unflincher.reflection_output import parse_reflection_output
 from unflincher.routes.errors import generation_safety_http_exception
-from unflincher.routes.sse import sse_response
+from unflincher.routes.generation import generation_context, relay_tokens
+from unflincher.routes.turns import MessageRequest, split_unanswered_turn
 from unflincher.sanitize import render_ai_markdown
 from unflincher.templates_env import get_current_language, templates
 from unflincher.text_metrics import count_writing_units
@@ -95,6 +96,7 @@ async def entry_detail(request: Request, entry_id: int):
             "commentary_perspective_name": commentary_perspective_name,
             "next_response_perspective_name": next_response_perspective_name,
             "chat_history": chat_history,
+            **generation_context(request, entry_thread_key(entry_id)),
             "commentary_job_status": commentary_job_status,
             "commentary_job_error": commentary_job_error,
         },
@@ -152,20 +154,19 @@ async def entry_commentary_status(request: Request, entry_id: int):
 
 
 @router.post("/entry/{entry_id}/chat")
-async def entry_chat(request: Request, entry_id: int):
+async def entry_chat(request: Request, entry_id: int, body: MessageRequest):
     """Acquires the stable per-entry thread lease BEFORE reading history or writing any message
     (a concurrent turn on the same entry thread gets a no-write 409 -- see
     db.entry_thread_key/db.acquire_lease), then prepares and preflights the exact reply request
     BEFORE inserting the user message, so an oversized/blocked request never leaves an
-    unanswered user turn in the thread. The lease is always released once the stream ends,
-    success or failure -- and also if the client disconnects before the stream ever begins (see
-    routes/sse.py's sse_response, which covers that race the generator's own cleanup cannot)."""
+    unanswered user turn in the thread. The reply is finished and stored even if the client
+    disconnects, and the lease is released when it ends, success or failure (see
+    routes/generation.py)."""
     db = request.app.state.db
     entry = db.execute("SELECT * FROM diary_entry WHERE id = ?", (entry_id,)).fetchone()
     if entry is None:
         raise HTTPException(status_code=404, detail="entry not found")
-    body = await request.json()
-    user_message = body["message"]
+    user_message = body.message
 
     try:
         lease_id = acquire_lease(
@@ -182,7 +183,7 @@ async def entry_chat(request: Request, entry_id: int):
             "SELECT role, content FROM chat_message WHERE thread_kind='entry' AND entry_id=? ORDER BY id",
             (entry_id,),
         ).fetchall()
-        history = [{"role": r["role"], "content": r["content"]} for r in history_rows]
+        history, already_stored = split_unanswered_turn(history_rows, user_message)
 
         # Always ground the reply in the LATEST status='ok' commentary, never a specific/viewed
         # version — get_current_commentary already returns the newest ok row.
@@ -202,19 +203,20 @@ async def entry_chat(request: Request, entry_id: int):
             raise generation_safety_http_exception(exc) from exc
 
         # Durable write happens only AFTER preflight succeeds.
-        db.execute(
-            "INSERT INTO chat_message (thread_kind, entry_id, role, content) VALUES ('entry', ?, 'user', ?)",
-            (entry_id, user_message),
-        )
+        if not already_stored:
+            db.execute(
+                "INSERT INTO chat_message (thread_kind, entry_id, role, content) "
+                "VALUES ('entry', ?, 'user', ?)",
+                (entry_id, user_message),
+            )
     except Exception:
         release_lease(db, lease_id)
         raise
 
     async def event_stream():
-        chunks = []
-        async for token in llm.generate_from_prepared(prepared):
-            chunks.append(token)
-            yield {"event": "token", "data": token}
+        chunks: list[str] = []
+        async for event in relay_tokens(prepared, chunks):
+            yield event
         full_text = "".join(chunks)
         db.execute(
             "INSERT INTO chat_message (thread_kind, entry_id, role, content, model) "
@@ -223,4 +225,6 @@ async def entry_chat(request: Request, entry_id: int):
         )
         yield {"event": "done", "data": "{}"}
 
-    return sse_response(event_stream(), cleanup=lambda: release_lease(db, lease_id))
+    return request.app.state.generations.start(
+        db, target_key=entry_thread_key(entry_id), lease_id=lease_id, body=event_stream()
+    )

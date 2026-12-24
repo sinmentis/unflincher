@@ -36,6 +36,15 @@ class StreamRequestError extends Error {
   }
 }
 
+// The server ended an opened stream with an `error` event. Its detail has the same `{reason}` shape,
+// but unlike a StreamRequestError the turn was already stored.
+class GenerationFailedError extends Error {
+  constructor(detail) {
+    super(`generation failed: ${detail?.reason}`);
+    this.detail = detail;
+  }
+}
+
 // Reads FastAPI's `detail` object out of an already-parsed JSON response body if it has the
 // stable `{reason: "..."}` shape this app's routes always use for generation-safety errors (see
 // routes/errors.py). Returns null for anything else -- callers must treat null as "unrecognized
@@ -108,6 +117,21 @@ function stableErrorNoticeMessage(detail, fallbackMessage) {
   if (detail.reason === "empty_instructions") {
     return UI_MESSAGES.emptyInstructions || fallbackMessage;
   }
+  if (detail.reason === "target_busy") {
+    return UI_MESSAGES.busy || fallbackMessage;
+  }
+  if (detail.reason === "maintenance_locked") {
+    return UI_MESSAGES.maintenance || fallbackMessage;
+  }
+  if (detail.reason === "model_rate_limited") {
+    return UI_MESSAGES.modelRateLimited || fallbackMessage;
+  }
+  if (detail.reason === "model_auth_failed") {
+    return UI_MESSAGES.modelAuthFailed || fallbackMessage;
+  }
+  if (detail.reason === "reply_incomplete") {
+    return UI_MESSAGES.replyIncomplete || fallbackMessage;
+  }
   return fallbackMessage;
 }
 
@@ -136,7 +160,75 @@ function keepStreamVisible(targetEl, {force = false} = {}) {
   }
 }
 
-async function streamInto(url, body, targetEl, onDone, onError) {
+const GENERATION_POLL_MS = 3000;
+const GENERATION_POLL_ATTEMPTS = 200;  // ten minutes
+
+// A dropped connection does not stop a generation whose result is stored, so wait for the server to
+// finish it instead of reporting a failure. Resolves to false if that cannot be established.
+async function waitForGeneration(statusUrl, delayMs = GENERATION_POLL_MS) {
+  for (let attempt = 0; attempt < GENERATION_POLL_ATTEMPTS; attempt += 1) {
+    await new Promise((resolve) => { setTimeout(resolve, delayMs); });
+    try {
+      const res = await fetch(statusUrl);
+      if (res.status === 204) return true;
+      if (!res.ok) return false;
+    } catch {
+      // Still offline.
+    }
+  }
+  return false;
+}
+
+// Reads one SSE response to its end. Resolves to whether the `done` event arrived.
+async function readStream(res, targetEl, {onDone, onSession}) {
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let completed = false;
+  for (;;) {
+    const {value, done} = await reader.read();
+    if (done) return completed;
+    buffer += decoder.decode(value, {stream: true});
+    let boundary;
+    while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+      const frame = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      const {ev, data} = parseSseFrame(frame);
+      if (ev === "token") {
+        targetEl.textContent += data;
+        keepStreamVisible(targetEl);
+      } else if (ev === "restart") {
+        // The model connection dropped and the answer starts over from this text.
+        targetEl.textContent = JSON.parse(data).text;
+      } else if (ev === "session") {
+        onSession?.(JSON.parse(data));
+      } else if (ev === "error") {
+        let detail = null;
+        try {
+          detail = JSON.parse(data);
+        } catch {
+          // An unexplained failure gets the generic notice.
+        }
+        throw new GenerationFailedError(detail);
+      } else if (ev === "done") {
+        // Persisted surfaces reload the page from onDone. The Workshop preview never reloads, so its
+        // rendered HTML is swapped in here, while data-streaming still preserves the raw text's
+        // white space and no frame shows it unformatted.
+        let payload = {};
+        try {
+          payload = JSON.parse(data);
+        } catch {
+          payload = {};
+        }
+        if (payload.html) targetEl.innerHTML = payload.html;
+        completed = true;
+        onDone?.(payload);
+      }
+    }
+  }
+}
+
+async function streamInto(url, body, targetEl, onDone, onError, {onSession, pollMs} = {}) {
   // Re-entrancy guard: the CSS-only "disable while streaming" treatment
   // (main:has([data-streaming="1"]) #trigger-btn { pointer-events: none }) only blocks MOUSE
   // clicks -- it does nothing against a keyboard Enter/Space on the still-focused button, or any
@@ -149,6 +241,7 @@ async function streamInto(url, body, targetEl, onDone, onError) {
   targetEl.hidden = false;
   targetEl.style.display = "block";
   targetEl.textContent = "";
+  document.querySelector?.("[data-failed-notice]")?.remove();
   targetEl.dataset.streaming = "1";
   targetEl.dataset.streamState = "running";
   keepStreamVisible(targetEl, {force: true});
@@ -164,46 +257,20 @@ async function streamInto(url, body, targetEl, onDone, onError) {
       const detail = res.ok === false ? await parseStableErrorDetail(res) : null;
       throw new StreamRequestError(res.status, detail);
     }
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
     let completed = false;
-    for (;;) {
-      const {value, done} = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, {stream: true});
-      let boundary;
-      while ((boundary = buffer.indexOf("\n\n")) >= 0) {
-        const frame = buffer.slice(0, boundary);
-        buffer = buffer.slice(boundary + 2);
-        const {ev, data} = parseSseFrame(frame);
-        if (ev === "token") {
-          targetEl.textContent += data;
-          keepStreamVisible(targetEl);
-        } else if (ev === "error") {
-          throw new Error("server ended the stream with an error event");
-        } else if (ev === "done") {
-          // Persisted surfaces (entry commentary/chat, general chat, report) call
-          // location.reload() from their onDone callback, which replaces this whole element with a
-          // freshly server-rendered one anyway. The workshop test-run preview is the one caller
-          // that never reloads (it must never persist), so it needs its OWN final render pass here:
-          // if the server sent rendered html (see routes/workshop.py), swap it in now, while the
-          // target is still marked data-streaming="1" -- strictly before that attribute is cleared
-          // below, so there is no frame where the raw pre-wrap text is shown without the benefit of
-          // white-space:pre-wrap.
-          let payload = {};
-          try {
-            payload = JSON.parse(data);
-          } catch {
-            payload = {};
-          }
-          if (payload.html) targetEl.innerHTML = payload.html;
-          completed = true;
-          onDone?.(payload);
-        }
-      }
+    try {
+      completed = await readStream(res, targetEl, {onDone, onSession});
+    } catch (error) {
+      if (error instanceof GenerationFailedError) throw error;
+      // Otherwise the connection broke while reading.
     }
-    if (!completed) throw new Error("stream ended before the done event");
+    if (!completed) {
+      const statusUrl = res.headers?.get("X-Generation-Status");
+      if (!statusUrl || !(await waitForGeneration(statusUrl, pollMs))) {
+        throw new Error("stream ended before the done event");
+      }
+      onDone?.({});
+    }
     targetEl.dataset.streamState = "done";
   } catch (error) {
     // Failed HTTP, network drop, a server `error` event, or premature EOF all land here. Keep
@@ -226,9 +293,7 @@ async function streamInto(url, body, targetEl, onDone, onError) {
       // used by the plain-fetch callers below; anything unrecognized (or a network error) keeps
       // the existing generic "stream interrupted" text.
       const fallback = UI_MESSAGES.streamInterrupted || UI_MESSAGES.requestFailed || "";
-      errorNode.textContent = error instanceof StreamRequestError
-        ? stableErrorNoticeMessage(error.detail, fallback)
-        : fallback;
+      errorNode.textContent = stableErrorNoticeMessage(error.detail, fallback);
       targetEl.append(errorNode);
     }
     onError?.(error);
@@ -304,8 +369,41 @@ function clearNotice(element) {
 }
 
 // Enter submits, Shift+Enter inserts a newline, and an IME composition keystroke never submits.
+// Safari ends the composition before it reports the Enter that accepted a candidate, so there
+// isComposing is already false and only the legacy key code 229 identifies the keystroke.
 function shouldSubmitComposer(event) {
-  return event.key === "Enter" && !event.shiftKey && !event.isComposing;
+  return event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229;
+}
+
+function padTwo(value) {
+  return String(value).padStart(2, "0");
+}
+
+function localDateString(date) {
+  return `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`;
+}
+
+function localTimeString(date) {
+  return `${padTwo(date.getHours())}:${padTwo(date.getMinutes())}`;
+}
+
+// The server stores and renders record times in UTC and cannot know the reader's time zone.
+// Entry dates are the owner's own calendar dates and must never carry data-local.
+function localizeTimes(root = document) {
+  root.querySelectorAll("time[data-local]").forEach((element) => {
+    const date = new Date(element.dateTime);
+    if (Number.isNaN(date.getTime())) return;
+    const parts = {
+      date: localDateString(date),
+      time: localTimeString(date),
+      datetime: `${localDateString(date)} ${localTimeString(date)}`,
+    };
+    element.textContent = parts[element.dataset.local] || element.textContent;
+  });
+}
+
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("DOMContentLoaded", () => localizeTimes(document));
 }
 
 // Wires an auto-growing chat composer: the textarea grows to a 192px cap, Enter submits via the
@@ -323,6 +421,7 @@ function bindComposer(form, onSubmit) {
     event.preventDefault();
     form.requestSubmit();
   });
+  if (input.value) resize();
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (form.dataset.busy === "1") return;
@@ -339,6 +438,61 @@ function bindComposer(form, onSubmit) {
   });
 }
 
+// Mirrors the server-rendered article in entry_detail.html and chat_session.html. The page reloads
+// after a completed reply, which replaces this with the stored turn.
+function createUserTurn(message, doc = document) {
+  const article = doc.createElement("article");
+  article.className = "conversation-message is-user";
+  const stamp = doc.createElement("div");
+  stamp.className = "message-stamp";
+  const author = doc.createElement("span");
+  author.textContent = UI_MESSAGES.me || "";
+  const time = doc.createElement("time");
+  const now = new Date();
+  time.dateTime = now.toISOString();
+  time.textContent = localTimeString(now);
+  stamp.append(author, time);
+  const copy = doc.createElement("div");
+  copy.className = "message-copy";
+  copy.textContent = message;
+  article.append(stamp, copy);
+  return article;
+}
+
+// Sends one Conversation turn for either composer. The message moves into the thread at once. If
+// the reply fails it returns to the composer, unless something new was typed there meanwhile, and
+// sending the same text again continues the turn the server already stored.
+async function sendConversationTurn(form, message, onDone) {
+  const input = form.querySelector("textarea");
+  const thread = document.getElementById("chat-thread");
+  const target = document.getElementById(form.dataset.streamTarget);
+  const setDraft = (value) => {
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+  };
+
+  const failed = thread.querySelector("[data-failed-turn]");
+  if (failed) {
+    if (failed.dataset.failedTurn === message) failed.remove();
+    else delete failed.dataset.failedTurn;
+  }
+  const turn = createUserTurn(message);
+  thread.insertBefore(turn, target.parentNode === thread ? target : null);
+  setDraft("");
+
+  await streamInto(form.dataset.endpoint, {message}, target, onDone, (error) => {
+    // An HTTP refusal happens before the server stores anything.
+    if (error instanceof StreamRequestError) turn.remove();
+    else turn.dataset.failedTurn = message;
+    if (!input.value) setDraft(message);
+  }, {
+    onSession: ({session_id: sessionId}) => {
+      form.dataset.endpoint = `/chat/${sessionId}/message`;
+      window.history.replaceState(window.history.state, "", `/chat/${sessionId}`);
+    },
+  });
+}
+
 // Exposed for Node-based unit testing; harmless in the browser where `module` is undefined.
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
@@ -346,6 +500,7 @@ if (typeof module !== "undefined" && module.exports) {
     keepStreamVisible,
     streamInto,
     StreamRequestError,
+    waitForGeneration,
     extractStableErrorDetail,
     parseStableErrorDetail,
     parseStableErrorDetailFromText,
@@ -359,6 +514,10 @@ if (typeof module !== "undefined" && module.exports) {
     setNotice,
     clearNotice,
     shouldSubmitComposer,
+    localDateString,
+    localTimeString,
+    localizeTimes,
     bindComposer,
+    sendConversationTurn,
   };
 }

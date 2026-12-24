@@ -36,3 +36,11 @@ def test_templates_env_is_a_single_shared_instance():
     assert report.templates is templates
     assert timeline.templates is templates
     assert workshop.templates is templates
+
+
+def test_utc_iso_accepts_both_stored_time_formats():
+    from unflincher.templates_env import utc_iso
+
+    assert utc_iso("2026-07-10 21:30:00") == "2026-07-10T21:30:00Z"
+    assert utc_iso("2026-07-10T21:30:00.123456+00:00") == "2026-07-10T21:30:00Z"
+    assert utc_iso("2026-07-11T09:30:00+12:00") == "2026-07-10T21:30:00Z"

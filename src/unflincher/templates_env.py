@@ -4,13 +4,15 @@ need `t`/`lang` registered separately and could drift. The `unflincher_lang` coo
 server-side session -- this app has no accounts) picks the language; context_processors
 binds `t`/`lang` once per request so templates just call {{ t("some.key") }}."""
 import functools
+from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 from starlette.requests import Request
 
 from unflincher.i18n import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGE_CODES
 from unflincher.i18n import t as _t
-from unflincher.text_metrics import count_writing_units
+from unflincher.text_metrics import count_writing_units, entry_label
 
 LANG_COOKIE_NAME = "unflincher_lang"
 
@@ -66,8 +68,20 @@ def _i18n_context(request: Request) -> dict:
     }
 
 
+def utc_iso(value: str) -> str:
+    """A stored record time as an unambiguous instant, so app.js can show it in the reader's own
+    time zone. Rows hold either SQLite's datetime('now') text, which is UTC but does not say so, or
+    an ISO timestamp with an offset."""
+    moment = datetime.fromisoformat(value)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 templates = Jinja2Templates(
-    directory="src/unflincher/templates",
+    directory=Path(__file__).resolve().parent / "templates",
     context_processors=[_i18n_context],
 )
 templates.env.filters["writing_units"] = count_writing_units
+templates.env.filters["entry_label"] = entry_label
+templates.env.filters["utc_iso"] = utc_iso

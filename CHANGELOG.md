@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented here. This project follows semantic versioning.
 
+## Unreleased
+
+- Fixed the order of entries written on the same day. Each entry now keeps the writer's local time,
+  so an Entry Reflection cannot see an entry written later that day.
+- A model reply with no text, or one that was cut off by a length limit, a content filter, or an
+  abort, is now a failure. It is no longer stored as a finished reflection, reply, or Life Report.
+- A Life Report or Conversation reply is finished and saved even if its page is closed or the
+  connection drops. Returning to the page shows that it is still running, or why it failed.
+- An answer that the model restarts after a lost connection no longer contains its first part twice.
+- The Copilot runtime no longer keeps journal text after a request, and can no longer summarize a
+  request that nearly fills the context window.
+- A Copilot runtime that crashes or stops answering is replaced without restarting the server.
+- Usage limits and rejected sign-ins have their own messages.
+- The Life Report and Conversation task instructions are now English and ask for your language. This
+  changes the request format: finish or regenerate failed batch items from an earlier version.
+- Resending a failed Conversation message continues the same turn and the same Conversation. The
+  message appears at once and returns to the composer if the reply fails.
+- Repeating an archive import adds only new entries. A row without a usable date stops the import
+  before anything is written.
+- Regenerating a large Journal Archive no longer blocks other requests while it is prepared.
+- Reopening Prompt Workshop shows a batch that is still running or has failed items to retry.
+- Entries without a title show their opening words. Record times use the reader's time zone. The
+  chosen language is remembered for a year.
+- Added a Content-Security-Policy and related response headers.
+- Pinned the dependency versions used by CI and the container image, and packaged the templates and
+  static files with the application.
+- Fixed the Cloudflare Access bootstrap script, which did not send its API token.
+
 ## 0.2.0 (2026-07-16)
 
 - Repositioned Unflincher as an evidence-grounded AI reflection partner for people with years of

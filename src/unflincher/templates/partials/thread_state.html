@@ -1,0 +1,7 @@
+{# thread_state.html: history, generation_status_url, generation_failure. What a reader who comes back sees
+   below the stored turns: a reply still being written, or why the last turn has no reply. #}
+{% if generation_status_url %}
+  {% include "partials/generation_status.html" %}
+{% elif history and history[-1].role == "user" %}
+  <p class="notice" data-tone="failed" data-failed-notice role="status">{{ generation_failure }}</p>
+{% endif %}

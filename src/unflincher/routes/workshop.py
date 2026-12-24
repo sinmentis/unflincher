@@ -11,6 +11,7 @@ from unflincher.context_budget import ContextTooLargeError, ModelLimitsUnavailab
 from unflincher.db import (
     ArchiveChangedError,
     DEFAULT_MODEL,
+    EmptyArchiveError,
     ItemJobMismatchError,
     MaintenanceLockedError,
     RequestFormatChangedError,
@@ -19,6 +20,7 @@ from unflincher.db import (
     acquire_lease,
     get_active_prompt,
     get_entries_in_order,
+    get_latest_regen_job,
     get_ordered_entry_ids,
     new_request_lease_key,
     release_lease,
@@ -28,12 +30,16 @@ from unflincher.i18n import SUPPORTED_LANGUAGE_CODES, t
 from unflincher.llm import UnsupportedModelError
 from unflincher.perspectives import PERSPECTIVE_KEYS, display_name_key, list_presets
 from unflincher.routes.errors import generation_safety_http_exception
+from unflincher.routes.generation import relay_tokens
 from unflincher.routes.sse import sse_response
 from unflincher.sanitize import render_ai_markdown
 from unflincher.templates_env import LANG_COOKIE_NAME, get_current_language, templates
 from unflincher.worker import BatchWorker
 
 router = APIRouter()
+
+
+LANG_COOKIE_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
 
 
 class SetLanguageRequest(BaseModel):
@@ -113,7 +119,8 @@ async def workshop_page(request: Request):
     db = request.app.state.db
     current_lang = get_current_language(request)
     active_prompt = get_active_prompt(db)
-    entries = db.execute("SELECT id, title FROM diary_entry ORDER BY entry_date ASC, id ASC").fetchall()
+    entries = db.execute("SELECT id, title, entry_date, substr(content_text, 1, 200) AS content_text "
+        "FROM diary_entry ORDER BY entry_date ASC, id ASC").fetchall()
     models: list[tuple[str, str]] = []
     models_error: str | None = None
     try:
@@ -171,6 +178,7 @@ async def workshop_page(request: Request):
             "models": models,
             "models_error": models_error,
             "entries": entries,
+            **(_unfinished_batch_context(db) or {}),
             "presets": presets,
             "active_preset_key": active_preset_key,
             "custom_name": custom_name,
@@ -199,7 +207,9 @@ async def set_language(request: Request, body: SetLanguageRequest):
     if body.lang not in SUPPORTED_LANGUAGE_CODES:
         raise HTTPException(status_code=400, detail=f"unsupported language: {body.lang}")
     response = JSONResponse({"ok": True})
-    response.set_cookie(LANG_COOKIE_NAME, body.lang, httponly=False, samesite="strict")
+    response.set_cookie(
+        LANG_COOKIE_NAME, body.lang, max_age=LANG_COOKIE_MAX_AGE_SECONDS, httponly=False, samesite="strict"
+    )
     return response
 
 
@@ -258,10 +268,9 @@ async def workshop_test_run(request: Request, body: TestRunRequest):
         raise
 
     async def event_stream():
-        chunks = []
-        async for token in llm.generate_from_prepared(prepared):
-            chunks.append(token)
-            yield {"event": "token", "data": token}
+        chunks: list[str] = []
+        async for event in relay_tokens(prepared, chunks):
+            yield event
         # Preview never persists, but the owner still needs to SEE what a real generation
         # would look like — that means real markdown rendering (bold/paragraphs), not raw
         # tokens frozen in place forever (this route never reloads the page like the
@@ -364,7 +373,7 @@ async def workshop_apply_all(
             ).fetchone()["preset_key"]
     except (
         ContextTooLargeError, ModelLimitsUnavailableError, MaintenanceLockedError,
-        TargetBusyError, ArchiveChangedError,
+        TargetBusyError, ArchiveChangedError, EmptyArchiveError,
     ) as exc:
         raise generation_safety_http_exception(exc) from exc
     except sqlite3.IntegrityError:
@@ -386,7 +395,22 @@ def _render_job_progress(request: Request, job_id: int):
     """Render the per-job progress fragment from the current item/job state. Shared by the polled
     GET route and the retry POST so both return the same HTML (with the `every 2s` polling
     attribute whenever the job is 'running'), never divergent bodies."""
-    db = request.app.state.db
+    return templates.TemplateResponse(
+        request, "partials/job_progress.html", _job_progress_context(request.app.state.db, job_id)
+    )
+
+
+def _unfinished_batch_context(db) -> dict | None:
+    """Progress for an apply-all job the page must still show when it is opened again: one that is
+    running, or one whose failed items have no other retry control. Any newer job supersedes it."""
+    job = get_latest_regen_job(db)
+    if job is None or not job["is_batch"]:
+        return None
+    context = _job_progress_context(db, job["id"])
+    return context if context["job_status"] == "running" or context["failed_items"] else None
+
+
+def _job_progress_context(db, job_id: int) -> dict:
     items = db.execute(
         "SELECT * FROM regen_job_item WHERE job_id = ?", (job_id,)
     ).fetchall()
@@ -397,21 +421,17 @@ def _render_job_progress(request: Request, job_id: int):
     total = len(items)
     processed = done + len(failed_items)
     progress_bucket = ((processed * 10 + total - 1) // total) if total else 0
-    return templates.TemplateResponse(
-        request,
-        "partials/job_progress.html",
-        {
-            "job_id": job_id,
-            "done": done,
-            "failed_count": len(failed_items),
-            "failed_items": failed_items,
-            "pending": pending,
-            "total": total,
-            "processed": processed,
-            "progress_bucket": progress_bucket,
-            "job_status": job["status"] if job else "done",
-        },
-    )
+    return {
+        "job_id": job_id,
+        "done": done,
+        "failed_count": len(failed_items),
+        "failed_items": failed_items,
+        "pending": pending,
+        "total": total,
+        "processed": processed,
+        "progress_bucket": progress_bucket,
+        "job_status": job["status"] if job else "done",
+    }
 
 
 @router.post("/workshop/jobs/{job_id}/item/{item_id}/retry")

@@ -4,6 +4,7 @@ import contextlib
 import logging
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
@@ -21,11 +22,27 @@ from unflincher.db import (
     recover_or_cancel_running_jobs,
 )
 from unflincher import llm as _llm
-from unflincher.routes import chat, dash_control, entry, new_entry, report, timeline, workshop
+from unflincher.routes import chat, dash_control, entry, generation, new_entry, report, timeline, workshop
 from unflincher.templates_env import templates
 from unflincher.worker import BatchWorker
 
 logger = logging.getLogger(__name__)
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+
+# Second layer behind sanitize.py: even if markup slipped through, no inline or remote script could
+# run and nothing could be posted elsewhere. Imported entries may embed remote images, so img-src
+# stays open to web origins.
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' https: http:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+))
 
 
 def _accepts_html(request: Request) -> bool:
@@ -125,15 +142,18 @@ def create_app() -> FastAPI:
                 with contextlib.suppress(asyncio.CancelledError, Exception):
                     await recovery_task
 
+            await app.state.generations.shutdown()
+
             # shutdown_client() is safe even if warm_up_client() never ran (or never fully
             # started a client) -- it is a no-op transition when there is no client to stop.
             await _llm.shutdown_client()
             conn.close()
 
-    app = FastAPI(title="unflincher", lifespan=lifespan)
+    app = FastAPI(title="unflincher", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     # Routes that need configuration (currently the dash-control token file path) read it from
     # here rather than re-loading the environment per request.
     app.state.settings = settings
+    app.state.generations = generation.GenerationHub()
     app.add_middleware(AccessJWTMiddleware, settings=settings)
     app.add_middleware(CSRFMiddleware)
 
@@ -148,19 +168,25 @@ def create_app() -> FastAPI:
         return response
 
     @app.middleware("http")
-    async def private_noindex(request, call_next):
+    async def private_response_headers(request, call_next):
         # Defense in depth only. Cloudflare Access remains the primary access boundary; this
         # header just discourages indexing of the private application if edge auth is ever absent.
         response = await call_next(request)
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        # Pages hold private journal text: no shared cache may keep them, and Back revalidates.
+        response.headers.setdefault("Cache-Control", "private, no-cache")
         return response
 
-    app.mount("/static", StaticFiles(directory="src/unflincher/static"), name="static")
+    app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     app.include_router(timeline.router)
     app.include_router(entry.router)
     app.include_router(report.router)
     app.include_router(chat.router)
     app.include_router(new_entry.router)
+    app.include_router(generation.router)
     app.include_router(workshop.router)
     # Machine-to-machine control plane. Its own mandatory X-Dash-Control-Token check is the only
     # authorization on these paths (see routes/dash_control.py).

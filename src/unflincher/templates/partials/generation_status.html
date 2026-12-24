@@ -1,0 +1,8 @@
+{# generation_status.html: generation_status_url #}
+<section class="generation-state" data-state="running" role="status" aria-live="polite"
+         hx-get="{{ generation_status_url }}" hx-trigger="every 3s" hx-swap="outerHTML">
+  <span class="status-mark" data-status="generating">
+    <span class="status-glyph" aria-hidden="true"></span>
+    <span>{{ t("generation.running") }}</span>
+  </span>
+</section>

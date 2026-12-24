@@ -41,5 +41,4 @@ async def run_probe(model: str) -> str:
     limit = await llm.get_model_max_prompt_tokens(model)
     preflight_envelope(envelope, limit)
 
-    chunks = [token async for token in llm.stream_completion_envelope(envelope)]
-    return "".join(chunks).strip()
+    return (await llm.collect_text(llm.stream_completion_envelope(envelope))).strip()

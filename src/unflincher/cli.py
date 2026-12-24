@@ -27,7 +27,8 @@ from unflincher.db import (
     verify_current_result_selection_compatibility,
     verify_v01_upgrade_schema,
 )
-from unflincher.importer import MissingColumnsError, import_excel
+from unflincher.importer import ImportFormatError, import_excel
+
 
 def _database_status(conn: sqlite3.Connection) -> dict[str, object]:
     bootstrap_state = get_bootstrap_state(conn)
@@ -172,7 +173,7 @@ def main(argv=None):
             # may be the very first process to touch the database file.
             initialize_database(conn)
             count = import_excel(args.excel, conn)
-        except (MissingColumnsError, OSError, sqlite3.Error, RuntimeError) as exc:
+        except (ImportFormatError, OSError, sqlite3.Error, RuntimeError) as exc:
             print(f"Import failed: {exc}", file=sys.stderr)
             return 1
         finally:

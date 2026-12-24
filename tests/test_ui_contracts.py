@@ -574,8 +574,7 @@ def test_conversation_messages_never_carry_per_turn_perspective_badges():
     composer shows a forward-looking indicator, and only Entry Reflection/Life Report show a
     per-version indicator. Individual conversation-message turns must stay unlabeled."""
     for name in ("entry_detail.html", "chat_session.html"):
-        source = (TEMPLATES / name).read_text()
-        message_loop_start = source.index("conversation-message")
-        message_loop_end = source.index("{% endfor %}", message_loop_start)
-        turn_markup = source[message_loop_start:message_loop_end]
-        assert "perspective" not in turn_markup.lower()
+        assert "partials/conversation_message.html" in (TEMPLATES / name).read_text()
+    turn_markup = (TEMPLATES / "partials" / "conversation_message.html").read_text()
+    assert "conversation-message" in turn_markup
+    assert "perspective" not in turn_markup.lower()

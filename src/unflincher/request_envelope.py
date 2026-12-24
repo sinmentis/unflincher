@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 # allowlist, discovery flags, streaming mode), or this envelope's own shape. Retry/recovery compare
 # this against the value stored at enqueue time (see db.enqueue_snapshot_regen_job) and refuse to
 # resume stale work under a changed contract (stable 409 request_format_changed).
-ASSEMBLY_VERSION = 3
+ASSEMBLY_VERSION = 4
 
 # Fixed, security-relevant session options every generation path uses. Never overridden per-call:
 # available_tools=() disables the whole tool catalog (no filesystem/network access for the model),
@@ -38,6 +38,22 @@ _ENABLE_CONFIG_DISCOVERY = False
 _ENABLE_SKILLS = False
 _STREAMING = True
 _SYSTEM_MODE = "replace"
+
+# Runtime features that are on by default and must be off here. Identical for every request, so not
+# part of the envelope or its fingerprint: changing them requires an ASSEMBLY_VERSION bump.
+SESSION_ISOLATION = {
+    # On by default, this summarizes the prompt once it fills 80% of the context window. The product
+    # promises to fail clearly instead of ever shortening the archive.
+    "infinite_sessions": {"enabled": False},
+    # A database shared by all sessions that keeps prompts after their session is deleted.
+    "enable_session_store": False,
+    "memory": {"enabled": False},
+    "enable_session_telemetry": False,
+    "enable_file_hooks": False,
+    "enable_host_git_operations": False,
+    "enable_on_demand_instruction_discovery": False,
+    "skip_embedding_retrieval": True,
+}
 
 
 @dataclass(frozen=True)

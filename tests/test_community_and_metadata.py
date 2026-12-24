@@ -163,3 +163,23 @@ def test_pyproject_metadata_is_enriched_without_osi_classifier():
     assert "Homepage" in project["urls"]
     for classifier in project.get("classifiers", []):
         assert "OSI Approved" not in classifier
+
+
+def test_every_direct_dependency_is_locked_to_a_version_its_range_allows():
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    locked = {}
+    for line in (ROOT / "constraints.txt").read_text(encoding="utf-8").splitlines():
+        if line and not line.lstrip().startswith("#"):
+            name, version = line.split("==")
+            locked[canonicalize_name(name)] = version.split()[0]
+    direct = project["dependencies"] + project["optional-dependencies"]["dev"]
+    for requirement in map(Requirement, direct):
+        assert requirement.specifier.contains(locked[canonicalize_name(requirement.name)])
+
+
+def test_ci_and_the_image_install_the_locked_versions():
+    for path in (".github/workflows/ci.yml", "Containerfile"):
+        assert "-c constraints.txt" in (ROOT / path).read_text(encoding="utf-8")

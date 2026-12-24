@@ -1,8 +1,11 @@
+from datetime import datetime
+
 from fastapi import APIRouter, HTTPException, Request
 
 from unflincher import llm
 from unflincher.context_budget import ContextTooLargeError, ModelLimitsUnavailableError
 from unflincher.db import (
+    EmptyArchiveError,
     MaintenanceLockedError,
     TargetBusyError,
     acquire_lease,
@@ -19,9 +22,9 @@ from unflincher.db import (
 from unflincher.i18n import t
 from unflincher.perspectives import display_name_key
 from unflincher.routes.errors import generation_safety_http_exception
-from unflincher.routes.sse import sse_response
+from unflincher.routes.generation import generation_context, relay_tokens
 from unflincher.sanitize import render_ai_markdown
-from unflincher.templates_env import get_current_language, templates
+from unflincher.templates_env import get_current_language, templates, utc_iso
 
 router = APIRouter()
 
@@ -53,7 +56,14 @@ async def report_page(request: Request):
     versions = list_report_versions(db)
     archive_entry_count = len(get_ordered_entry_ids(db))
     year_density = _year_density(db)
+    generation = generation_context(request, report_target_key())
+    failure = request.app.state.generations.failure(report_target_key())
+    if failure is None or (
+        report and datetime.fromisoformat(utc_iso(report["created_at"])) > failure.at
+    ):
+        generation["generation_failure"] = None
     context = {
+        **generation,
         "report_html": None,
         "report_status": None,
         "report_error": None,
@@ -62,10 +72,12 @@ async def report_page(request: Request):
         "versions": versions,
         "viewing_version_id": None,
         "has_any_successful_report": report is not None,
+        "archive_entry_count": archive_entry_count,
         "year_density": year_density,
     }
     if report:
         context = {
+            **generation,
             "report_html": render_ai_markdown(report["body_text"], heading_offset=1),
             "report_status": report["status"],
             "report_error": report["error"],
@@ -77,6 +89,7 @@ async def report_page(request: Request):
             "versions": versions,
             "viewing_version_id": report["id"],
             "has_any_successful_report": True,
+            "archive_entry_count": archive_entry_count,
             "year_density": year_density,
         }
     return templates.TemplateResponse(request, "report.html", context)
@@ -114,6 +127,7 @@ async def view_report_version(request: Request, report_id: int):
             "versions": versions,
             "viewing_version_id": report_id,
             "has_any_successful_report": has_any_successful_report,
+            "archive_entry_count": archive_entry_count,
             "year_density": _year_density(db),
         },
     )
@@ -125,7 +139,7 @@ async def trigger_report(request: Request):
     preparing the request -- this is what makes a direct report generation and an apply-all job
     mutually exclusive on the SAME report target, not merely "no two direct generations at once".
     Prepares and preflights the exact request BEFORE opening the SSE stream; the lease is always
-    released once the stream ends, success or failure."""
+    released once the generation ends, success or failure (see routes/generation.py)."""
     db = request.app.state.db
     try:
         lease_id = acquire_lease(db, report_target_key(), "direct", request.app.state.owner_token)
@@ -135,6 +149,8 @@ async def trigger_report(request: Request):
     try:
         preflight_entry_ids = get_ordered_entry_ids(db)
         all_entries = [dict(row) for row in get_entries_in_order(db, preflight_entry_ids)]
+        if not all_entries:
+            raise generation_safety_http_exception(EmptyArchiveError("no entries"))
         active_prompt = get_active_prompt(db)
         model = active_prompt["model"]
         try:
@@ -148,10 +164,9 @@ async def trigger_report(request: Request):
         raise
 
     async def event_stream():
-        chunks = []
-        async for token in llm.generate_from_prepared(prepared):
-            chunks.append(token)
-            yield {"event": "token", "data": token}
+        chunks: list[str] = []
+        async for event in relay_tokens(prepared, chunks):
+            yield event
         full_text = "".join(chunks)
         dates = [e["entry_date"] for e in all_entries]
         db.execute(
@@ -165,4 +180,6 @@ async def trigger_report(request: Request):
         )
         yield {"event": "done", "data": "{}"}
 
-    return sse_response(event_stream(), cleanup=lambda: release_lease(db, lease_id))
+    return request.app.state.generations.start(
+        db, target_key=report_target_key(), lease_id=lease_id, body=event_stream()
+    )

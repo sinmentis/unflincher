@@ -65,7 +65,10 @@ instructions, select a model, preview one entry, and apply the result.
 - **Entry and general Conversation:** challenge or extend a reading around one entry or the archive.
 - **Prompt Workshop:** choose a Perspective, tune the active instructions, preview one entry, and
   keep prior prompt versions.
-- **Version history:** keep every prior Entry Reflection and Life Report instead of overwriting it.
+- **Unattended generation:** a Life Report or Conversation reply that has started is finished and
+  saved even if you close the page.
+- **Version history:** keep every prior Life Report. Regenerating an Entry Reflection replaces the
+  previous one once the new one succeeds.
 
 ## Bring an existing archive
 
@@ -94,9 +97,12 @@ selected model:
 - **Prompt Workshop preview:** Prompt Workshop preview sends the target entry, entries earlier in
   canonical chronology, the draft instructions, and the selected model without persisting the
   output. It never sends later entries.
-- **Conversation title:** When its separate model passes preflight, the first message of a new
-  general Conversation is also sent once to generate a short title. Otherwise the date title
-  remains.
+- **Conversation title:** The first message of a new general Conversation is also sent once to
+  generate a short title, to a separate small model or, when that is unavailable, to the selected
+  model. If neither passes preflight, the date title remains.
+
+The Copilot runtime keeps a temporary copy of each request while it runs. Unflincher deletes that
+copy when the request ends and turns off the runtime features that would keep or summarize it.
 
 The complete request must fit the selected model's context window. Unflincher fails clearly and
 never silently drops older entries or Conversation history. It does not truncate, sample, summarize,
@@ -119,7 +125,7 @@ professional. It does not replace professional care or relationships with other 
 - Optional Cloudflare account for the Access login gate on an internet-reachable deployment.
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python3 -m venv .venv && .venv/bin/pip install -c constraints.txt -e ".[dev]"
 UNFLINCHER_REQUIRE_ACCESS_AUTH=false .venv/bin/uvicorn unflincher.app:app --reload
 .venv/bin/pytest -q
 ```

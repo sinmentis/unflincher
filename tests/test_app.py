@@ -50,9 +50,9 @@ def test_static_assets_get_no_cache_header(client):
         assert response.headers["cache-control"] == "no-cache"
 
 
-def test_non_static_routes_are_unaffected_by_the_no_cache_header(client):
-    response = client.get("/healthz")
-    assert "cache-control" not in {k.lower() for k in response.headers}
+def test_non_static_routes_are_never_stored_by_a_shared_cache(client):
+    for path in ("/healthz", "/", "/report"):
+        assert client.get(path).headers["cache-control"] == "private, no-cache"
 
 
 def test_robots_txt_disallows_all_crawlers(client):

@@ -3,7 +3,12 @@ import asyncio
 import pytest
 
 import unflincher.llm as llm_module
-from unflincher.llm import chat_reply, generate_commentary, generate_report, generate_session_title
+from unflincher.llm import (
+    build_commentary_envelope,
+    build_entry_chat_envelope,
+    build_report_envelope,
+    build_title_envelope,
+)
 from copilot.generated.session_events import (
     AssistantIdleData,
     AssistantMessageDeltaData,
@@ -46,6 +51,7 @@ def _reset_shared_client_state(monkeypatch):
     monkeypatch.setattr(llm_module, "_refresh_active", False)
     monkeypatch.setattr(llm_module, "_lifecycle_cond", asyncio.Condition())
     monkeypatch.setattr(llm_module, "_llm_semaphore", asyncio.Semaphore(4))
+    monkeypatch.setattr(llm_module, "_undeleted_sessions", set())
     _FakeCopilotClient.instances = []
     monkeypatch.setattr(llm_module, "CopilotClient", _FakeCopilotClient)
     yield
@@ -153,78 +159,51 @@ ENTRIES = [
 ]
 
 
-async def test_generate_commentary_streams_and_never_writes_db(fake_stream):
-    tokens = [t async for t in generate_commentary(ENTRIES[0], ENTRIES, "人设", "test-model")]
-    assert tokens == ["你", "好"]
-
-    system, user_content, model = fake_stream.calls[0]
-    assert "人设" in system
-    assert model == "test-model"
+def test_commentary_request_is_an_as_of_reading_with_score_contract():
+    envelope = build_commentary_envelope(ENTRIES[0], ENTRIES, "人设", "test-model")
+    assert "人设" in envelope.system_content
+    assert envelope.model == "test-model"
     # An Entry Reflection is an as-of reading: the first entry cannot see later writing.
-    assert "第一篇" in user_content
-    assert "第二篇" not in user_content
-    assert '[wellbeing-score]: # "NN"' in system
-    assert "never present the score as therapy, diagnosis, or a clinical assessment" in system
+    assert "第一篇" in envelope.user_content
+    assert "第二篇" not in envelope.user_content
+    assert '[wellbeing-score]: # "NN"' in envelope.system_content
+    assert (
+        "never present the score as therapy, diagnosis, or a clinical assessment"
+        in envelope.system_content
+    )
 
 
-async def test_generate_commentary_for_second_entry_sees_only_prior_and_target_entries(fake_stream):
-    async for _ in generate_commentary(ENTRIES[1], ENTRIES, "人设", "test-model"):
-        pass
-    _, user_content, _ = fake_stream.calls[0]
-    assert "第一篇" in user_content
-    assert "第二篇" in user_content
+def test_commentary_request_for_second_entry_sees_only_prior_and_target_entries():
+    envelope = build_commentary_envelope(ENTRIES[1], ENTRIES, "人设", "test-model")
+    assert "第一篇" in envelope.user_content
+    assert "第二篇" in envelope.user_content
 
 
-async def test_generate_commentary_rejects_noncanonical_archive_order(fake_stream):
+def test_commentary_request_rejects_noncanonical_archive_order():
     with pytest.raises(ValueError, match="canonical chronology"):
-        async for _ in generate_commentary(
-            ENTRIES[0], list(reversed(ENTRIES)), "人设", "test-model"
-        ):
-            pass
-
-    assert fake_stream.calls == []
+        build_commentary_envelope(ENTRIES[0], list(reversed(ENTRIES)), "人设", "test-model")
 
 
-async def test_generate_report_includes_all_entries(fake_stream):
-    async for _ in generate_report(ENTRIES, "人设", "test-model"):
-        pass
-    _, user_content, _ = fake_stream.calls[0]
-    assert "第一篇" in user_content and "第二篇" in user_content
+def test_report_request_includes_all_entries():
+    envelope = build_report_envelope(ENTRIES, "人设", "test-model")
+    assert "第一篇" in envelope.user_content and "第二篇" in envelope.user_content
 
 
-async def test_chat_reply_includes_history_and_latest_commentary(fake_stream):
+def test_entry_chat_request_includes_history_and_latest_commentary():
     history = [{"role": "user", "content": "之前问过"}, {"role": "assistant", "content": "之前答过"}]
-    async for _ in chat_reply(
+    envelope = build_entry_chat_envelope(
         ENTRIES[0], "上次锐评内容", history, "新问题", "人设", "test-model"
-    ):
-        pass
-    system, user_content, _ = fake_stream.calls[0]
-    assert "上次锐评内容" in system or "上次锐评内容" in user_content
-    assert "之前问过" in user_content
-    assert "新问题" in user_content
+    )
+    assert "上次锐评内容" in envelope.system_content
+    assert "之前问过" in envelope.user_content
+    assert "新问题" in envelope.user_content
 
 
-async def _fake_title_tokens(system, user_content, model, *, target_kind=None, target_id=None):
-    for t in ["该", "不", "该", "辞职"]:
-        yield t
-
-
-async def test_generate_session_title_joins_stream_and_strips(monkeypatch):
-    monkeypatch.setattr(llm_module, "stream_completion", _fake_title_tokens)
-    title = await generate_session_title("我是不是该辞职", "gpt-5.4-mini")
-    assert title == "该不该辞职"
-
-
-async def test_generate_session_title_passes_the_requested_model(monkeypatch):
-    seen = {}
-
-    async def _capture(system, user_content, model, *, target_kind=None, target_id=None):
-        seen["model"] = model
-        yield "x"
-
-    monkeypatch.setattr(llm_module, "stream_completion", _capture)
-    await generate_session_title("随便什么", "gpt-5.4-mini")
-    assert seen["model"] == "gpt-5.4-mini"
+def test_title_request_follows_the_language_of_the_message():
+    envelope = build_title_envelope("Should I resign?", "gpt-5.4-mini")
+    assert envelope.model == "gpt-5.4-mini"
+    assert envelope.user_content == "Should I resign?"
+    assert "same language as the message" in envelope.system_content
 
 
 # ---------------------------------------------------------------------------
@@ -237,18 +216,14 @@ class _FakeEvent:
 
 
 class _FakeSession:
-    """Replays a scripted sequence of events to on_event, then supports .on()/.send() the same
-    shape stream_completion() expects. `session_id` is a fixed string per instance so
-    delete_session() calls can be asserted against it."""
+    """Replays a scripted sequence of events to the handler given to create_session()."""
 
-    def __init__(self, events, session_id="fake-session-1"):
+    def __init__(self, events):
         self._events = events
-        self.session_id = session_id
         self._on_event = None
 
     def on(self, handler):
         self._on_event = handler
-        return lambda: None  # unsubscribe callable
 
     async def send(self, content):
         for event in self._events:
@@ -264,12 +239,15 @@ class _FakeCopilotClientWithSessions(_FakeCopilotClient):
     def __init__(self):
         super().__init__()
         self.sessions_to_create: list = []
+        self.create_kwargs: list[dict] = []
         self.deleted_session_ids: list[str] = []
 
     async def create_session(self, **kwargs):
+        self.create_kwargs.append(kwargs)
         next_item = self.sessions_to_create.pop(0)
         if isinstance(next_item, Exception):
             raise next_item
+        next_item.on(kwargs["on_event"])
         return next_item
 
     async def delete_session(self, session_id):
@@ -301,14 +279,14 @@ async def test_stream_completion_deletes_session_after_success():
     fake = _FakeCopilotClientWithSessions()
     session = _FakeSession(
         [_FakeEvent(AssistantMessageDeltaData(delta_content="hi", message_id="m1")), _FakeEvent(AssistantIdleData())],
-        session_id="session-abc",
     )
     fake.sessions_to_create = [session]
     llm_module.CopilotClient = lambda: fake
 
     await _collect(llm_module.stream_completion("sys", "msg", "test-model"))
 
-    assert fake.deleted_session_ids == ["session-abc"]
+    # The caller picks the id, so even a session whose creation never returned can be deleted.
+    assert fake.deleted_session_ids == [fake.create_kwargs[0]["session_id"]]
 
 
 async def test_stream_completion_retries_once_on_transport_failure_before_any_token():
@@ -336,7 +314,6 @@ async def test_stream_completion_does_not_retry_after_a_token_was_already_yielde
     fake.sessions_to_create = [
         _FakeSession(
             [_FakeEvent(AssistantMessageDeltaData(delta_content="partial", message_id="m1"))],
-            session_id="session-stall",
         ),
     ]
     llm_module.CopilotClient = lambda: fake
@@ -380,7 +357,7 @@ async def test_stream_completion_does_not_retry_or_swallow_a_domain_safety_error
             raise MaintenanceLockedError("maintenance locked mid-stream")
 
     fake = _FakeCopilotClientWithSessions()
-    fake.sessions_to_create = [_RaisingSession([], session_id="session-x")]
+    fake.sessions_to_create = [_RaisingSession([])]
     llm_module.CopilotClient = lambda: fake
 
     with pytest.raises(MaintenanceLockedError):
@@ -577,12 +554,10 @@ async def test_transport_failure_does_not_kill_a_concurrent_peer_stream_end_to_e
     fake.sessions_to_create = [
         _BSession(
             [_FakeEvent(AssistantMessageDeltaData(delta_content="b-token", message_id="mb")), _FakeEvent(AssistantIdleData())],
-            session_id="session-b",
         ),
         ProcessExitedError("A's first attempt crashed"),
         _FakeSession(
             [_FakeEvent(AssistantMessageDeltaData(delta_content="a-recovered", message_id="ma")), _FakeEvent(AssistantIdleData())],
-            session_id="session-a-retry",
         ),
     ]
     llm_module.CopilotClient = lambda: fake
@@ -608,7 +583,8 @@ async def test_transport_failure_does_not_kill_a_concurrent_peer_stream_end_to_e
 
     assert a_result == ["a-recovered"]
     assert b_result == ["b-token"]  # B's stream was never interrupted by A's replacement
-    assert fake.deleted_session_ids == ["session-b", "session-a-retry"]
+    # Neither attempt leaves its session behind, including the one whose creation failed.
+    assert sorted(fake.deleted_session_ids) == sorted(k["session_id"] for k in fake.create_kwargs)
 
 
 # ---------------------------------------------------------------------------

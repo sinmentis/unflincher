@@ -1,5 +1,6 @@
 {# conversation_composer.html:
    composer_id, input_id, send_id, placeholder, input_aria, send_label, endpoint, stream_target_id,
+   draft (text to start with: a turn that never got its reply),
    perspective_label (optional, already-composed "Perspective for the next response: X" string --
    see partials/perspective_indicator.html). Only the NEXT reply uses the active Perspective; past
    messages above the composer are never relabeled or rewritten when it changes. #}
@@ -9,7 +10,7 @@
 <form id="{{ composer_id }}" class="conversation-composer"
       data-endpoint="{{ endpoint }}" data-stream-target="{{ stream_target_id }}">
   <label class="visually-hidden" for="{{ input_id }}">{{ input_aria }}</label>
-  <textarea id="{{ input_id }}" rows="1" placeholder="{{ placeholder }}"></textarea>
+  <textarea id="{{ input_id }}" rows="1" placeholder="{{ placeholder }}">{{ draft }}</textarea>
   <button id="{{ send_id }}" class="button button--accent" type="submit">
     <span class="visually-hidden">{{ send_label }}</span>
     <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>

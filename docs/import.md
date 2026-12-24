@@ -29,6 +29,14 @@ For a local development database, call the CLI directly against the file it shou
 .venv/bin/python -m unflincher.cli import --excel /path/to/your-export.xlsx --db unflincher.dev.db
 ```
 
+## Running it again
+
+Importing is safe to repeat. An entry that an earlier import already added is skipped, so a newer
+export adds only what is new. An entry you edited on Douban since then is not updated.
+
+Every row must have a creation date. If one is missing or unreadable, the importer names the row and
+imports nothing, because an entry without a date has no place in the chronology.
+
 ## No existing archive
 
 If you are not migrating from Douban, skip this entirely. New entries can always be typed directly

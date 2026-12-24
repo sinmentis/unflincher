@@ -1,18 +1,20 @@
 """LLM orchestration. Every generation path (real per-entry commentary, aggregate report,
 both chat surfaces, and the prompt-workshop test-run preview) goes through the SAME
-generate_* functions here with the SAME context-assembly logic — this module never writes
+prepare_*_request functions here with the SAME context-assembly logic — this module never writes
 to the database. Persisting a generation (or not, for test-run) is entirely the caller's
 responsibility (see Task 9's route and Task 13's worker vs. Task 12's test-run route)."""
 import asyncio
 import contextlib
 import logging
-from collections.abc import AsyncIterator
+import uuid
+from collections.abc import AsyncIterator, Awaitable, Coroutine
 from dataclasses import dataclass
 
 from copilot import CopilotClient
+from copilot.client import ProcessExitedError
 from unflincher.config import load_settings
 from unflincher.context_budget import BudgetCheck, ModelLimitsUnavailableError, preflight_envelope
-from unflincher.request_envelope import RequestEnvelope, build_envelope
+from unflincher.request_envelope import SESSION_ISOLATION, RequestEnvelope, build_envelope
 
 logger = logging.getLogger(__name__)
 
@@ -53,10 +55,52 @@ _lifecycle_cond = asyncio.Condition()
 _llm_semaphore = asyncio.Semaphore(load_settings().llm_concurrency)
 
 
+# The SDK waits forever for the runtime's answer to any request unless told otherwise. A wedged
+# runtime would then hold a lease, a semaphore slot, and the lifecycle count until a restart.
+_RUNTIME_REQUEST_TIMEOUT_SECONDS = 60.0
+_RUNTIME_CLEANUP_TIMEOUT_SECONDS = 20.0
+
+
+async def _within(awaitable: Awaitable, what: str):
+    """Await one runtime request, turning silence into the transport failure it is."""
+    try:
+        return await asyncio.wait_for(awaitable, timeout=_RUNTIME_REQUEST_TIMEOUT_SECONDS)
+    except TimeoutError as exc:
+        raise TransportStalledError(
+            f"Copilot runtime did not answer {what} within {_RUNTIME_REQUEST_TIMEOUT_SECONDS}s"
+        ) from exc
+
+
+_uninterruptible: set[asyncio.Task] = set()
+
+
+async def _uninterrupted(work: Coroutine):
+    """Run bookkeeping that must finish even if the caller is cancelled part-way. An abandoned
+    release would leave the lifecycle state waiting forever, and an abandoned delete would leave
+    journal text in the runtime's storage."""
+    task = asyncio.create_task(work)
+    _uninterruptible.add(task)
+    task.add_done_callback(_uninterruptible.discard)
+    return await asyncio.shield(task)
+
+
+async def _stop_client(client: CopilotClient) -> None:
+    """Stop a client gracefully, or kill its process if it does not cooperate. Never raises."""
+    try:
+        await asyncio.wait_for(client.stop(), timeout=_RUNTIME_CLEANUP_TIMEOUT_SECONDS)
+    except Exception:
+        with contextlib.suppress(Exception):
+            await client.force_stop()
+
+
+# Sessions left behind by a runtime that died, whose files its replacement can still delete.
+_undeleted_sessions: set[str] = set()
+
+
 async def _start_new_client() -> CopilotClient:
     client = CopilotClient()
     try:
-        await client.start()
+        await _within(client.start(), "startup")
     except Exception:
         # A client that fails to start may still have partially launched the CLI subprocess;
         # force_stop() is the best-effort cleanup for that half-started state so we never leak an
@@ -64,6 +108,9 @@ async def _start_new_client() -> CopilotClient:
         with contextlib.suppress(Exception):
             await client.force_stop()
         raise
+    for session_id in list(_undeleted_sessions):
+        _undeleted_sessions.discard(session_id)
+        await _delete_session(client, session_id)
     return client
 
 
@@ -114,7 +161,13 @@ async def _begin_transition() -> None:
     async with _lifecycle_cond:
         await _lifecycle_cond.wait_for(lambda: not _refresh_active)
         _refresh_active = True
-        await _lifecycle_cond.wait_for(lambda: _active_count == 0)
+        try:
+            await _lifecycle_cond.wait_for(lambda: _active_count == 0)
+        except BaseException:
+            # Cancelled while waiting: hand the role back, or no generation is ever admitted again.
+            _refresh_active = False
+            _lifecycle_cond.notify_all()
+            raise
 
 
 async def _end_transition(new_client: CopilotClient | None) -> None:
@@ -139,22 +192,24 @@ async def _stop_shared_client(expected_generation: int) -> None:
 
     A no-op if another caller already replaced the client (ABA-safe): at most one caller per
     stale generation actually stops anything."""
-    global _client, _refresh_active
-    async with _lifecycle_cond:
-        if _client is None or _client_generation != expected_generation:
-            return
-        await _lifecycle_cond.wait_for(lambda: not _refresh_active)
-        if _client is None or _client_generation != expected_generation:
-            return
-        _refresh_active = True
-        await _lifecycle_cond.wait_for(lambda: _active_count == 0)
-        client_to_stop = _client
-        _client = None
-    with contextlib.suppress(Exception):
-        await client_to_stop.stop()
-    async with _lifecycle_cond:
-        _refresh_active = False
-        _lifecycle_cond.notify_all()
+    async def _replace() -> None:
+        global _client, _refresh_active
+        async with _lifecycle_cond:
+            if _client is None or _client_generation != expected_generation:
+                return
+            await _lifecycle_cond.wait_for(lambda: not _refresh_active)
+            if _client is None or _client_generation != expected_generation:
+                return
+            _refresh_active = True
+            await _lifecycle_cond.wait_for(lambda: _active_count == 0)
+            client_to_stop = _client
+            _client = None
+        await _stop_client(client_to_stop)
+        async with _lifecycle_cond:
+            _refresh_active = False
+            _lifecycle_cond.notify_all()
+
+    await _uninterrupted(_replace())
 
 
 async def warm_up_client() -> None:
@@ -177,8 +232,7 @@ async def shutdown_client() -> None:
     client_to_stop = _client
     try:
         if client_to_stop is not None:
-            with contextlib.suppress(Exception):
-                await client_to_stop.stop()
+            await _stop_client(client_to_stop)
     finally:
         await _end_transition(None)
 
@@ -199,8 +253,15 @@ and coping capacity. A lower score reflects stronger distress, hopelessness, dis
 agency, or difficulty coping. Base the score only on the writing, state uncertainty in the prose
 when evidence is mixed, and never present the score as therapy, diagnosis, or a clinical assessment.
 Do not mention or explain the metadata line in the reflection."""
-REPORT_TASK = "读完全部日记后，写一份看跨越时间的模式、反复出现的困惑、成长轨迹的综合报告。"
-CHAT_TASK = "这是延续对话，保持上下文一致，语气跟你平时逐篇/总对话一致。"
+REPORT_TASK = """Read every journal entry, then write one Life Report that spans the whole archive.
+Cover the patterns that recur over time, the questions that keep coming back, and how the owner has
+changed. Name the dated entries behind each pattern.
+
+Respond in the main language of the journal entries, not the language of these instructions."""
+CHAT_TASK = """This is a continuing conversation with the journal's owner. Stay consistent with what
+was already said, and keep the same tone as in your reflections.
+
+Respond in the language of the owner's latest message, not the language of these instructions."""
 
 # Stall / no-progress timeout, NOT a total-duration cap: it bounds only the wait for the NEXT
 # event and resets whenever any event arrives, so a slow-but-actively-streaming completion is
@@ -215,8 +276,13 @@ _STALL_TIMEOUT_SECONDS = 120.0
 class ModelSessionError(RuntimeError):
     """The model/session itself reported an error (bad model name, revoked auth, rate limit,
     etc. — anything the SDK surfaces via a SessionErrorData event). Never retried: restarting the
-    CLI subprocess does not fix any of these, and retrying would silently mask a real, actionable
-    error behind an extra 1-3s delay and a second, more confusing failure."""
+    CLI subprocess does not fix any of these, and the runtime has already retried whatever it
+    considers temporary, for up to about 100 seconds on a rate limit."""
+
+    def __init__(self, message: str, *, error_type: str | None = None, status_code: int | None = None):
+        super().__init__(message)
+        self.error_type = error_type
+        self.status_code = status_code
 
 
 class TransportStalledError(RuntimeError):
@@ -225,15 +291,166 @@ class TransportStalledError(RuntimeError):
     been yielded yet), same bucket as ProcessExitedError/ConnectionError/OSError."""
 
 
-async def stream_completion_envelope(envelope: RequestEnvelope) -> AsyncIterator[str]:
+class EmptyCompletionError(RuntimeError):
+    """The model finished without producing any visible text. Never retried here and never stored:
+    a blank row would otherwise become the current Life Report or reply and hide the real one."""
+
+
+class IncompleteCompletionError(RuntimeError):
+    """The model stopped before finishing, or the runtime dropped part of the request. The text so far
+    can look complete, so it is a failure rather than something to store."""
+
+
+@dataclass(frozen=True)
+class StreamRestarted:
+    """Yielded in place of a token when text already streamed is void, because the runtime retried an
+    interrupted answer. `text` is what still stands and replaces everything received so far."""
+
+    text: str
+
+
+async def collect_text(stream: AsyncIterator["str | StreamRestarted"]) -> str:
+    """The complete answer from a stream nobody is watching."""
+    text = ""
+    async for token in stream:
+        text = token.text if isinstance(token, StreamRestarted) else text + token
+    return text
+
+
+_INCOMPLETE_FINISH_REASONS = {"length", "max_tokens", "content_filter"}
+
+
+async def _stream_session(
+    client: CopilotClient, envelope: RequestEnvelope
+) -> AsyncIterator["str | StreamRestarted"]:
+    """Run one envelope in one throwaway runtime session, which is deleted however this ends."""
+    from copilot.generated.session_events import (
+        AssistantIdleData,
+        AssistantMessageData,
+        AssistantMessageDeltaData,
+        AssistantTurnRetryData,
+        AssistantUsageData,
+        SessionCompactionStartData,
+        SessionErrorData,
+        SessionIdleData,
+        SessionTruncationData,
+    )
+
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue = asyncio.Queue()
+    # Chosen here so that a session whose creation times out or is cancelled can still be deleted.
+    session_id = str(uuid.uuid4())
+
+    def _on_event(event):
+        loop.call_soon_threadsafe(queue.put_nowait, event)
+
+    try:
+        session = await _within(client.create_session(
+            session_id=session_id,
+            model=envelope.model,
+            # "replace" mode: use diary's own persona+task text verbatim as the system prompt. The
+            # SDK's default is its full general-purpose coding-agent system prompt
+            # (identity/tone/tool/environment/code-change sections); that would contaminate the
+            # life-mentor persona. Do NOT simplify this back to the SDK default.
+            system_message={"mode": envelope.system_mode, "content": envelope.system_content},
+            # Pure text-in/text-out. An empty allowlist disables the entire merged tool catalog
+            # (built-in + MCP + custom) so the model can never touch this server's filesystem or
+            # network. Security requirement, not an optimization — keep it empty.
+            available_tools=list(envelope.available_tools),
+            # Isolate from any ambient AGENTS.md/.github/copilot-instructions on the host: custom
+            # instruction files load based on working_directory regardless of config discovery, so
+            # point it at /tmp (guaranteed to exist, guaranteed to hold no instruction files) and
+            # belt-and-suspenders the rest off.
+            working_directory=envelope.working_directory,
+            skip_custom_instructions=envelope.skip_custom_instructions,
+            enable_config_discovery=envelope.enable_config_discovery,
+            enable_skills=envelope.enable_skills,
+            streaming=envelope.streaming,
+            on_event=_on_event,
+            **SESSION_ISOLATION,
+        ), "session creation")
+        await _within(session.send(envelope.user_content), "the prompt")
+
+        settled = ""  # finished messages; a long answer can arrive as several
+        partial = ""  # the message being streamed now
+        finish_reason = None
+        while True:
+            try:
+                event = await asyncio.wait_for(queue.get(), timeout=_STALL_TIMEOUT_SECONDS)
+            except TimeoutError as exc:
+                raise TransportStalledError(
+                    f"Copilot SDK stream stalled: no event received for {_STALL_TIMEOUT_SECONDS}s "
+                    "(CLI subprocess likely crashed or wedged without reporting an error)"
+                ) from exc
+            match event.data:
+                case AssistantMessageDeltaData(delta_content=delta) if delta:
+                    partial += delta
+                    yield delta
+                case AssistantMessageData(content=content):
+                    # The authoritative text. Normally exactly what was streamed, but a model that
+                    # does not stream sends only this.
+                    message = content or partial
+                    if message.startswith(partial):
+                        if message != partial:
+                            yield message[len(partial):]
+                    else:
+                        yield StreamRestarted(settled + message)
+                    settled, partial = settled + message, ""
+                case AssistantTurnRetryData():
+                    if partial:
+                        partial = ""
+                        yield StreamRestarted(settled)
+                case AssistantUsageData() as usage:
+                    finish_reason = (
+                        "content_filter" if usage.content_filter_triggered else usage.finish_reason
+                    )
+                case SessionTruncationData() | SessionCompactionStartData():
+                    raise IncompleteCompletionError(
+                        "the runtime dropped or summarized part of the request to fit the model"
+                    )
+                case SessionErrorData() as error:
+                    raise ModelSessionError(
+                        f"Copilot SDK session error: {error.message}",
+                        error_type=error.error_type, status_code=error.status_code,
+                    )
+                case AssistantIdleData(aborted=aborted) | SessionIdleData(aborted=aborted):
+                    if aborted or finish_reason in _INCOMPLETE_FINISH_REASONS:
+                        raise IncompleteCompletionError(
+                            f"model {envelope.model!r} stopped early "
+                            f"({'aborted' if aborted else finish_reason})"
+                        )
+                    if not (settled + partial).strip():
+                        raise EmptyCompletionError(
+                            f"model {envelope.model!r} finished without returning any text"
+                        )
+                    return
+                # Everything else (reasoning, lifecycle, and so on) only proves progress.
+    finally:
+        await _uninterrupted(_delete_session(client, session_id))
+
+
+async def _delete_session(client: CopilotClient, session_id: str) -> None:
+    try:
+        await asyncio.wait_for(
+            client.delete_session(session_id), timeout=_RUNTIME_CLEANUP_TIMEOUT_SECONDS
+        )
+    except Exception as exc:
+        # Expected when the runtime died. Its files still hold journal text until this succeeds.
+        _undeleted_sessions.add(session_id)
+        logger.warning("could not delete Copilot session %s: %s", session_id, type(exc).__name__)
+
+
+_RETRYABLE_TRANSPORT_ERRORS = (ProcessExitedError, TransportStalledError, ConnectionError, OSError)
+
+
+async def stream_completion_envelope(envelope: RequestEnvelope) -> AsyncIterator["str | StreamRestarted"]:
     """Stream one completion token-by-token via the GitHub Copilot SDK, from the EXACT prepared
     RequestEnvelope a caller already built (and, for any real generation path, already preflighted
     — see context_budget.preflight_envelope). This is the ONLY place the whole app talks to an
-    LLM; every other entry point in this module (stream_completion, generate_from_prepared, and
-    every generate_*/chat_* convenience wrapper below) funnels through here, and every SDK kwarg
-    below is derived FROM the envelope's own fields — never reconstructed from separate strings —
-    so a caller can never observe a smaller proxy at preflight time than what the model actually
-    receives.
+    LLM; both other entry points in this module (stream_completion and generate_from_prepared)
+    funnel through here, and _stream_session derives every SDK kwarg FROM the envelope's own fields
+    — never reconstructed from separate strings — so a caller can never observe a smaller proxy at
+    preflight time than what the model actually receives.
 
     Authenticates with COPILOT_GITHUB_TOKEN (a shared fine-grained GitHub PAT injected by the
     Quadlet unit) — CopilotClient() auto-detects that env var, so no key is passed in code.
@@ -257,113 +474,34 @@ async def stream_completion_envelope(envelope: RequestEnvelope) -> AsyncIterator
     state machine to replace the client generation it observed, then re-admits for its single
     retry — see _stop_shared_client's docstring for why the release must happen first (otherwise
     the failing caller would deadlock waiting on its own still-held admission)."""
-    from copilot.client import ProcessExitedError
-    from copilot.generated.session_events import (
-        AssistantIdleData,
-        AssistantMessageDeltaData,
-        SessionErrorData,
-    )
-
-    retryable_transport_errors = (ProcessExitedError, TransportStalledError, ConnectionError, OSError)
-
     for attempt in range(2):  # at most one retry, per the docstring above
         async with _llm_semaphore:
             client, generation = await _admit_generation()
-            admitted = True
-            loop = asyncio.get_running_loop()
-            queue: asyncio.Queue = asyncio.Queue()
-
-            def _on_event(event):
-                loop.call_soon_threadsafe(queue.put_nowait, event)
-
-            unsubscribe = None
-            session_id: str | None = None
             yielded_any = False
             try:
-                session = await client.create_session(
-                    model=envelope.model,
-                    # "replace" mode: use diary's own persona+task text verbatim as the system
-                    # prompt. The SDK's default is its full general-purpose coding-agent system
-                    # prompt (identity/tone/tool/environment/code-change sections); that would
-                    # contaminate the life-mentor persona. Do NOT simplify this back to the SDK
-                    # default.
-                    system_message={"mode": envelope.system_mode, "content": envelope.system_content},
-                    # Pure text-in/text-out. An empty allowlist disables the entire merged tool
-                    # catalog (built-in + MCP + custom) so the model can never touch this server's
-                    # filesystem or network. Security requirement, not an optimization — keep it
-                    # empty.
-                    available_tools=list(envelope.available_tools),
-                    # Isolate from any ambient AGENTS.md/.github/copilot-instructions on the host:
-                    # custom instruction files load based on working_directory regardless of config
-                    # discovery, so point it at /tmp (guaranteed to exist, guaranteed to hold no
-                    # instruction files) and belt-and-suspenders the rest off.
-                    working_directory=envelope.working_directory,
-                    skip_custom_instructions=envelope.skip_custom_instructions,
-                    enable_config_discovery=envelope.enable_config_discovery,
-                    enable_skills=envelope.enable_skills,
-                    streaming=envelope.streaming,
-                    on_event=_on_event,
-                )
-                session_id = session.session_id
-                # Register once more to capture the unsubscribe callable for guaranteed cleanup. on()
-                # adds to a set, so re-registering the same handler is idempotent (it still fires
-                # once/event).
-                unsubscribe = session.on(_on_event)
-                await session.send(envelope.user_content)
-                while True:
-                    try:
-                        event = await asyncio.wait_for(queue.get(), timeout=_STALL_TIMEOUT_SECONDS)
-                    except (asyncio.TimeoutError, TimeoutError) as exc:
-                        raise TransportStalledError(
-                            f"Copilot SDK stream stalled: no event received for "
-                            f"{_STALL_TIMEOUT_SECONDS}s (CLI subprocess likely crashed or wedged "
-                            "without reporting an error)"
-                        ) from exc
-                    data = event.data
-                    if isinstance(data, AssistantMessageDeltaData):
-                        if data.delta_content:
-                            yielded_any = True
-                            yield data.delta_content
-                    elif isinstance(data, SessionErrorData):
-                        raise ModelSessionError(f"Copilot SDK session error: {data.message}")
-                    elif isinstance(data, AssistantIdleData):
-                        break
-                    # Ignore everything else (reasoning/lifecycle/etc.) and keep reading.
+                async with contextlib.aclosing(_stream_session(client, envelope)) as tokens:
+                    async for token in tokens:
+                        yielded_any = True
+                        yield token
                 return  # success — do not fall through to the retry loop
-            except ModelSessionError:
-                raise  # never retried, regardless of yielded_any
-            except retryable_transport_errors:
+            except _RETRYABLE_TRANSPORT_ERRORS:
+                # Partial output already went downstream, or this WAS the retry.
                 if yielded_any or attempt == 1:
-                    # Either we already sent partial output downstream (retrying would corrupt it),
-                    # or this WAS the retry attempt and it failed too — propagate either way.
                     raise
-                # First attempt failed before any token reached the caller: release OUR OWN
-                # admission FIRST (so the replacement below can observe _active_count reaching
-                # zero without waiting on itself), then ask the lifecycle state machine to replace
-                # the client generation we observed (only if it's still current — ABA-safe), and
-                # let the `for` loop's next iteration re-admit and retry once.
-                await _release_generation()
-                admitted = False
-                await _stop_shared_client(generation)
-                continue
             finally:
-                if admitted:
-                    await _release_generation()
-                if unsubscribe is not None:
-                    unsubscribe()
-                if session_id is not None:
-                    with contextlib.suppress(Exception):
-                        await client.delete_session(session_id)
+                await _uninterrupted(_release_generation())
+            # Our own admission is released, so replacing the client cannot wait on ourselves.
+            await _stop_shared_client(generation)
 
 
-async def stream_completion(
+def stream_completion(
     system: str,
     user_content: str,
     model: str,
     *,
     target_kind: str = "direct",
     target_id: str | int | None = None,
-) -> AsyncIterator[str]:
+) -> AsyncIterator["str | StreamRestarted"]:
     """Convenience wrapper for callers that have not (or need not) preflight a request: builds
     ONE RequestEnvelope from the given strings and streams it via stream_completion_envelope().
     Any caller that DOES preflight a request (see prepare_commentary_request and friends below)
@@ -371,16 +509,16 @@ async def stream_completion(
     preflighted — never rebuild one from strings after preflight, or the preflight check could
     measure a proxy while the model receives something that was never actually validated."""
     envelope = build_envelope(system, user_content, model, target_kind=target_kind, target_id=target_id)
-    async for token in stream_completion_envelope(envelope):
-        yield token
+    return stream_completion_envelope(envelope)
 
 
-async def generate_from_prepared(prepared: "PreparedRequest") -> AsyncIterator[str]:
+def generate_from_prepared(
+    prepared: "PreparedRequest",
+) -> AsyncIterator["str | StreamRestarted"]:
     """Stream a completion from an already-prepared-and-preflighted request (see prepare_*_request
     functions below). Passes the EXACT SAME envelope object through to the SDK call — the whole
     point of the shared prepared-request interface."""
-    async for token in stream_completion_envelope(prepared.envelope):
-        yield token
+    return stream_completion_envelope(prepared.envelope)
 
 
 def _build_corpus(all_entries: list[dict]) -> str:
@@ -404,9 +542,8 @@ def _entries_through_target(entry: dict, all_entries: list[dict]) -> list[dict]:
 
 # ---------------------------------------------------------------------------
 # Request assembly (pure, no I/O) — the ONE place system/user content is built for each
-# generation path. Every generate_*/chat_* convenience wrapper AND every prepare_*_request
-# preflight-integrated function below is built on these same functions, so preflight and real
-# generation can never see different content for the same logical call.
+# generation path. Every prepare_*_request preflight-integrated function below is built on these
+# same functions, so preflight and real generation can never see different content for the same logical call.
 # ---------------------------------------------------------------------------
 
 def commentary_content(entry: dict, all_entries: list[dict], persona_text: str) -> tuple[str, str]:
@@ -425,7 +562,7 @@ def commentary_content(entry: dict, all_entries: list[dict], persona_text: str) 
 
 def report_content(all_entries: list[dict], persona_text: str) -> tuple[str, str]:
     system = f"{persona_text}\n\n{REPORT_TASK}"
-    user_content = f"全部日记（按时间顺序）：\n\n{_build_corpus(all_entries)}"
+    user_content = f"All journal entries, in chronological order:\n\n{_build_corpus(all_entries)}"
     return system, user_content
 
 
@@ -433,9 +570,14 @@ def entry_chat_content(
     entry_context: dict, commentary_text: str | None, history: list[dict],
     user_message: str, persona_text: str,
 ) -> tuple[str, str]:
-    system_parts = [persona_text, CHAT_TASK, f"这条对话是关于这篇日记：{entry_context['title']}\n{entry_context['content_text']}"]
+    system_parts = [
+        persona_text,
+        CHAT_TASK,
+        f"This conversation is about the journal entry dated {entry_context['entry_date'][:10]}: "
+        f"{entry_context['title']}\n{entry_context['content_text']}",
+    ]
     if commentary_text:
-        system_parts.append(f"你目前对这篇日记最新的锐评是：{commentary_text}")
+        system_parts.append(f"Your latest Entry Reflection on this entry:\n{commentary_text}")
     system = "\n\n".join(system_parts)
     history_text = "\n".join(f"{m['role']}: {m['content']}" for m in history)
     user_content = f"{history_text}\nuser: {user_message}" if history else user_message
@@ -445,14 +587,16 @@ def entry_chat_content(
 def general_chat_content(
     all_entries: list[dict], history: list[dict], user_message: str, persona_text: str,
 ) -> tuple[str, str]:
-    system = f"{persona_text}\n\n{CHAT_TASK}\n\n全部日记（供参考）：\n\n{_build_corpus(all_entries)}"
+    system = f"{persona_text}\n\n{CHAT_TASK}\n\nAll journal entries, for reference:\n\n{_build_corpus(all_entries)}"
     history_text = "\n".join(f"{m['role']}: {m['content']}" for m in history)
     user_content = f"{history_text}\nuser: {user_message}" if history else user_message
     return system, user_content
 
 
 _TITLE_SYSTEM_PROMPT = (
-    "用不超过10个汉字概括这条消息想聊的主题，只输出主题本身，不要标点、不要解释、不要引号。"
+    "Summarize what this message wants to discuss as a short title, in the same language as the "
+    "message. Use at most 6 words, or at most 10 characters for Chinese, Japanese, or Korean. "
+    "Output only the title, with no punctuation, explanation, or quotation marks."
 )
 
 
@@ -542,80 +686,35 @@ async def prepare_title_request(first_message: str, model: str) -> PreparedReque
     return await _prepare(build_title_envelope(first_message, model))
 
 
-# ---------------------------------------------------------------------------
-# Convenience generation wrappers (no preflight) — kept for callers that intentionally skip
-# preflight (none of this app's real user-facing paths should; see routes/worker for the
-# preflight-integrated prepare_*_request + generate_from_prepared path each of them uses).
-# ---------------------------------------------------------------------------
 
-async def generate_commentary(
-    entry: dict, all_entries: list[dict], persona_text: str, model: str
-) -> AsyncIterator[str]:
-    system, user_content = commentary_content(entry, all_entries, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="entry_commentary", target_id=entry["id"]):
-        yield token
-
-
-async def generate_report(all_entries: list[dict], persona_text: str, model: str) -> AsyncIterator[str]:
-    system, user_content = report_content(all_entries, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="aggregate_report"):
-        yield token
-
-
-async def chat_reply(
-    entry_context: dict, commentary_text: str | None, history: list[dict],
-    user_message: str, persona_text: str, model: str,
-) -> AsyncIterator[str]:
-    system, user_content = entry_chat_content(entry_context, commentary_text, history, user_message, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="entry_chat", target_id=entry_context["id"]):
-        yield token
+async def _list_model_infos() -> list:
+    """Raw SDK ModelInfo objects (id, name, capabilities, ...), excluding the "auto" meta-model (it
+    hides which model actually produced a given commentary, so it's never offered as a choice).
+    Goes through the same admission rules as a real generation (waits while a refresh/replacement is
+    in progress, then briefly counts toward the active-session total) — see the module-level
+    state-machine docstring above. Every generation needs this list first, so a runtime that died is
+    replaced here too: otherwise nothing would ever get far enough to replace it."""
+    for attempt in range(2):
+        client, generation = await _admit_generation()
+        try:
+            models = await _within(client.list_models(), "the model list")
+            return [m for m in models if m.id != "auto"]
+        except _RETRYABLE_TRANSPORT_ERRORS:
+            if attempt == 1:
+                raise
+        finally:
+            await _uninterrupted(_release_generation())
+        await _stop_shared_client(generation)
 
 
-async def general_chat_reply(
-    all_entries: list[dict], history: list[dict], user_message: str, persona_text: str, model: str,
-) -> AsyncIterator[str]:
-    system, user_content = general_chat_content(all_entries, history, user_message, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="general_chat"):
-        yield token
-
-
-async def generate_session_title(first_message: str, model: str) -> str:
-    """One-shot title generation for a newly (lazily) created chat session, used by
-    routes/chat.py. Reuses stream_completion — the same seam every other generation path goes
-    through — rather than a separate LLM entry point; the caller just joins the chunks since a
-    short title has no benefit from token-by-token streaming to the browser."""
-    system, user_content = title_content(first_message)
-    chunks = [
-        t async for t in stream_completion(system, user_content, model, target_kind="conversation_title")
-    ]
-    return "".join(chunks).strip()
+def _is_selectable(info) -> bool:
+    """False for a model the owner's Copilot policy has turned off: every request to it fails."""
+    return getattr(getattr(info, "policy", None), "state", None) != "disabled"
 
 
 async def list_available_models() -> list[tuple[str, str]]:
-    """(id, display_name) pairs for the workshop dropdown, excluding the "auto" meta-model (it
-    hides which model actually produced a given commentary, so it's never offered as a choice).
-    Goes through the same admission rules as a real generation (waits while a refresh/
-    replacement is in progress, then briefly counts toward the active-session total) — see the
-    module-level state-machine docstring above: "model-list reads used for validation go through
-    the same lifecycle rules"."""
-    client, _ = await _admit_generation()
-    try:
-        models = await client.list_models()
-    finally:
-        await _release_generation()
-    return [(m.id, m.name) for m in models if m.id != "auto"]
-
-
-async def _list_model_infos() -> list:
-    """Raw SDK ModelInfo objects (id, name, capabilities, ...), excluding "auto". Kept separate
-    from list_available_models() so that function's (id, name) tuple return type never has to
-    change; used by get_model_max_prompt_tokens() below for context-budget preflight."""
-    client, _ = await _admit_generation()
-    try:
-        models = await client.list_models()
-    finally:
-        await _release_generation()
-    return [m for m in models if m.id != "auto"]
+    """(id, display_name) pairs for the workshop dropdown."""
+    return [(m.id, m.name) for m in await _list_model_infos() if _is_selectable(m)]
 
 
 async def get_model_max_prompt_tokens(model: str) -> int:
@@ -631,7 +730,7 @@ async def get_model_max_prompt_tokens(model: str) -> int:
     except Exception as exc:
         raise ModelLimitsUnavailableError(model, f"model list unavailable: {exc}") from exc
     for info in models:
-        if info.id == model:
+        if info.id == model and _is_selectable(info):
             limits = getattr(info.capabilities, "limits", None)
             limit = getattr(limits, "max_prompt_tokens", None)
             if limit is None:
@@ -665,7 +764,7 @@ async def validate_selected_model(model: str, active_model: str) -> None:
         models = await _list_model_infos()
     except Exception as exc:
         raise ModelLimitsUnavailableError(model, f"model catalog unavailable: {exc}") from exc
-    if not any(info.id == model for info in models):
+    if not any(info.id == model and _is_selectable(info) for info in models):
         raise UnsupportedModelError(model)
 
 
@@ -678,14 +777,15 @@ async def refresh_available_models() -> list[tuple[str, str]]:
     rather than refusing outright (the old instant-reject behaviour) — the active count is then
     guaranteed to actually reach zero instead of racing against ever-arriving new admissions."""
     await _begin_transition()
-    old_client = _client
-    try:
-        if old_client is not None:
-            with contextlib.suppress(Exception):
-                await old_client.stop()
-        new_client = await _start_new_client()
-    except Exception:
-        await _end_transition(None)
-        raise
-    await _end_transition(new_client)
+
+    async def _restart() -> None:
+        new_client = None
+        try:
+            if _client is not None:
+                await _stop_client(_client)
+            new_client = await _start_new_client()
+        finally:
+            await _end_transition(new_client)
+
+    await _uninterrupted(_restart())
     return await list_available_models()

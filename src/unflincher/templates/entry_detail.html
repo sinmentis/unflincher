@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ entry.title }}{% endblock %}
+{% block title %}{{ entry | entry_label }}{% endblock %}
 {% block content %}
 <div class="entry-layout" data-role="primary-task">
   <article class="entry-record">
-    {% with heading=entry.title %}
+    {% with heading=entry | entry_label %}
       {% include "partials/page_heading.html" %}
     {% endwith %}
     <p class="record-metadata">
@@ -69,19 +69,17 @@
              aria-labelledby="tab-conversation" hidden>
       <div id="chat-thread" class="conversation-thread">
         {% for msg in chat_history %}
-        <article class="conversation-message {{ 'is-user' if msg.role == 'user' else 'is-assistant' }}">
-          <div class="message-stamp">
-            <span>{{ t("common.me") if msg.role == "user" else t("common.mentor") }}</span>
-            <time datetime="{{ msg.created_at }}">{{ msg.created_at[11:16] }}</time>
-          </div>
-          <div class="message-copy">{% if msg.content_html %}{{ msg.content_html | safe }}{% else %}{{ msg.content }}{% endif %}</div>
-        </article>
+        {% with unanswered=loop.last and msg.role == "user" and not generation_status_url %}
+          {% include "partials/conversation_message.html" %}
+        {% endwith %}
         {% endfor %}
+        {% with history=chat_history %}{% include "partials/thread_state.html" %}{% endwith %}
       </div>
       <div id="chat-stream" class="stream-surface" hidden aria-live="polite"></div>
       {% with composer_id="entry-chat-composer", input_id="chat-input", send_id="chat-send",
         placeholder=t("entry.chat_input_placeholder"), input_aria=t("entry.chat_input_aria"),
         send_label=t("common.send"), endpoint="/entry/" ~ entry.id ~ "/chat", stream_target_id="chat-stream",
+        draft=chat_history[-1].content if chat_history and chat_history[-1].role == "user" and not generation_status_url else "",
         perspective_label=t("perspective.next_response_label", name=next_response_perspective_name) %}
         {% include "partials/conversation_composer.html" %}
       {% endwith %}

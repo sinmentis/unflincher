@@ -1,13 +1,13 @@
 from fastapi import APIRouter, Request
 
 from unflincher.db import (
-    get_current_commentary,
     get_entries_with_active_commentary_job,
     get_entry_year_counts,
+    get_reflected_entry_ids,
 )
 from unflincher.onboarding import IMPORT_DOCS_URL, get_onboarding_state
 from unflincher.templates_env import templates
-from unflincher.text_metrics import count_writing_units
+from unflincher.text_metrics import count_writing_units, entry_label
 
 router = APIRouter()
 
@@ -16,15 +16,15 @@ router = APIRouter()
 async def timeline(request: Request):
     db = request.app.state.db
     rows = db.execute(
-        "SELECT id, title, entry_date, content_text FROM diary_entry ORDER BY entry_date DESC"
+        "SELECT id, title, entry_date, content_text FROM diary_entry ORDER BY entry_date DESC, id DESC"
     ).fetchall()
     active_job_entry_ids = get_entries_with_active_commentary_job(db)
+    reflected_entry_ids = get_reflected_entry_ids(db)
     entries = []
     for row in rows:
-        commentary = get_current_commentary(db, row["id"])
         entries.append({
-            "id": row["id"], "title": row["title"], "entry_date": row["entry_date"],
-            "year": row["entry_date"][:4], "has_commentary": commentary is not None,
+            "id": row["id"], "title": entry_label(row), "entry_date": row["entry_date"],
+            "year": row["entry_date"][:4], "has_commentary": row["id"] in reflected_entry_ids,
             "is_generating": row["id"] in active_job_entry_ids,
             "word_count": count_writing_units(row["content_text"]),
         })

@@ -2,7 +2,7 @@
 name = "unflincher"
 version = "0.2.0"
 requires-python = ">=3.12"
-license = {text = "PolyForm-Noncommercial-1.0.0"}
+license = "PolyForm-Noncommercial-1.0.0"
 description = "Evidence-grounded AI reflection partner for finding patterns across years of journal entries."
 readme = "README.md"
 keywords = ["journaling", "diary", "self-hosted", "self-reflection", "reflection", "journal-analysis", "ai-reflection-partner", "llm", "github-copilot", "fastapi", "sqlite", "privacy"]
@@ -44,8 +44,11 @@ dev = ["pytest>=8.3", "pytest-asyncio>=0.24"]
 asyncio_mode = "auto"
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+unflincher = ["templates/**/*.html", "static/**/*"]

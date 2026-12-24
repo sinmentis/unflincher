@@ -28,7 +28,7 @@ Conversation history stay in local SQLite. GitHub Copilot is the only model inte
 - General Conversation sends the full Journal Archive, the active prompt, the complete current-session history, and the current message.
 - Entry Conversation sends the selected entry, its latest reflection when present, the complete thread history, the active prompt, and the current message.
 - Prompt Workshop preview sends the target entry, entries earlier in canonical chronology, the draft instructions, and the selected model without persisting the output. It never sends later entries.
-- When its separate model passes preflight, the first message of a new general Conversation is also sent once to generate a short session title. Otherwise the date title remains.
+- The first message of a new general Conversation is also sent once to generate a short session title, to a separate small model or, when that is unavailable, to the selected model. If neither passes preflight, the date title remains.
 
 The complete request must fit the selected model's context window. Unflincher fails clearly instead of
 silently dropping older entries or Conversation history.
