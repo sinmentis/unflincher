@@ -22,6 +22,7 @@ from unflincher.perspectives import display_name_key
 from unflincher.reflection_output import parse_reflection_output
 from unflincher.routes.errors import generation_safety_http_exception
 from unflincher.routes.sse import sse_response
+from unflincher.routes.turns import MessageRequest, split_unanswered_turn
 from unflincher.sanitize import render_ai_markdown
 from unflincher.templates_env import get_current_language, templates
 from unflincher.text_metrics import count_writing_units
@@ -152,7 +153,7 @@ async def entry_commentary_status(request: Request, entry_id: int):
 
 
 @router.post("/entry/{entry_id}/chat")
-async def entry_chat(request: Request, entry_id: int):
+async def entry_chat(request: Request, entry_id: int, body: MessageRequest):
     """Acquires the stable per-entry thread lease BEFORE reading history or writing any message
     (a concurrent turn on the same entry thread gets a no-write 409 -- see
     db.entry_thread_key/db.acquire_lease), then prepares and preflights the exact reply request
@@ -164,8 +165,7 @@ async def entry_chat(request: Request, entry_id: int):
     entry = db.execute("SELECT * FROM diary_entry WHERE id = ?", (entry_id,)).fetchone()
     if entry is None:
         raise HTTPException(status_code=404, detail="entry not found")
-    body = await request.json()
-    user_message = body["message"]
+    user_message = body.message
 
     try:
         lease_id = acquire_lease(
@@ -182,7 +182,7 @@ async def entry_chat(request: Request, entry_id: int):
             "SELECT role, content FROM chat_message WHERE thread_kind='entry' AND entry_id=? ORDER BY id",
             (entry_id,),
         ).fetchall()
-        history = [{"role": r["role"], "content": r["content"]} for r in history_rows]
+        history, already_stored = split_unanswered_turn(history_rows, user_message)
 
         # Always ground the reply in the LATEST status='ok' commentary, never a specific/viewed
         # version — get_current_commentary already returns the newest ok row.
@@ -202,10 +202,12 @@ async def entry_chat(request: Request, entry_id: int):
             raise generation_safety_http_exception(exc) from exc
 
         # Durable write happens only AFTER preflight succeeds.
-        db.execute(
-            "INSERT INTO chat_message (thread_kind, entry_id, role, content) VALUES ('entry', ?, 'user', ?)",
-            (entry_id, user_message),
-        )
+        if not already_stored:
+            db.execute(
+                "INSERT INTO chat_message (thread_kind, entry_id, role, content) "
+                "VALUES ('entry', ?, 'user', ?)",
+                (entry_id, user_message),
+            )
     except Exception:
         release_lease(db, lease_id)
         raise

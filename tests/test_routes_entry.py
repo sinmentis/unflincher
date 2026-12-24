@@ -51,9 +51,10 @@ def test_trigger_commentary_409_when_a_job_is_already_running(client):
     # established pattern in test_routes_workshop.py's test_apply_all_rejects_concurrent_job:
     # inserting the job row alone is enough to hold the single-flight lock; no need to race a
     # real background task through the TestClient (which blocks on BackgroundTasks completion).
-    from unflincher.db import get_active_prompt, start_single_entry_commentary_job
+    from legacy_jobs import start_legacy_regen_job
+    from unflincher.db import get_active_prompt
     active_prompt = get_active_prompt(db)
-    start_single_entry_commentary_job(db, active_prompt["id"], entry_id)
+    start_legacy_regen_job(db, active_prompt["id"], [entry_id], report=False)
 
     response = client.post(f"/entry/{entry_id}/commentary")
     assert response.status_code == 409
@@ -581,7 +582,7 @@ def test_entry_detail_chat_shows_message_timestamps(client):
 
     body = client.get(f"/entry/{entry_id}").text
 
-    assert '<time datetime="2026-01-01 09:41:00">09:41</time>' in body
+    assert '<time datetime="2026-01-01T09:41:00Z" data-local="time">09:41</time>' in body
 
 
 def test_entry_detail_chat_uses_bubble_classes_per_role(client):

@@ -2,6 +2,7 @@ import sqlite3
 
 import pytest
 
+from legacy_jobs import start_legacy_regen_job
 from unflincher.db import (
     complete_job_item,
     create_chat_session,
@@ -24,9 +25,6 @@ from unflincher.db import (
     migrate_persona_prompt_preset_key,
     rename_chat_session,
     set_active_prompt,
-    set_active_prompt_and_start_regen_job,
-    start_regen_job,
-    start_single_entry_commentary_job,
     touch_chat_session,
 )
 
@@ -110,22 +108,6 @@ def test_set_active_prompt_persists_null_preset_key_for_an_edited_preset(conn):
     assert active["preset_key"] is None
 
 
-def test_set_active_prompt_and_start_regen_job_also_derives_preset_key(conn):
-    entry_id = conn.execute(
-        "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
-        "entry_date, source) VALUES ('t', '<p>x</p>', '<p>x</p>', 'x', '2026-01-01', 'import')"
-    ).lastrowid
-    from unflincher.perspectives import get_preset
-
-    coach = get_preset("coach")
-    prompt_id, _job_id = set_active_prompt_and_start_regen_job(
-        conn, coach.prompt, "gpt-5.4", [entry_id]
-    )
-    active = get_active_prompt(conn)
-    assert active["id"] == prompt_id
-    assert active["preset_key"] == "coach"
-
-
 def test_set_active_prompt_ignores_a_forged_preset_key_hint_for_exact_analyst_text(conn):
     """The optional preset_key parameter is a caller-claimed hint only -- a forged/mismatched
     claim can never override the server's own exact-text classification."""
@@ -147,22 +129,6 @@ def test_set_active_prompt_ignores_a_stale_preset_key_hint_for_an_edited_preset(
     active = get_active_prompt(conn)
     assert active["id"] == pid
     assert active["preset_key"] is None
-
-
-def test_set_active_prompt_and_start_regen_job_ignores_a_forged_preset_key_hint(conn):
-    entry_id = conn.execute(
-        "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
-        "entry_date, source) VALUES ('t', '<p>x</p>', '<p>x</p>', 'x', '2026-01-01', 'import')"
-    ).lastrowid
-    from unflincher.perspectives import get_preset
-
-    coach = get_preset("coach")
-    prompt_id, _job_id = set_active_prompt_and_start_regen_job(
-        conn, coach.prompt, "gpt-5.4", [entry_id], preset_key="challenger",
-    )
-    active = get_active_prompt(conn)
-    assert active["id"] == prompt_id
-    assert active["preset_key"] == "coach"
 
 
 def test_migration_is_idempotent(tmp_path):
@@ -282,10 +248,10 @@ def test_current_commentary_excludes_failed_rows(conn):
     assert current["status"] == "ok"
 
 
-def test_start_regen_job_rejects_second_concurrent_job(conn):
+def test_schema_rejects_second_concurrent_job(conn):
     # Seed two real diary entries: regen_job_item.entry_id has an FK to diary_entry(id)
     # and get_connection() runs with foreign_keys=ON, so the entry ids passed to
-    # start_regen_job must reference real rows. The invariant under test is the
+    # start_legacy_regen_job must reference real rows. The invariant under test is the
     # "only one running job" partial unique index, not FK behaviour.
     e1 = conn.execute(
         "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
@@ -296,30 +262,10 @@ def test_start_regen_job_rejects_second_concurrent_job(conn):
         "entry_date, source) VALUES ('t2', '<p>y</p>', '<p>y</p>', 'y', '2026-01-02', 'manual')"
     ).lastrowid
     prompt_id = set_active_prompt(conn, "persona", "test-model")
-    start_regen_job(conn, prompt_id, entry_ids=[e1, e2])
+    start_legacy_regen_job(conn, prompt_id, entry_ids=[e1, e2])
 
     with pytest.raises(sqlite3.IntegrityError):
-        start_regen_job(conn, prompt_id, entry_ids=[e1, e2])
-
-
-def test_atomic_prompt_and_regen_job_rolls_back_prompt_when_busy(conn):
-    original_id = set_active_prompt(conn, "original", "test-model")
-    start_regen_job(conn, original_id, [])
-    before_count = conn.execute("SELECT COUNT(*) AS n FROM persona_prompt").fetchone()["n"]
-
-    with pytest.raises(sqlite3.IntegrityError):
-        set_active_prompt_and_start_regen_job(
-            conn,
-            "must roll back",
-            "other-model",
-            [],
-        )
-
-    active = get_active_prompt(conn)
-    after_count = conn.execute("SELECT COUNT(*) AS n FROM persona_prompt").fetchone()["n"]
-    assert active["id"] == original_id
-    assert active["body_text"] == "original"
-    assert after_count == before_count
+        start_legacy_regen_job(conn, prompt_id, entry_ids=[e1, e2])
 
 
 def test_complete_job_item_is_atomic(conn):
@@ -328,7 +274,7 @@ def test_complete_job_item_is_atomic(conn):
         "entry_date, source) VALUES ('t', '<p>x</p>', '<p>x</p>', 'x', '2026-01-01', 'manual')"
     ).lastrowid
     prompt_id = set_active_prompt(conn, "persona", "test-model")
-    job_id = start_regen_job(conn, prompt_id, entry_ids=[entry_id])
+    job_id = start_legacy_regen_job(conn, prompt_id, entry_ids=[entry_id])
     item_id = conn.execute(
         "SELECT id FROM regen_job_item WHERE job_id = ? AND entry_id = ?", (job_id, entry_id)
     ).fetchone()["id"]
@@ -363,7 +309,7 @@ def test_complete_job_item_prunes_older_entry_commentary_rows(conn):
         "VALUES (?, ?, 'm', 'old take', 'ok', '2026-01-01T00:00:00')", (entry_id, prompt_id),
     ).lastrowid
 
-    job_id = start_regen_job(conn, prompt_id, entry_ids=[entry_id])
+    job_id = start_legacy_regen_job(conn, prompt_id, entry_ids=[entry_id])
     item_id = conn.execute(
         "SELECT id FROM regen_job_item WHERE job_id = ? AND entry_id = ?", (job_id, entry_id)
     ).fetchone()["id"]
@@ -394,7 +340,7 @@ def test_complete_job_item_never_prunes_aggregate_report(conn):
         (prompt_id,),
     ).lastrowid
 
-    job_id = start_regen_job(conn, prompt_id, entry_ids=[])
+    job_id = start_legacy_regen_job(conn, prompt_id, entry_ids=[])
     item_id = conn.execute(
         "SELECT id FROM regen_job_item WHERE job_id = ? AND target_type = 'aggregate_report'",
         (job_id,),
@@ -650,31 +596,6 @@ def _seed_entry(conn, title="e", entry_date="2026-01-01"):
         "entry_date, source) VALUES (?, '<p>x</p>', '<p>x</p>', 'x', ?, 'import')",
         (title, entry_date),
     ).lastrowid
-
-
-def test_start_single_entry_commentary_job_creates_exactly_one_item(conn):
-    prompt_id = set_active_prompt(conn, "人设", "test-model")
-    entry_id = _seed_entry(conn)
-    job_id = start_single_entry_commentary_job(conn, prompt_id, entry_id)
-
-    items = conn.execute("SELECT * FROM regen_job_item WHERE job_id = ?", (job_id,)).fetchall()
-    assert len(items) == 1
-    assert items[0]["target_type"] == "entry_commentary"
-    assert items[0]["entry_id"] == entry_id
-    assert items[0]["status"] == "pending"
-
-    job = conn.execute("SELECT status FROM regen_job WHERE id = ?", (job_id,)).fetchone()
-    assert job["status"] == "running"
-
-
-def test_start_single_entry_commentary_job_raises_if_a_job_is_already_running(conn):
-    prompt_id = set_active_prompt(conn, "人设", "test-model")
-    entry_id_1 = _seed_entry(conn, "a")
-    entry_id_2 = _seed_entry(conn, "b")
-    start_single_entry_commentary_job(conn, prompt_id, entry_id_1)
-
-    with pytest.raises(sqlite3.IntegrityError):
-        start_single_entry_commentary_job(conn, prompt_id, entry_id_2)
 
 
 def test_get_entries_with_active_commentary_job(conn):

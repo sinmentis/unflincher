@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ entry.title }}{% endblock %}
+{% block title %}{{ entry | entry_label }}{% endblock %}
 {% block content %}
 <div class="entry-layout" data-role="primary-task">
   <article class="entry-record">
-    {% with heading=entry.title %}
+    {% with heading=entry | entry_label %}
       {% include "partials/page_heading.html" %}
     {% endwith %}
     <p class="record-metadata">
@@ -72,7 +72,7 @@
         <article class="conversation-message {{ 'is-user' if msg.role == 'user' else 'is-assistant' }}">
           <div class="message-stamp">
             <span>{{ t("common.me") if msg.role == "user" else t("common.mentor") }}</span>
-            <time datetime="{{ msg.created_at }}">{{ msg.created_at[11:16] }}</time>
+            <time datetime="{{ msg.created_at | utc_iso }}" data-local="time">{{ msg.created_at[11:16] }}</time>
           </div>
           <div class="message-copy">{% if msg.content_html %}{{ msg.content_html | safe }}{% else %}{{ msg.content }}{% endif %}</div>
         </article>

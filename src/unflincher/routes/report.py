@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Request
 from unflincher import llm
 from unflincher.context_budget import ContextTooLargeError, ModelLimitsUnavailableError
 from unflincher.db import (
+    EmptyArchiveError,
     MaintenanceLockedError,
     TargetBusyError,
     acquire_lease,
@@ -62,6 +63,7 @@ async def report_page(request: Request):
         "versions": versions,
         "viewing_version_id": None,
         "has_any_successful_report": report is not None,
+        "archive_entry_count": archive_entry_count,
         "year_density": year_density,
     }
     if report:
@@ -77,6 +79,7 @@ async def report_page(request: Request):
             "versions": versions,
             "viewing_version_id": report["id"],
             "has_any_successful_report": True,
+            "archive_entry_count": archive_entry_count,
             "year_density": year_density,
         }
     return templates.TemplateResponse(request, "report.html", context)
@@ -114,6 +117,7 @@ async def view_report_version(request: Request, report_id: int):
             "versions": versions,
             "viewing_version_id": report_id,
             "has_any_successful_report": has_any_successful_report,
+            "archive_entry_count": archive_entry_count,
             "year_density": _year_density(db),
         },
     )
@@ -135,6 +139,8 @@ async def trigger_report(request: Request):
     try:
         preflight_entry_ids = get_ordered_entry_ids(db)
         all_entries = [dict(row) for row in get_entries_in_order(db, preflight_entry_ids)]
+        if not all_entries:
+            raise generation_safety_http_exception(EmptyArchiveError("no entries"))
         active_prompt = get_active_prompt(db)
         model = active_prompt["model"]
         try:

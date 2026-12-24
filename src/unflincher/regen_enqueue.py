@@ -16,12 +16,14 @@ bounded number of times, before giving up and letting the error propagate as a s
 This module intentionally contains NO system/user content assembly of its own -- see llm.py's
 module docstring ("Keep request assembly concentrated/local"). It only calls llm.py's
 build_*_envelope/prepare_*_request functions and hands the results to db.py."""
+import asyncio
 import logging
 
 from unflincher import llm
 from unflincher.context_budget import preflight_envelope
 from unflincher.db import (
     ArchiveChangedError,
+    EmptyArchiveError,
     ItemJobMismatchError,
     PreparedRegenTarget,
     RequestFormatChangedError,
@@ -117,6 +119,9 @@ async def enqueue_apply_all_job(
         preflight_entry_ids = get_ordered_entry_ids(conn)
         all_entries = [dict(row) for row in get_entries_in_order(conn, preflight_entry_ids)]
 
+        if not all_entries:
+            raise EmptyArchiveError("the journal archive has no entries")
+
         # Fetch the model's current limit ONCE for the whole batch rather than once per entry —
         # get_model_max_prompt_tokens() does a real model-list round trip.
         limit = await llm.get_model_max_prompt_tokens(model)
@@ -130,6 +135,10 @@ async def enqueue_apply_all_job(
                 request_format_version=envelope.assembly_version,
                 request_fingerprint=envelope_fingerprint(envelope),
             ))
+            # Each request holds the whole archive up to its entry, so this loop is quadratic in
+            # archive size. Yield between requests so pages, streams, and /healthz keep responding.
+            # An entry written meanwhile is caught by the snapshot comparison below.
+            await asyncio.sleep(0)
 
         report_envelope = llm.build_report_envelope(all_entries, persona_text, model)
         preflight_envelope(report_envelope, limit)

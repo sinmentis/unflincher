@@ -42,14 +42,9 @@ function initEntryPage(doc = document) {
 
   const form = doc.getElementById("entry-chat-composer");
   if (form) {
-    bindComposer(form, async (message) => {
-      const input = doc.getElementById("chat-input");
-      const target = doc.getElementById("chat-stream");
-      await streamInto(form.dataset.endpoint, {message}, target, () => {
-        input.value = "";
-        window.location.reload();
-      });
-    });
+    bindComposer(form, (message) => (
+      sendConversationTurn(form, message, () => window.location.reload())
+    ));
   }
 
   // Segmented control (Body / Reflection / Conversation): a real ARIA tablist with roving

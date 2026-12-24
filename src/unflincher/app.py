@@ -4,6 +4,7 @@ import contextlib
 import logging
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
@@ -26,6 +27,22 @@ from unflincher.templates_env import templates
 from unflincher.worker import BatchWorker
 
 logger = logging.getLogger(__name__)
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+
+# Second layer behind sanitize.py: even if markup slipped through, no inline or remote script could
+# run and nothing could be posted elsewhere. Imported entries may embed remote images, so img-src
+# stays open to web origins.
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' https: http:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+))
 
 
 def _accepts_html(request: Request) -> bool:
@@ -130,7 +147,7 @@ def create_app() -> FastAPI:
             await _llm.shutdown_client()
             conn.close()
 
-    app = FastAPI(title="unflincher", lifespan=lifespan)
+    app = FastAPI(title="unflincher", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     # Routes that need configuration (currently the dash-control token file path) read it from
     # here rather than re-loading the environment per request.
     app.state.settings = settings
@@ -148,14 +165,19 @@ def create_app() -> FastAPI:
         return response
 
     @app.middleware("http")
-    async def private_noindex(request, call_next):
+    async def private_response_headers(request, call_next):
         # Defense in depth only. Cloudflare Access remains the primary access boundary; this
         # header just discourages indexing of the private application if edge auth is ever absent.
         response = await call_next(request)
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        # Pages hold private journal text: no shared cache may keep them, and Back revalidates.
+        response.headers.setdefault("Cache-Control", "private, no-cache")
         return response
 
-    app.mount("/static", StaticFiles(directory="src/unflincher/static"), name="static")
+    app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     app.include_router(timeline.router)
     app.include_router(entry.router)
     app.include_router(report.router)

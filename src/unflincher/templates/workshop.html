@@ -90,7 +90,7 @@
       <div class="workshop-test-controls">
         <label for="test-entry">{{ t("workshop.test_run_label") }}</label>
         <select id="test-entry"{% if not entries %} disabled{% endif %}>
-          {% for entry in entries %}<option value="{{ entry.id }}">{{ entry.title }}</option>{% endfor %}
+          {% for entry in entries %}<option value="{{ entry.id }}">{{ entry.entry_date[:10] }} · {{ entry | entry_label }}</option>{% endfor %}
         </select>
         <button id="run-test" class="button" type="button"{% if not entries %} disabled{% endif %}>{{ t("workshop.test_run_button") }}</button>
       </div>
@@ -105,7 +105,7 @@
               data-saved-label="{{ t('workshop.saved') }}">{{ t("workshop.apply_button") }}</button>
       <div class="workshop-apply-all">
         <p class="workshop-blast-radius">{{ t("workshop.apply_all_scope", count=entries|length) }}</p>
-        <button id="apply-all-btn" class="button button--danger" type="button">{{ t("workshop.apply_all_button") }}</button>
+        <button id="apply-all-btn" class="button button--danger" type="button"{% if not entries %} disabled{% endif %}>{{ t("workshop.apply_all_button") }}</button>
       </div>
     </div>
     <p class="workshop-commit-hint">{{ t("workshop.apply_hint") }}</p>
@@ -119,7 +119,7 @@
     {% include "partials/destructive_confirmation.html" %}
   {% endwith %}
   <template id="loading-state-template">{% include "partials/loading_state.html" %}</template>
-  <div id="regen-progress-holder" class="workshop-progress-holder"></div>
+  <div id="regen-progress-holder" class="workshop-progress-holder">{% if job_id %}{% include "partials/job_progress.html" %}{% endif %}</div>
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/js/workshop.js" defer></script>{% endblock %}

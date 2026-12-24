@@ -15,14 +15,14 @@ TOKEN="${CF_TOKEN:-$(cat ~/.cloudflared/cf_token 2>/dev/null)}"
 API="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/access"
 
 APP_JSON=$(curl -fsS -X POST "$API/apps" \
-  -H "Authorization: ******" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" -H "Content-Type: application/json" \
   -d "{\"name\":\"${UNFLINCHER_DOMAIN}\",\"domain\":\"${UNFLINCHER_DOMAIN}\",\"type\":\"self_hosted\",
        \"session_duration\":\"24h\",\"auto_redirect_to_identity\":false}")
 APP_ID=$(echo "$APP_JSON" | jq -r '.result.id')
 APP_AUD=$(echo "$APP_JSON" | jq -r '.result.aud')
 
 curl -fsS -X POST "$API/apps/${APP_ID}/policies" \
-  -H "Authorization: ******" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ${TOKEN}" -H "Content-Type: application/json" \
   -d "{\"name\":\"Allow ${UNFLINCHER_OPERATOR_EMAIL} via OTP\",\"decision\":\"allow\",\"precedence\":1,
        \"include\":[{\"email\":{\"email\":\"${UNFLINCHER_OPERATOR_EMAIL}\"}}]}" | jq '{policy_id:.result.id}'
 

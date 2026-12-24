@@ -8,7 +8,7 @@ A client that disconnects between the route handler returning the response objec
 sse_starlette ever calling `body_iterator.__anext__()` for the first time skips that `finally`
 entirely -- these tests reproduce that exact race at the raw ASGI layer (not through TestClient,
 which does not give us fine enough control over the disconnect timing) and prove the
-BackgroundTask half of sse_response still runs cleanup in that case."""
+response-level half of sse_response still runs cleanup in that case."""
 import asyncio
 import json as _json
 
@@ -17,6 +17,7 @@ from starlette.requests import Request
 
 import unflincher.llm as llm_module
 from unflincher.routes.sse import sse_response
+from unflincher.routes.turns import MessageRequest
 
 
 async def test_sse_response_runs_cleanup_exactly_once_on_normal_completion():
@@ -38,7 +39,7 @@ async def test_sse_response_runs_cleanup_exactly_once_on_normal_completion():
         await asyncio.sleep(3600)
         return {"type": "http.disconnect"}  # pragma: no cover -- unreachable in this test
 
-    await response({"type": "http"}, receive, send)
+    await response({"type": "http", "method": "POST"}, receive, send)
 
     assert calls == ["cleanup"]
     body_chunks = [m for m in sent if m["type"] == "http.response.body"]
@@ -62,7 +63,7 @@ async def test_sse_response_runs_cleanup_exactly_once_when_body_raises():
         return {"type": "http.disconnect"}  # pragma: no cover
 
     with pytest.raises(RuntimeError, match="boom mid-stream"):
-        await response({"type": "http"}, receive, send)
+        await response({"type": "http", "method": "POST"}, receive, send)
 
     assert calls == ["cleanup"]
 
@@ -86,7 +87,7 @@ async def test_sse_response_supports_an_async_cleanup_callable():
         await asyncio.sleep(3600)
         return {"type": "http.disconnect"}  # pragma: no cover
 
-    await response({"type": "http"}, receive, send)
+    await response({"type": "http", "method": "POST"}, receive, send)
 
     assert calls == ["async-cleanup"]
 
@@ -118,10 +119,10 @@ async def test_sse_response_runs_cleanup_when_client_disconnects_before_body_eve
     async def receive():
         return {"type": "http.disconnect"}
 
-    await response({"type": "http"}, receive, send)
+    await response({"type": "http", "method": "POST"}, receive, send)
 
     assert entered_generator is False  # the generator body never started running at all
-    assert cleanup_calls == [True]  # cleanup still ran exactly once, via the background task
+    assert cleanup_calls == [True]  # cleanup still ran exactly once, via the response-level finally
 
 
 async def test_sse_response_cleanup_runs_at_most_once_on_normal_completion_despite_both_paths_firing():
@@ -145,7 +146,7 @@ async def test_sse_response_cleanup_runs_at_most_once_on_normal_completion_despi
         await asyncio.sleep(3600)
         return {"type": "http.disconnect"}  # pragma: no cover
 
-    await response({"type": "http"}, receive, send)
+    await response({"type": "http", "method": "POST"}, receive, send)
 
     assert calls == ["cleanup"]
 
@@ -186,7 +187,7 @@ async def _drive_disconnect_before_body_ever_iterates(response):
     async def receive():
         return {"type": "http.disconnect"}
 
-    await response({"type": "http"}, receive, send)
+    await response({"type": "http", "method": "POST"}, receive, send)
 
 
 @pytest.fixture(autouse=True)
@@ -225,8 +226,7 @@ async def test_entry_chat_releases_thread_lease_on_disconnect_before_iteration(c
     ).lastrowid
 
     request = _make_json_request(client.app, {"message": "你好"})
-    response = await entry_chat(request, entry_id)
-    assert response.background is not None  # wired to sse_response, not a bare EventSourceResponse
+    response = await entry_chat(request, entry_id, MessageRequest(message="你好"))
 
     await _drive_disconnect_before_body_ever_iterates(response)
 
@@ -249,7 +249,6 @@ async def test_trigger_report_releases_report_lease_on_disconnect_before_iterati
 
     request = _make_json_request(client.app, {})
     response = await trigger_report(request)
-    assert response.background is not None
 
     await _drive_disconnect_before_body_ever_iterates(response)
 
@@ -274,7 +273,6 @@ async def test_workshop_test_run_releases_request_lease_on_disconnect_before_ite
     )
     body = TestRunRequest(entry_id=entry_id, draft_prompt="测试人设", model="test-model")
     response = await workshop_test_run(request, body)
-    assert response.background is not None
 
     await _drive_disconnect_before_body_ever_iterates(response)
 
@@ -295,8 +293,7 @@ async def test_send_new_session_message_releases_lease_and_title_task_on_disconn
     )
 
     request = _make_json_request(client.app, {"message": "随便聊聊"})
-    response = await send_new_session_message(request)
-    assert response.background is not None
+    response = await send_new_session_message(request, MessageRequest(message="随便聊聊"))
 
     await _drive_disconnect_before_body_ever_iterates(response)
 
@@ -324,8 +321,7 @@ async def test_send_session_message_releases_thread_lease_on_disconnect_before_i
     session_id = db.execute("INSERT INTO chat_session (title) VALUES ('t')").lastrowid
 
     request = _make_json_request(client.app, {"message": "继续"})
-    response = await send_session_message(request, session_id)
-    assert response.background is not None
+    response = await send_session_message(request, session_id, MessageRequest(message="继续"))
 
     await _drive_disconnect_before_body_ever_iterates(response)
 

@@ -3,7 +3,12 @@ import asyncio
 import pytest
 
 import unflincher.llm as llm_module
-from unflincher.llm import chat_reply, generate_commentary, generate_report, generate_session_title
+from unflincher.llm import (
+    build_commentary_envelope,
+    build_entry_chat_envelope,
+    build_report_envelope,
+    build_title_envelope,
+)
 from copilot.generated.session_events import (
     AssistantIdleData,
     AssistantMessageDeltaData,
@@ -153,78 +158,51 @@ ENTRIES = [
 ]
 
 
-async def test_generate_commentary_streams_and_never_writes_db(fake_stream):
-    tokens = [t async for t in generate_commentary(ENTRIES[0], ENTRIES, "人设", "test-model")]
-    assert tokens == ["你", "好"]
-
-    system, user_content, model = fake_stream.calls[0]
-    assert "人设" in system
-    assert model == "test-model"
+def test_commentary_request_is_an_as_of_reading_with_score_contract():
+    envelope = build_commentary_envelope(ENTRIES[0], ENTRIES, "人设", "test-model")
+    assert "人设" in envelope.system_content
+    assert envelope.model == "test-model"
     # An Entry Reflection is an as-of reading: the first entry cannot see later writing.
-    assert "第一篇" in user_content
-    assert "第二篇" not in user_content
-    assert '[wellbeing-score]: # "NN"' in system
-    assert "never present the score as therapy, diagnosis, or a clinical assessment" in system
+    assert "第一篇" in envelope.user_content
+    assert "第二篇" not in envelope.user_content
+    assert '[wellbeing-score]: # "NN"' in envelope.system_content
+    assert (
+        "never present the score as therapy, diagnosis, or a clinical assessment"
+        in envelope.system_content
+    )
 
 
-async def test_generate_commentary_for_second_entry_sees_only_prior_and_target_entries(fake_stream):
-    async for _ in generate_commentary(ENTRIES[1], ENTRIES, "人设", "test-model"):
-        pass
-    _, user_content, _ = fake_stream.calls[0]
-    assert "第一篇" in user_content
-    assert "第二篇" in user_content
+def test_commentary_request_for_second_entry_sees_only_prior_and_target_entries():
+    envelope = build_commentary_envelope(ENTRIES[1], ENTRIES, "人设", "test-model")
+    assert "第一篇" in envelope.user_content
+    assert "第二篇" in envelope.user_content
 
 
-async def test_generate_commentary_rejects_noncanonical_archive_order(fake_stream):
+def test_commentary_request_rejects_noncanonical_archive_order():
     with pytest.raises(ValueError, match="canonical chronology"):
-        async for _ in generate_commentary(
-            ENTRIES[0], list(reversed(ENTRIES)), "人设", "test-model"
-        ):
-            pass
-
-    assert fake_stream.calls == []
+        build_commentary_envelope(ENTRIES[0], list(reversed(ENTRIES)), "人设", "test-model")
 
 
-async def test_generate_report_includes_all_entries(fake_stream):
-    async for _ in generate_report(ENTRIES, "人设", "test-model"):
-        pass
-    _, user_content, _ = fake_stream.calls[0]
-    assert "第一篇" in user_content and "第二篇" in user_content
+def test_report_request_includes_all_entries():
+    envelope = build_report_envelope(ENTRIES, "人设", "test-model")
+    assert "第一篇" in envelope.user_content and "第二篇" in envelope.user_content
 
 
-async def test_chat_reply_includes_history_and_latest_commentary(fake_stream):
+def test_entry_chat_request_includes_history_and_latest_commentary():
     history = [{"role": "user", "content": "之前问过"}, {"role": "assistant", "content": "之前答过"}]
-    async for _ in chat_reply(
+    envelope = build_entry_chat_envelope(
         ENTRIES[0], "上次锐评内容", history, "新问题", "人设", "test-model"
-    ):
-        pass
-    system, user_content, _ = fake_stream.calls[0]
-    assert "上次锐评内容" in system or "上次锐评内容" in user_content
-    assert "之前问过" in user_content
-    assert "新问题" in user_content
+    )
+    assert "上次锐评内容" in envelope.system_content
+    assert "之前问过" in envelope.user_content
+    assert "新问题" in envelope.user_content
 
 
-async def _fake_title_tokens(system, user_content, model, *, target_kind=None, target_id=None):
-    for t in ["该", "不", "该", "辞职"]:
-        yield t
-
-
-async def test_generate_session_title_joins_stream_and_strips(monkeypatch):
-    monkeypatch.setattr(llm_module, "stream_completion", _fake_title_tokens)
-    title = await generate_session_title("我是不是该辞职", "gpt-5.4-mini")
-    assert title == "该不该辞职"
-
-
-async def test_generate_session_title_passes_the_requested_model(monkeypatch):
-    seen = {}
-
-    async def _capture(system, user_content, model, *, target_kind=None, target_id=None):
-        seen["model"] = model
-        yield "x"
-
-    monkeypatch.setattr(llm_module, "stream_completion", _capture)
-    await generate_session_title("随便什么", "gpt-5.4-mini")
-    assert seen["model"] == "gpt-5.4-mini"
+def test_title_request_follows_the_language_of_the_message():
+    envelope = build_title_envelope("Should I resign?", "gpt-5.4-mini")
+    assert envelope.model == "gpt-5.4-mini"
+    assert envelope.user_content == "Should I resign?"
+    assert "same language as the message" in envelope.system_content
 
 
 # ---------------------------------------------------------------------------

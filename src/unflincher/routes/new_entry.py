@@ -2,12 +2,33 @@ from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from unflincher.db import get_distinct_entry_days
 from unflincher.sanitize import plain_text_to_safe_html
 from unflincher.templates_env import templates
 
 router = APIRouter()
+
+
+class NewEntryRequest(BaseModel):
+    title: str = ""
+    content: str
+    entry_date: str | None = None
+    # The browser's own timestamp with its UTC offset. Absent from a stale cached page.
+    written_at: str | None = None
+
+
+def _parse_written_at(value: str) -> datetime:
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        parsed = None
+    if parsed is None or parsed.tzinfo is None:
+        raise HTTPException(
+            status_code=400, detail="written_at must be an ISO 8601 timestamp with an offset"
+        )
+    return parsed
 
 
 def _recency_context(db) -> dict:
@@ -19,16 +40,20 @@ def _recency_context(db) -> dict:
     days = get_distinct_entry_days(db)
     if not days:
         return {}
-    today = datetime.now(timezone.utc).date()
+    latest = date.fromisoformat(days[0])
+    # Entry dates are the owner's local dates and this clock is UTC, so ahead of UTC the newest entry
+    # can be dated "tomorrow". Treat it as today rather than counting backwards.
+    today = max(datetime.now(timezone.utc).date(), latest)
     day_set = {date.fromisoformat(d) for d in days}
     streak = 0
-    cursor = today
+    # Yesterday still counts: a streak is not broken until a full day passes without writing.
+    cursor = latest if (today - latest).days <= 1 else today
     while cursor in day_set:
         streak += 1
         cursor -= timedelta(days=1)
     if streak >= 2:
         return {"streak_days": streak}
-    days_since_last = (today - date.fromisoformat(days[0])).days
+    days_since_last = (today - latest).days
     return {"days_since_last": days_since_last}
 
 
@@ -39,12 +64,16 @@ async def new_entry_form(request: Request):
 
 
 @router.post("/new")
-async def create_new_entry(request: Request):
+async def create_new_entry(request: Request, body: NewEntryRequest):
     db = request.app.state.db
-    body = await request.json()
+    if not body.content.strip():
+        raise HTTPException(status_code=400, detail={"reason": "empty_content"})
     now = datetime.now(timezone.utc)
+    # The archive's canonical order compares entry_date text, which starts with local wall-clock
+    # time. Joining a local date to UTC time of day would reverse two entries written on one day.
+    written_at = _parse_written_at(body.written_at) if body.written_at else now
 
-    picked_date_str = body.get("entry_date")
+    picked_date_str = body.entry_date
     if picked_date_str:
         try:
             picked_date = date.fromisoformat(picked_date_str)
@@ -59,20 +88,22 @@ async def create_new_entry(request: Request):
         # picker's legitimate default.
         if picked_date > now.date() + timedelta(days=1):
             raise HTTPException(status_code=400, detail="entry_date cannot be in the future")
-        # Combine the picked DATE with the server's real current time-of-day, so entry_date
+        # Combine the picked DATE with the time of day it was written, so entry_date
         # keeps the exact full-ISO-8601-with-offset format every other row already uses (a bare
         # YYYY-MM-DD would sort lexicographically BEFORE a same-day full timestamp, corrupting
         # same-day ordering relative to other rows -- see the plan's Global Constraints).
-        entry_date = f"{picked_date.isoformat()}T{now.strftime('%H:%M:%S')}+00:00"
+        entry_date = datetime.combine(
+            picked_date, written_at.time(), written_at.tzinfo
+        ).isoformat(timespec="seconds")
     else:
         # Backward compatibility: no entry_date field at all (e.g. a stale cached page from
         # before this change) behaves exactly as it always has.
-        entry_date = now.isoformat()
+        entry_date = written_at.isoformat()
 
-    safe_html = plain_text_to_safe_html(body["content"])
+    safe_html = plain_text_to_safe_html(body.content)
     cur = db.execute(
         "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
         "entry_date, source) VALUES (?, ?, ?, ?, ?, 'manual')",
-        (body["title"], body["content"], safe_html, body["content"], entry_date),
+        (body.title, body.content, safe_html, body.content, entry_date),
     )
     return JSONResponse({"entry_id": cur.lastrowid})

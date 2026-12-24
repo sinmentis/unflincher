@@ -1,6 +1,6 @@
 """LLM orchestration. Every generation path (real per-entry commentary, aggregate report,
 both chat surfaces, and the prompt-workshop test-run preview) goes through the SAME
-generate_* functions here with the SAME context-assembly logic — this module never writes
+prepare_*_request functions here with the SAME context-assembly logic — this module never writes
 to the database. Persisting a generation (or not, for test-run) is entirely the caller's
 responsibility (see Task 9's route and Task 13's worker vs. Task 12's test-run route)."""
 import asyncio
@@ -225,13 +225,17 @@ class TransportStalledError(RuntimeError):
     been yielded yet), same bucket as ProcessExitedError/ConnectionError/OSError."""
 
 
+class EmptyCompletionError(RuntimeError):
+    """The model finished without producing any visible text. Never retried here and never stored:
+    a blank row would otherwise become the current Life Report or reply and hide the real one."""
+
+
 async def stream_completion_envelope(envelope: RequestEnvelope) -> AsyncIterator[str]:
     """Stream one completion token-by-token via the GitHub Copilot SDK, from the EXACT prepared
     RequestEnvelope a caller already built (and, for any real generation path, already preflighted
     — see context_budget.preflight_envelope). This is the ONLY place the whole app talks to an
-    LLM; every other entry point in this module (stream_completion, generate_from_prepared, and
-    every generate_*/chat_* convenience wrapper below) funnels through here, and every SDK kwarg
-    below is derived FROM the envelope's own fields — never reconstructed from separate strings —
+    LLM; both other entry points in this module (stream_completion and generate_from_prepared)
+    funnel through here, and every SDK kwarg below is derived FROM the envelope's own fields — never reconstructed from separate strings —
     so a caller can never observe a smaller proxy at preflight time than what the model actually
     receives.
 
@@ -279,6 +283,7 @@ async def stream_completion_envelope(envelope: RequestEnvelope) -> AsyncIterator
             unsubscribe = None
             session_id: str | None = None
             yielded_any = False
+            saw_text = False
             try:
                 session = await client.create_session(
                     model=envelope.model,
@@ -323,10 +328,15 @@ async def stream_completion_envelope(envelope: RequestEnvelope) -> AsyncIterator
                     if isinstance(data, AssistantMessageDeltaData):
                         if data.delta_content:
                             yielded_any = True
+                            saw_text = saw_text or not data.delta_content.isspace()
                             yield data.delta_content
                     elif isinstance(data, SessionErrorData):
                         raise ModelSessionError(f"Copilot SDK session error: {data.message}")
                     elif isinstance(data, AssistantIdleData):
+                        if not saw_text:
+                            raise EmptyCompletionError(
+                                f"model {envelope.model!r} finished without returning any text"
+                            )
                         break
                     # Ignore everything else (reasoning/lifecycle/etc.) and keep reading.
                 return  # success — do not fall through to the retry loop
@@ -404,8 +414,7 @@ def _entries_through_target(entry: dict, all_entries: list[dict]) -> list[dict]:
 
 # ---------------------------------------------------------------------------
 # Request assembly (pure, no I/O) — the ONE place system/user content is built for each
-# generation path. Every generate_*/chat_* convenience wrapper AND every prepare_*_request
-# preflight-integrated function below is built on these same functions, so preflight and real
+# generation path. Every prepare_*_request preflight-integrated function below is built on these same functions, so preflight and real
 # generation can never see different content for the same logical call.
 # ---------------------------------------------------------------------------
 
@@ -452,7 +461,9 @@ def general_chat_content(
 
 
 _TITLE_SYSTEM_PROMPT = (
-    "用不超过10个汉字概括这条消息想聊的主题，只输出主题本身，不要标点、不要解释、不要引号。"
+    "Summarize what this message wants to discuss as a short title, in the same language as the "
+    "message. Use at most 6 words, or at most 10 characters for Chinese, Japanese, or Korean. "
+    "Output only the title, with no punctuation, explanation, or quotation marks."
 )
 
 
@@ -541,54 +552,6 @@ async def prepare_general_chat_request(
 async def prepare_title_request(first_message: str, model: str) -> PreparedRequest:
     return await _prepare(build_title_envelope(first_message, model))
 
-
-# ---------------------------------------------------------------------------
-# Convenience generation wrappers (no preflight) — kept for callers that intentionally skip
-# preflight (none of this app's real user-facing paths should; see routes/worker for the
-# preflight-integrated prepare_*_request + generate_from_prepared path each of them uses).
-# ---------------------------------------------------------------------------
-
-async def generate_commentary(
-    entry: dict, all_entries: list[dict], persona_text: str, model: str
-) -> AsyncIterator[str]:
-    system, user_content = commentary_content(entry, all_entries, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="entry_commentary", target_id=entry["id"]):
-        yield token
-
-
-async def generate_report(all_entries: list[dict], persona_text: str, model: str) -> AsyncIterator[str]:
-    system, user_content = report_content(all_entries, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="aggregate_report"):
-        yield token
-
-
-async def chat_reply(
-    entry_context: dict, commentary_text: str | None, history: list[dict],
-    user_message: str, persona_text: str, model: str,
-) -> AsyncIterator[str]:
-    system, user_content = entry_chat_content(entry_context, commentary_text, history, user_message, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="entry_chat", target_id=entry_context["id"]):
-        yield token
-
-
-async def general_chat_reply(
-    all_entries: list[dict], history: list[dict], user_message: str, persona_text: str, model: str,
-) -> AsyncIterator[str]:
-    system, user_content = general_chat_content(all_entries, history, user_message, persona_text)
-    async for token in stream_completion(system, user_content, model, target_kind="general_chat"):
-        yield token
-
-
-async def generate_session_title(first_message: str, model: str) -> str:
-    """One-shot title generation for a newly (lazily) created chat session, used by
-    routes/chat.py. Reuses stream_completion — the same seam every other generation path goes
-    through — rather than a separate LLM entry point; the caller just joins the chunks since a
-    short title has no benefit from token-by-token streaming to the browser."""
-    system, user_content = title_content(first_message)
-    chunks = [
-        t async for t in stream_completion(system, user_content, model, target_kind="conversation_title")
-    ]
-    return "".join(chunks).strip()
 
 
 async def list_available_models() -> list[tuple[str, str]]:

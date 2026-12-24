@@ -127,7 +127,7 @@ class BatchWorker:
                 limit_error = exc
 
             if recovering:
-                refusal_reason = self._validate_recovered_items(
+                refusal_reason = await self._validate_recovered_items(
                     job_id, prompt_version_id, persona_text, model, all_entries,
                     current_limit, limit_error,
                 )
@@ -207,7 +207,7 @@ class BatchWorker:
             self.conn.execute("ROLLBACK")
             raise
 
-    def _validate_recovered_items(
+    async def _validate_recovered_items(
         self, job_id, prompt_version_id, persona_text, model, all_entries, current_limit, limit_error,
     ) -> str | None:
         """Read-only recovery-only validation pass (see run_job's `recovering` kwarg). Performs
@@ -238,6 +238,7 @@ class BatchWorker:
                     envelope = llm.build_report_envelope(all_entries, persona_text, model)
                 self._verify_envelope_matches_item(envelope, item)
                 preflight_envelope(envelope, current_limit)
+                await asyncio.sleep(0)  # see regen_enqueue: rebuilding every request is slow
             except Exception as exc:
                 return f"item {item['id']} ({item['target_type']}) failed recovery validation: {exc}"
         return None

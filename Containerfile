@@ -19,9 +19,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends sqlite3 tini \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY pyproject.toml ./
+COPY pyproject.toml constraints.txt ./
 COPY src ./src
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir -c constraints.txt .
 
 # Bake the Copilot CLI runtime into the image at build time so a fresh container doesn't fetch
 # it from GitHub Releases on first request (avoids that network dependency + latency spike),

@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here. This project follows semantic versioning.
 
+## Unreleased
+
+- Fixed the order of entries written on the same day. Each entry now keeps the writer's local time,
+  so an Entry Reflection cannot see an entry written later that day.
+- A model reply with no text is now a failure. It is no longer stored as a blank reflection, reply,
+  or Life Report.
+- Resending a failed Conversation message continues the same turn and the same Conversation. The
+  message appears at once and returns to the composer if the reply fails.
+- Repeating an archive import adds only new entries. A row without a usable date stops the import
+  before anything is written.
+- Regenerating a large Journal Archive no longer blocks other requests while it is prepared.
+- Reopening Prompt Workshop shows a batch that is still running or has failed items to retry.
+- Entries without a title show their opening words. Record times use the reader's time zone. The
+  chosen language is remembered for a year.
+- Added a Content-Security-Policy and related response headers.
+- Pinned the dependency versions used by CI and the container image, and packaged the templates and
+  static files with the application.
+- Fixed the Cloudflare Access bootstrap script, which did not send its API token.
+
 ## 0.2.0 (2026-07-16)
 
 - Repositioned Unflincher as an evidence-grounded AI reflection partner for people with years of

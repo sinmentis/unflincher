@@ -13,7 +13,7 @@ values are injected by the Quadlet unit's `Environment=` and `Secret=` directive
 | Variable | Default | Description |
 |---|---|---|
 | `UNFLINCHER_DB` | `unflincher.dev.db` | SQLite database file path |
-| `UNFLINCHER_LLM_MODEL` | `claude-sonnet-4.6` | Default model for the active Perspective |
+| `UNFLINCHER_LLM_MODEL` | `claude-sonnet-4.6` | Model used by the deployment probe. The app itself uses the model saved in Prompt Workshop |
 | `UNFLINCHER_BATCH_CONCURRENCY` | `3` | Max concurrent items when regenerating all Entry Reflections |
 | `UNFLINCHER_LLM_CONCURRENCY` | `4` | Max concurrent model sessions on the shared Copilot client |
 | `UNFLINCHER_CF_TEAM_DOMAIN` | empty | Cloudflare Access team name, short form without the `.cloudflareaccess.com` suffix |
@@ -24,9 +24,8 @@ values are injected by the Quadlet unit's `Environment=` and `Secret=` directive
 | `UNFLINCHER_REVISION` | `development` | Image revision returned by `/healthz`; release images bake the exact commit SHA |
 | `UNFLINCHER_VERSION` | installed package version | Version returned by `/healthz`; release images bake the release version |
 
-`UNFLINCHER_LLM_MODEL` and `UNFLINCHER_LLM_CONCURRENCY` are also read in `src/unflincher/llm.py`,
-which drives every generation path through one shared Copilot client and bounds how many model
-sessions run on it at once.
+`UNFLINCHER_LLM_CONCURRENCY` is read in `src/unflincher/llm.py`, which drives every generation path
+through one shared Copilot client and bounds how many model sessions run on it at once.
 
 ## Perspective behavior
 

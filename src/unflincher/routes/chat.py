@@ -9,14 +9,16 @@ message -- see db.entry_thread_key/conversation_thread_key/acquire_lease -- and 
 the stream ends, success or failure. A new general Conversation uses a temporary request-scoped
 lease during preflight, then converts that SAME lease to conversation:<session_id> in one atomic
 transaction with the session/message creation (see
-db.create_general_chat_session_and_convert_lease) -- never a separate convert_lease_target() call."""
+db.create_general_chat_session_and_convert_lease)."""
 import asyncio
 import contextlib
 import json
 import logging
 from datetime import datetime, timezone
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
 
 from unflincher import llm
 from unflincher.context_budget import ContextTooLargeError, ModelLimitsUnavailableError
@@ -42,6 +44,7 @@ from unflincher.i18n import t
 from unflincher.perspectives import display_name_key
 from unflincher.routes.errors import generation_safety_http_exception
 from unflincher.routes.sse import sse_response
+from unflincher.routes.turns import MessageRequest, NonBlankText, split_unanswered_turn
 from unflincher.sanitize import render_ai_markdown
 from unflincher.templates_env import get_current_language, templates
 
@@ -50,6 +53,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 _TITLE_MODEL = "gpt-5.4-mini"
+_TITLE_GRACE_SECONDS = 5.0
+_TITLE_MAX_CHARACTERS = 80
+
+
+class RenameRequest(BaseModel):
+    # Matches the rename field's maxlength in partials/chat_sidebar.html.
+    title: Annotated[NonBlankText, Field(max_length=160)]
 
 
 def _date_title() -> str:
@@ -105,8 +115,8 @@ async def _generate_title_or_none(db, owner_token: str, first_message: str) -> s
         except Exception:
             logger.info("session title generation failed after preflight", exc_info=True)
             return None
-        text = "".join(chunks).strip()
-        return text or None
+        text = " ".join("".join(chunks).split())
+        return text[:_TITLE_MAX_CHARACTERS] or None
     finally:
         release_lease(db, lease_id)
 
@@ -155,12 +165,11 @@ async def chat_session_view(request: Request, session_id: int):
 
 
 @router.post("/chat/{session_id}/rename")
-async def chat_rename(request: Request, session_id: int):
+async def chat_rename(request: Request, session_id: int, body: RenameRequest):
     db = request.app.state.db
     if get_chat_session(db, session_id) is None:
         raise HTTPException(status_code=404, detail="session not found")
-    body = await request.json()
-    rename_chat_session(db, session_id, body["title"])
+    rename_chat_session(db, session_id, body.title.strip())
     return {"ok": True}
 
 
@@ -180,7 +189,7 @@ async def chat_delete(request: Request, session_id: int):
 
 
 @router.post("/chat/message")
-async def send_new_session_message(request: Request):
+async def send_new_session_message(request: Request, body: MessageRequest):
     """Lazy-creation entry point. Acquires a temporary request-scoped lease (see
     db.new_request_lease_key) BEFORE preparing or preflighting anything (the ONLY permitted
     preflight write for a brand-new thread); only after preflight succeeds does
@@ -199,8 +208,7 @@ async def send_new_session_message(request: Request):
     stream completes normally, fails partway, or the client disconnects even before the SSE body
     ever starts iterating."""
     db = request.app.state.db
-    body = await request.json()
-    user_message = body["message"]
+    user_message = body.message
     owner_token = request.app.state.owner_token
 
     try:
@@ -234,6 +242,9 @@ async def send_new_session_message(request: Request):
     title_task = asyncio.create_task(_generate_title_or_none(db, owner_token, user_message))
 
     async def event_stream():
+        # Sent before the first token so that a browser whose reply fails can retry inside this
+        # session instead of creating another one.
+        yield {"event": "session", "data": json.dumps({"session_id": session_id})}
         chunks = []
         async for token in llm.generate_from_prepared(prepared):
             chunks.append(token)
@@ -244,7 +255,9 @@ async def send_new_session_message(request: Request):
             "VALUES ('general', ?, 'assistant', ?, ?)",
             (session_id, full_text, model),
         )
-        generated = await title_task
+        # The reply is already stored, so wait only briefly for a slow title. _cleanup cancels it.
+        await asyncio.wait({title_task}, timeout=_TITLE_GRACE_SECONDS)
+        generated = title_task.result() if title_task.done() else None
         final_title = initial_title
         if generated:
             final_title = f"{initial_title} · {generated}"
@@ -272,7 +285,7 @@ async def send_new_session_message(request: Request):
 
 
 @router.post("/chat/{session_id}/message")
-async def send_session_message(request: Request, session_id: int):
+async def send_session_message(request: Request, session_id: int, body: MessageRequest):
     """Acquires the stable per-session thread lease BEFORE reading history or writing any
     message (a concurrent turn on the same session gets a no-write 409), THEN re-checks that the
     session still exists. The lease itself closes the TOCTOU window: delete_chat_session() also
@@ -284,8 +297,7 @@ async def send_session_message(request: Request, session_id: int):
     turn. The lease is always released once the stream ends, success or failure -- and also if
     the client disconnects before the stream ever begins (see routes/sse.py's sse_response)."""
     db = request.app.state.db
-    body = await request.json()
-    user_message = body["message"]
+    user_message = body.message
 
     try:
         lease_id = acquire_lease(
@@ -303,7 +315,7 @@ async def send_session_message(request: Request, session_id: int):
         history_rows = db.execute(
             "SELECT role, content FROM chat_message WHERE session_id = ? ORDER BY id", (session_id,)
         ).fetchall()
-        history = [{"role": r["role"], "content": r["content"]} for r in history_rows]
+        history, already_stored = split_unanswered_turn(history_rows, user_message)
 
         active_prompt = get_active_prompt(db)
         model = active_prompt["model"]
@@ -314,10 +326,12 @@ async def send_session_message(request: Request, session_id: int):
         except (ContextTooLargeError, ModelLimitsUnavailableError) as exc:
             raise generation_safety_http_exception(exc) from exc
 
-        db.execute(
-            "INSERT INTO chat_message (thread_kind, session_id, role, content) VALUES ('general', ?, 'user', ?)",
-            (session_id, user_message),
-        )
+        if not already_stored:
+            db.execute(
+                "INSERT INTO chat_message (thread_kind, session_id, role, content) "
+                "VALUES ('general', ?, 'user', ?)",
+                (session_id, user_message),
+            )
     except Exception:
         release_lease(db, lease_id)
         raise

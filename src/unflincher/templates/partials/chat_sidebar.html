@@ -11,7 +11,7 @@
         <span class="session-title">{{ s.title }}</span>
         <span class="session-meta">
           <span class="session-message-count">{{ t("chat_sidebar.message_count", count=s.message_count) }}</span>
-          <time datetime="{{ s.updated_at }}">{{ s.updated_at[:10] }} {{ s.updated_at[11:16] }}</time>
+          <time datetime="{{ s.updated_at | utc_iso }}" data-local="datetime">{{ s.updated_at[:10] }} {{ s.updated_at[11:16] }}</time>
         </span>
       </a>
       <button type="button" class="session-action" data-rename-session="{{ s.id }}"

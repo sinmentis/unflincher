@@ -103,6 +103,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': "That model isn't available right now. Choose another model.",
         'app_js.model_catalog_outage': "Couldn't verify the model list. Try again in a moment, or keep the current model.",
         'app_js.empty_instructions': "Instructions can't be empty.",
+        'app_js.maintenance_locked': 'Unflincher is being updated. Try again in a few minutes.',
         'app_js.context_too_large': (
             'This request is too large: about {estimated} tokens, but the selected model '
             'allows up to {limit}.'
@@ -207,6 +208,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
              'app_js.unsupported_model': '该模型目前不可用，请选择其他模型。',
              'app_js.model_catalog_outage': '无法确认模型列表，请稍后重试，或继续使用当前模型。',
              'app_js.empty_instructions': '说明内容不能为空。',
+             'app_js.maintenance_locked': 'Unflincher 正在更新，请几分钟后重试。',
              'app_js.context_too_large': '此次请求过大：约 {estimated} 个 token，但所选模型上限为 {limit}。',
              'app_js.context_too_large_actions': '请选择上下文窗口更大的模型，或减少归档条目或对话历史后重试。',
              'workshop.test_run_button': '试跑',
@@ -305,6 +307,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'このモデルは現在利用できません。別のモデルを選択してください。',
         'app_js.model_catalog_outage': 'モデル一覧を確認できませんでした。しばらくして再試行するか、現在のモデルのまま続けてください。',
         'app_js.empty_instructions': '指示を空にすることはできません。',
+        'app_js.maintenance_locked': 'Unflincher を更新しています。数分後にもう一度お試しください。',
         'app_js.context_too_large': 'このリクエストは大きすぎます：約 {estimated} トークンですが、選択したモデルの上限は {limit} です。',
         'app_js.context_too_large_actions': 'コンテキストウィンドウがより大きいモデルを選ぶか、アーカイブや会話履歴を減らしてから再試行してください。',
         'workshop.test_run_button': '実行',
@@ -403,6 +406,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': '현재 이 모델을 사용할 수 없습니다. 다른 모델을 선택하세요.',
         'app_js.model_catalog_outage': '모델 목록을 확인할 수 없습니다. 잠시 후 다시 시도하거나 현재 모델을 유지하세요.',
         'app_js.empty_instructions': '지침을 비워둘 수 없습니다.',
+        'app_js.maintenance_locked': 'Unflincher를 업데이트하고 있습니다. 몇 분 후에 다시 시도하세요.',
         'app_js.context_too_large': '요청이 너무 큽니다: 약 {estimated} 토큰이지만 선택한 모델의 한도는 {limit}입니다.',
         'app_js.context_too_large_actions': '컨텍스트 창이 더 큰 모델을 선택하거나 아카이브 또는 대화 기록을 줄인 후 다시 시도하세요.',
         'workshop.test_run_button': '테스트 실행',
@@ -503,6 +507,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Ese modelo no está disponible ahora. Elige otro modelo.',
         'app_js.model_catalog_outage': 'No se pudo verificar la lista de modelos. Inténtalo de nuevo en un momento o mantén el modelo actual.',
         'app_js.empty_instructions': 'Las instrucciones no pueden estar vacías.',
+        'app_js.maintenance_locked': 'Unflincher se está actualizando. Inténtalo de nuevo en unos minutos.',
         'app_js.context_too_large': (
             'Esta solicitud es demasiado grande: unos {estimated} tokens, pero el modelo '
             'seleccionado permite hasta {limit}.'
@@ -610,6 +615,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': "Ce modèle n'est pas disponible pour le moment. Choisissez un autre modèle.",
         'app_js.model_catalog_outage': 'Impossible de vérifier la liste des modèles. Réessayez dans un instant ou conservez le modèle actuel.',
         'app_js.empty_instructions': 'Les instructions ne peuvent pas être vides.',
+        'app_js.maintenance_locked': 'Unflincher est en cours de mise à jour. Réessayez dans quelques minutes.',
         'app_js.context_too_large': (
             'Cette requête est trop volumineuse : environ {estimated} jetons, mais le modèle '
             'sélectionné autorise jusqu\'à {limit}.'
@@ -716,6 +722,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Dieses Modell ist derzeit nicht verfügbar. Wähle ein anderes Modell.',
         'app_js.model_catalog_outage': 'Die Modellliste konnte nicht geprüft werden. Versuche es gleich noch einmal oder behalte das aktuelle Modell.',
         'app_js.empty_instructions': 'Anweisungen dürfen nicht leer sein.',
+        'app_js.maintenance_locked': 'Unflincher wird gerade aktualisiert. Versuche es in ein paar Minuten erneut.',
         'app_js.context_too_large': (
             'Diese Anfrage ist zu groß: etwa {estimated} Token, aber das gewählte Modell '
             'erlaubt bis zu {limit}.'
@@ -822,6 +829,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Эта модель сейчас недоступна. Выберите другую модель.',
         'app_js.model_catalog_outage': 'Не удалось проверить список моделей. Повторите попытку позже или оставьте текущую модель.',
         'app_js.empty_instructions': 'Инструкции не могут быть пустыми.',
+        'app_js.maintenance_locked': 'Unflincher обновляется. Повторите попытку через несколько минут.',
         'app_js.context_too_large': (
             'Этот запрос слишком большой: около {estimated} токенов, но выбранная модель '
             'допускает до {limit}.'
@@ -928,6 +936,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {'en': {'nav.title': 'Unflincher: Refl
         'app_js.unsupported_model': 'Esse modelo não está disponível agora. Escolha outro modelo.',
         'app_js.model_catalog_outage': 'Não foi possível verificar a lista de modelos. Tente novamente em instantes ou mantenha o modelo atual.',
         'app_js.empty_instructions': 'As instruções não podem ficar vazias.',
+        'app_js.maintenance_locked': 'O Unflincher está sendo atualizado. Tente novamente em alguns minutos.',
         'app_js.context_too_large': (
             'Esta solicitação é muito grande: cerca de {estimated} tokens, mas o modelo '
             'selecionado permite até {limit}.'
@@ -1016,6 +1025,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count}-day writing streak",
         "new_entry.days_since_last_label": "Last entry {count} days ago",
         "new_entry.word_count_label": "{count} words",
+        "new_entry.content_required": "Write something before saving.",
         "workshop.apply_all_scope": "{count} Entry Reflections + the Life Report",
         "entry.tab_reflection": "Reflection",
         "entry.segmented_aria": "Entry sections",
@@ -1087,6 +1097,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "连续写作 {count} 天",
         "new_entry.days_since_last_label": "上次记录是 {count} 天前",
         "new_entry.word_count_label": "{count} 字",
+        "new_entry.content_required": "请先写点内容再保存。",
         "workshop.apply_all_scope": "{count} 篇日记反思 + 综合人生报告",
         "entry.tab_reflection": "反思",
         "entry.segmented_aria": "日记分区",
@@ -1158,6 +1169,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count}日連続で記入",
         "new_entry.days_since_last_label": "前回の記入から {count} 日",
         "new_entry.word_count_label": "{count} 文字",
+        "new_entry.content_required": "本文を入力してから保存してください。",
         "workshop.apply_all_scope": "日記の振り返り {count} 件 + 人生レポート",
         "entry.tab_reflection": "振り返り",
         "entry.segmented_aria": "日記のセクション",
@@ -1229,6 +1241,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count}일 연속 작성",
         "new_entry.days_since_last_label": "마지막 기록 {count}일 전",
         "new_entry.word_count_label": "{count}자",
+        "new_entry.content_required": "내용을 입력한 후 저장하세요.",
         "workshop.apply_all_scope": "일기 성찰 {count}개 + 인생 리포트",
         "entry.tab_reflection": "성찰",
         "entry.segmented_aria": "일기 섹션",
@@ -1300,6 +1313,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Racha de {count} días escribiendo",
         "new_entry.days_since_last_label": "Última entrada hace {count} días",
         "new_entry.word_count_label": "{count} palabras",
+        "new_entry.content_required": "Escribe algo antes de guardar.",
         "workshop.apply_all_scope": "{count} Reflexiones de entradas + el Informe de vida",
         "entry.tab_reflection": "Reflexión",
         "entry.segmented_aria": "Secciones de la entrada",
@@ -1371,6 +1385,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Série de {count} jours d'écriture",
         "new_entry.days_since_last_label": "Dernière entrée il y a {count} jours",
         "new_entry.word_count_label": "{count} mots",
+        "new_entry.content_required": "Écrivez quelque chose avant d'enregistrer.",
         "workshop.apply_all_scope": "{count} Réflexions sur les entrées + le Rapport de vie",
         "entry.tab_reflection": "Réflexion",
         "entry.segmented_aria": "Sections de l'entrée",
@@ -1442,6 +1457,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "{count} Tage in Folge geschrieben",
         "new_entry.days_since_last_label": "Letzter Eintrag vor {count} Tagen",
         "new_entry.word_count_label": "{count} Wörter",
+        "new_entry.content_required": "Schreibe etwas, bevor du speicherst.",
         "workshop.apply_all_scope": "{count} Eintragsreflexionen + der Lebensbericht",
         "entry.tab_reflection": "Reflexion",
         "entry.segmented_aria": "Eintragsabschnitte",
@@ -1513,6 +1529,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Пишете {count} дней подряд",
         "new_entry.days_since_last_label": "Последняя запись {count} дн. назад",
         "new_entry.word_count_label": "{count} слов",
+        "new_entry.content_required": "Напишите что-нибудь перед сохранением.",
         "workshop.apply_all_scope": "{count} рефлексий записей + Отчёт о жизни",
         "entry.tab_reflection": "Рефлексия",
         "entry.segmented_aria": "Разделы записи",
@@ -1584,6 +1601,7 @@ UI_REDESIGN_TRANSLATIONS = {
         "new_entry.streak_label": "Sequência de {count} dias escrevendo",
         "new_entry.days_since_last_label": "Última entrada há {count} dias",
         "new_entry.word_count_label": "{count} palavras",
+        "new_entry.content_required": "Escreva algo antes de salvar.",
         "workshop.apply_all_scope": "{count} Reflexões de entradas + o Relatório de vida",
         "entry.tab_reflection": "Reflexão",
         "entry.segmented_aria": "Seções da entrada",

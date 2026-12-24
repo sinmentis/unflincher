@@ -1,6 +1,12 @@
-function localDateString(date) {
+// The writer's own clock with its UTC offset, e.g. 2026-07-11T09:30:00+12:00. toISOString() would
+// convert to UTC, and the archive orders entries written on one day by this local time.
+function localIsoTimestamp(date) {
   const pad = (value) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const offset = -date.getTimezoneOffset();
+  const sign = offset < 0 ? "-" : "+";
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  return `${day}T${time}${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
 }
 
 function computeWordCount(text) {
@@ -66,27 +72,43 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
   }
 
   let saveTimer = null;
+  const flushDraft = () => {
+    if (saveTimer === null) return;
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
+    saveDraft(storage, {
+      date: dateInput.value,
+      title: titleInput.value,
+      content: contentInput.value,
+    });
+    draftStatus.textContent = form.dataset.draftSaved;
+  };
   const scheduleSave = () => {
     draftStatus.textContent = form.dataset.draftSaving;
     window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(() => {
-      saveDraft(storage, {
-        date: dateInput.value,
-        title: titleInput.value,
-        content: contentInput.value,
-      });
-      draftStatus.textContent = form.dataset.draftSaved;
-    }, 500);
+    saveTimer = window.setTimeout(flushDraft, 500);
   };
+  window.addEventListener("pagehide", flushDraft);
   [dateInput, titleInput, contentInput].forEach((field) => field.addEventListener("input", scheduleSave));
+
+  // Going back to a page the browser kept in memory would show the saved text in a locked form.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && form.dataset.busy === "1") window.location.reload();
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (form.dataset.busy === "1") return;
     clearNotice(notice);
     dateError.hidden = true;
+    if (!contentInput.value.trim()) {
+      setNotice(notice, form.dataset.contentRequired, "failed");
+      contentInput.focus();
+      return;
+    }
     form.dataset.busy = "1";
     submit.disabled = true;
+    let saved = false;
     try {
       const response = await fetch("/new", {
         method: "POST",
@@ -95,6 +117,7 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
           title: titleInput.value,
           content: contentInput.value,
           entry_date: dateInput.value,
+          written_at: localIsoTimestamp(new Date()),
         }),
       });
       if (!response.ok) {
@@ -107,15 +130,21 @@ function initNewEntryPage(doc = document, storage = window.localStorage) {
         setNotice(notice, message, "failed");
         return;
       }
+      // Stored from here on. The form stays locked while the browser navigates, because a second
+      // submission would store the entry twice.
+      saved = true;
       const {entry_id: entryId} = await response.json();
       window.clearTimeout(saveTimer);
+      saveTimer = null;
       clearDraft(storage);
       window.location.href = `/entry/${entryId}`;
     } catch {
       setNotice(notice, form.dataset.requestFailed, "failed");
     } finally {
-      delete form.dataset.busy;
-      submit.disabled = false;
+      if (!saved) {
+        delete form.dataset.busy;
+        submit.disabled = false;
+      }
     }
   });
 }
@@ -123,5 +152,5 @@ if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", () => initNewEntryPage(document));
 }
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = {localDateString, computeWordCount, initNewEntryPage};
+  module.exports = {localIsoTimestamp, computeWordCount, initNewEntryPage};
 }

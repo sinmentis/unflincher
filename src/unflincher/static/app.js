@@ -108,6 +108,12 @@ function stableErrorNoticeMessage(detail, fallbackMessage) {
   if (detail.reason === "empty_instructions") {
     return UI_MESSAGES.emptyInstructions || fallbackMessage;
   }
+  if (detail.reason === "target_busy") {
+    return UI_MESSAGES.busy || fallbackMessage;
+  }
+  if (detail.reason === "maintenance_locked") {
+    return UI_MESSAGES.maintenance || fallbackMessage;
+  }
   return fallbackMessage;
 }
 
@@ -136,7 +142,7 @@ function keepStreamVisible(targetEl, {force = false} = {}) {
   }
 }
 
-async function streamInto(url, body, targetEl, onDone, onError) {
+async function streamInto(url, body, targetEl, onDone, onError, {onSession} = {}) {
   // Re-entrancy guard: the CSS-only "disable while streaming" treatment
   // (main:has([data-streaming="1"]) #trigger-btn { pointer-events: none }) only blocks MOUSE
   // clicks -- it does nothing against a keyboard Enter/Space on the still-focused button, or any
@@ -180,6 +186,8 @@ async function streamInto(url, body, targetEl, onDone, onError) {
         if (ev === "token") {
           targetEl.textContent += data;
           keepStreamVisible(targetEl);
+        } else if (ev === "session") {
+          onSession?.(JSON.parse(data));
         } else if (ev === "error") {
           throw new Error("server ended the stream with an error event");
         } else if (ev === "done") {
@@ -304,8 +312,41 @@ function clearNotice(element) {
 }
 
 // Enter submits, Shift+Enter inserts a newline, and an IME composition keystroke never submits.
+// Safari ends the composition before it reports the Enter that accepted a candidate, so there
+// isComposing is already false and only the legacy key code 229 identifies the keystroke.
 function shouldSubmitComposer(event) {
-  return event.key === "Enter" && !event.shiftKey && !event.isComposing;
+  return event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229;
+}
+
+function padTwo(value) {
+  return String(value).padStart(2, "0");
+}
+
+function localDateString(date) {
+  return `${date.getFullYear()}-${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`;
+}
+
+function localTimeString(date) {
+  return `${padTwo(date.getHours())}:${padTwo(date.getMinutes())}`;
+}
+
+// The server stores and renders record times in UTC and cannot know the reader's time zone.
+// Entry dates are the owner's own calendar dates and must never carry data-local.
+function localizeTimes(root = document) {
+  root.querySelectorAll("time[data-local]").forEach((element) => {
+    const date = new Date(element.dateTime);
+    if (Number.isNaN(date.getTime())) return;
+    const parts = {
+      date: localDateString(date),
+      time: localTimeString(date),
+      datetime: `${localDateString(date)} ${localTimeString(date)}`,
+    };
+    element.textContent = parts[element.dataset.local] || element.textContent;
+  });
+}
+
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("DOMContentLoaded", () => localizeTimes(document));
 }
 
 // Wires an auto-growing chat composer: the textarea grows to a 192px cap, Enter submits via the
@@ -339,6 +380,61 @@ function bindComposer(form, onSubmit) {
   });
 }
 
+// Mirrors the server-rendered article in entry_detail.html and chat_session.html. The page reloads
+// after a completed reply, which replaces this with the stored turn.
+function createUserTurn(message, doc = document) {
+  const article = doc.createElement("article");
+  article.className = "conversation-message is-user";
+  const stamp = doc.createElement("div");
+  stamp.className = "message-stamp";
+  const author = doc.createElement("span");
+  author.textContent = UI_MESSAGES.me || "";
+  const time = doc.createElement("time");
+  const now = new Date();
+  time.dateTime = now.toISOString();
+  time.textContent = localTimeString(now);
+  stamp.append(author, time);
+  const copy = doc.createElement("div");
+  copy.className = "message-copy";
+  copy.textContent = message;
+  article.append(stamp, copy);
+  return article;
+}
+
+// Sends one Conversation turn for either composer. The message moves into the thread at once. If
+// the reply fails it returns to the composer, unless something new was typed there meanwhile, and
+// sending the same text again continues the turn the server already stored.
+async function sendConversationTurn(form, message, onDone) {
+  const input = form.querySelector("textarea");
+  const thread = document.getElementById("chat-thread");
+  const target = document.getElementById(form.dataset.streamTarget);
+  const setDraft = (value) => {
+    input.value = value;
+    input.dispatchEvent(new Event("input"));
+  };
+
+  const failed = thread.querySelector("[data-failed-turn]");
+  if (failed) {
+    if (failed.dataset.failedTurn === message) failed.remove();
+    else delete failed.dataset.failedTurn;
+  }
+  const turn = createUserTurn(message);
+  thread.insertBefore(turn, target.parentNode === thread ? target : null);
+  setDraft("");
+
+  await streamInto(form.dataset.endpoint, {message}, target, onDone, (error) => {
+    // An HTTP refusal happens before the server stores anything.
+    if (error instanceof StreamRequestError) turn.remove();
+    else turn.dataset.failedTurn = message;
+    if (!input.value) setDraft(message);
+  }, {
+    onSession: ({session_id: sessionId}) => {
+      form.dataset.endpoint = `/chat/${sessionId}/message`;
+      window.history.replaceState(window.history.state, "", `/chat/${sessionId}`);
+    },
+  });
+}
+
 // Exposed for Node-based unit testing; harmless in the browser where `module` is undefined.
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
@@ -359,6 +455,10 @@ if (typeof module !== "undefined" && module.exports) {
     setNotice,
     clearNotice,
     shouldSubmitComposer,
+    localDateString,
+    localTimeString,
+    localizeTimes,
     bindComposer,
+    sendConversationTurn,
   };
 }

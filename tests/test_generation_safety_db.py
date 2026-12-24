@@ -16,7 +16,6 @@ from unflincher.db import (
     acquire_lease,
     clear_stale_leases,
     conversation_thread_key,
-    convert_lease_target,
     enqueue_snapshot_regen_job,
     entry_target_key,
     entry_thread_key,
@@ -228,23 +227,6 @@ def test_release_lease_frees_the_target(conn):
     assert get_lease_by_target(conn, "entry:1") is None
     # Now a different owner can acquire the same target.
     acquire_lease(conn, "entry:1", "direct", "owner-b")
-
-
-def test_convert_lease_target_repoints_atomically(conn):
-    lease_id = acquire_lease(conn, "request:abc123", "request", "owner-a")
-    convert_lease_target(conn, lease_id, "conversation:5")
-    assert get_lease_by_target(conn, "request:abc123") is None
-    row = get_lease_by_target(conn, "conversation:5")
-    assert row["id"] == lease_id
-
-
-def test_convert_lease_target_rejects_when_new_target_already_busy(conn):
-    lease_id = acquire_lease(conn, "request:abc123", "request", "owner-a")
-    acquire_lease(conn, "conversation:5", "thread", "owner-b")
-    with pytest.raises(TargetBusyError):
-        convert_lease_target(conn, lease_id, "conversation:5")
-    # Original lease is untouched (rolled back).
-    assert get_lease_by_target(conn, "request:abc123")["id"] == lease_id
 
 
 def test_clear_stale_leases_removes_all_leases(conn):

@@ -235,7 +235,7 @@ def test_new_session_message_lazily_creates_session_and_generates_title(client, 
     done_line = [
         line
         for line in response.text.splitlines()
-        if line.startswith("data: ") and "session_id" in line
+        if line.startswith("data: ") and "title" in line
     ][0]
     payload = json.loads(done_line[len("data: "):])
     assert payload["session_id"] == sessions[0]["id"]
@@ -602,7 +602,7 @@ def test_chat_session_view_renders_message_timestamps(client):
     # The full value is preserved on `datetime=` (assistive tech / semantics); the visible text
     # is time-only -- repeating the full date on every turn of an already-dated conversation
     # would be redundant, and it does not fit the narrow message-stamp column without wrapping.
-    assert 'datetime="2026-03-04T09:30:00"' in body
+    assert 'datetime="2026-03-04T09:30:00Z"' in body
     assert ">09:30<" in body
     assert "2026-03-04T09:30<" not in body
 

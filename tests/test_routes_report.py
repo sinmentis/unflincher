@@ -152,6 +152,7 @@ def test_generate_report_413_releases_lease_and_writes_nothing(client, monkeypat
     monkeypatch.setattr(llm_module, "get_model_max_prompt_tokens", _tiny_limit)
 
     db = client.app.state.db
+    client.post("/new", json={"title": "t", "content": "c"})
     response = client.post("/report/generate")
 
     assert response.status_code == 413

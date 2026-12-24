@@ -966,6 +966,15 @@ def get_active_prompt(conn: sqlite3.Connection) -> sqlite3.Row | None:
     ).fetchone()
 
 
+def get_latest_regen_job(conn: sqlite3.Connection) -> sqlite3.Row | None:
+    """The newest job, with is_batch true for an apply-all job. Those alone include a Life Report."""
+    return conn.execute(
+        "SELECT job.*, EXISTS (SELECT 1 FROM regen_job_item item WHERE item.job_id = job.id "
+        "AND item.target_type = 'aggregate_report') AS is_batch "
+        "FROM regen_job job ORDER BY job.id DESC LIMIT 1"
+    ).fetchone()
+
+
 ACTIVE_PROMPT_MANIFEST_FIELDS = (
     "id",
     "version_no",
@@ -1050,8 +1059,8 @@ def _insert_activated_persona_prompt_version(
     conn: sqlite3.Connection, body_text: str, model: str,
 ) -> int:
     """The ONE place a new persona_prompt version is created and made active -- used by
-    set_active_prompt, set_active_prompt_and_start_regen_job, and
-    enqueue_snapshot_regen_job's activate_prompt path so all three cannot drift apart.
+    set_active_prompt and enqueue_snapshot_regen_job's activate_prompt path so they cannot drift
+    apart.
 
     preset_key always comes from perspectives.classify_prompt(body_text) -- an exact match
     against a current shipped preset, or NULL (Custom). Any caller-claimed preset hint is
@@ -1121,7 +1130,7 @@ def list_report_versions(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     return conn.execute(
         "SELECT ar.*, pp.version_no AS prompt_version_no, pp.preset_key AS prompt_preset_key "
         "FROM aggregate_report ar JOIN persona_prompt pp ON pp.id = ar.prompt_version_id "
-        "ORDER BY ar.created_at DESC"
+        "ORDER BY ar.id DESC"
     ).fetchall()
 
 
@@ -1134,102 +1143,6 @@ def get_report_by_id(conn: sqlite3.Connection, report_id: int) -> sqlite3.Row | 
     ).fetchone()
 
 
-def _insert_full_regen_job(
-    conn: sqlite3.Connection,
-    prompt_version_id: int,
-    entry_ids: list[int],
-) -> int:
-    """Insert one running regen_job plus one item per entry and one aggregate-report item.
-
-    No transaction control of its own: callers wrap it so the single-flight
-    ux_regen_job_one_running partial unique index (which trips sqlite3.IntegrityError if a job is
-    already running) rolls back whatever the caller staged in the SAME transaction -- for the
-    combined apply-and-start path, that includes the freshly activated prompt version."""
-    cur = conn.execute(
-        "INSERT INTO regen_job (prompt_version_id, status, created_at, started_at) "
-        "VALUES (?, 'running', ?, ?)",
-        (prompt_version_id, _now(), _now()),
-    )
-    job_id = cur.lastrowid
-    for entry_id in entry_ids:
-        conn.execute(
-            "INSERT INTO regen_job_item (job_id, target_type, entry_id, status, updated_at) "
-            "VALUES (?, 'entry_commentary', ?, 'pending', ?)",
-            (job_id, entry_id, _now()),
-        )
-    conn.execute(
-        "INSERT INTO regen_job_item (job_id, target_type, entry_id, status, updated_at) "
-        "VALUES (?, 'aggregate_report', NULL, 'pending', ?)",
-        (job_id, _now()),
-    )
-    return job_id
-
-
-def start_regen_job(conn: sqlite3.Connection, prompt_version_id: int, entry_ids: list[int]) -> int:
-    """Create a full regeneration job under an already-active prompt.
-    Raises sqlite3.IntegrityError (via the partial unique index) if a job is already running."""
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        job_id = _insert_full_regen_job(conn, prompt_version_id, entry_ids)
-        conn.execute("COMMIT")
-        return job_id
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
-
-
-def set_active_prompt_and_start_regen_job(
-    conn: sqlite3.Connection,
-    body_text: str,
-    model: str,
-    entry_ids: list[int],
-    *,
-    preset_key: str | None = None,
-) -> tuple[int, int]:
-    """Activate one prompt version and create its full regeneration job atomically.
-
-    Mirrors set_active_prompt (see its docstring re preset_key). If a job is already running,
-    _insert_full_regen_job trips the single-flight index and the ROLLBACK below discards the
-    uncommitted prompt version too -- never persists a prompt/preset key whose job was rejected
-    as busy."""
-    del preset_key  # server-side classification only -- see set_active_prompt's docstring
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        prompt_id = _insert_activated_persona_prompt_version(conn, body_text, model)
-        job_id = _insert_full_regen_job(conn, prompt_id, entry_ids)
-        conn.execute("COMMIT")
-        return prompt_id, job_id
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
-
-
-def start_single_entry_commentary_job(conn: sqlite3.Connection, prompt_version_id: int, entry_id: int) -> int:
-    """Create a regen_job with exactly ONE regen_job_item (target_type='entry_commentary',
-    this single entry_id) -- unlike start_regen_job, no aggregate_report item is created, since
-    a single-entry trigger must never also kick off a full report regeneration. Raises
-    sqlite3.IntegrityError (via the same partial unique index start_regen_job relies on) if a
-    job is already running -- callers get the identical single-flight guarantee for free."""
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        cur = conn.execute(
-            "INSERT INTO regen_job (prompt_version_id, status, created_at, started_at) "
-            "VALUES (?, 'running', ?, ?)",
-            (prompt_version_id, _now(), _now()),
-        )
-        job_id = cur.lastrowid
-        conn.execute(
-            "INSERT INTO regen_job_item (job_id, target_type, entry_id, status, updated_at) "
-            "VALUES (?, 'entry_commentary', ?, 'pending', ?)",
-            (job_id, entry_id, _now()),
-        )
-        conn.execute("COMMIT")
-        return job_id
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
-
-
 def get_entries_with_active_commentary_job(conn: sqlite3.Connection) -> set[int]:
     """entry_ids with a pending/running entry_commentary job item right now -- used by the
     timeline to show a "点评中" badge. A single query regardless of how many entries exist."""
@@ -1237,6 +1150,12 @@ def get_entries_with_active_commentary_job(conn: sqlite3.Connection) -> set[int]
         "SELECT entry_id FROM regen_job_item WHERE target_type = 'entry_commentary' "
         "AND status IN ('pending', 'running')"
     ).fetchall()
+    return {r["entry_id"] for r in rows}
+
+
+def get_reflected_entry_ids(conn: sqlite3.Connection) -> set[int]:
+    """entry_ids that have a current (status='ok') Entry Reflection."""
+    rows = conn.execute("SELECT DISTINCT entry_id FROM entry_commentary WHERE status = 'ok'")
     return {r["entry_id"] for r in rows}
 
 
@@ -1292,21 +1211,6 @@ def fail_job_item(conn: sqlite3.Connection, item_id: int, error: str) -> None:
         "updated_at = ? WHERE id = ?",
         (error, _now(), item_id),
     )
-
-
-def resume_sweep(conn: sqlite3.Connection) -> int:
-    """Startup recovery: any regen_job_item left 'running' from a hard crash goes back to
-    'pending' so the worker picks it up again. Safe because complete_job_item() is atomic —
-    a 'running' item never has a result row already written. Returns the count reset.
-
-    Superseded by recover_or_cancel_running_jobs() below for jobs created through
-    enqueue_snapshot_regen_job() (which requires a context snapshot before ever resuming a job);
-    this function remains for any job that predates the snapshot column."""
-    cur = conn.execute(
-        "UPDATE regen_job_item SET status = 'pending', updated_at = ? WHERE status = 'running'",
-        (_now(),),
-    )
-    return cur.rowcount
 
 
 # ---------------------------------------------------------------------------
@@ -1509,6 +1413,11 @@ class ArchiveChangedError(RuntimeError):
     rebuild and revalidate its requests against the new archive before retrying."""
 
 
+class EmptyArchiveError(RuntimeError):
+    """The Journal Archive has no entries, so archive-wide generation has nothing to read. Stable
+    409 empty_archive, raised before any lease, write, or model call."""
+
+
 class RequestFormatChangedError(RuntimeError):
     """A reconstructed prepared request's assembly version or fingerprint no longer matches what
     was stored at enqueue time — the code that assembles requests changed since this item was
@@ -1609,14 +1518,6 @@ def get_generation_activity(conn: sqlite3.Connection) -> dict[str, object]:
         "active_lease_count": active_lease_count,
         "running_regen_job_ids": running_job_ids,
     }
-
-
-def require_no_running_regen_jobs(conn: sqlite3.Connection) -> None:
-    """Abort offline bootstrap before writes if a prior service still owns a running job."""
-    activity = get_generation_activity(conn)
-    running_job_ids = activity["running_regen_job_ids"]
-    if running_job_ids:
-        raise GenerationActivityError(running_job_ids, 0)
 
 
 def require_generation_idle(conn: sqlite3.Connection) -> None:
@@ -1734,32 +1635,6 @@ def get_lease_by_target(conn: sqlite3.Connection, target_key: str) -> sqlite3.Ro
     ).fetchone()
 
 
-def convert_lease_target(conn: sqlite3.Connection, lease_id: int, new_target_key: str) -> None:
-    """Atomically repoint an existing lease to a new target_key, in its OWN transaction. Raises
-    TargetBusyError (no write) if new_target_key already has a different active lease.
-
-    NOT used for the new-general-Conversation handoff (creating the session/first message and
-    converting the lease must be one atomic unit, not two separate transactions) -- see
-    create_general_chat_session_and_convert_lease() below for that combined operation. This
-    function remains for any simpler single-lease repoint that does not also need to write other
-    rows in the same transaction."""
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        try:
-            cur = conn.execute(
-                "UPDATE generation_lease SET target_key = ? WHERE id = ?",
-                (new_target_key, lease_id),
-            )
-        except sqlite3.IntegrityError as exc:
-            raise TargetBusyError(new_target_key) from exc
-        if cur.rowcount == 0:
-            raise ValueError(f"no lease with id {lease_id} to convert")
-        conn.execute("COMMIT")
-    except Exception:
-        conn.execute("ROLLBACK")
-        raise
-
-
 class RequestLeaseExpiredError(RuntimeError):
     """The temporary request-scoped lease a new-Conversation admission depended on no longer
     exists by the time of the session/message handoff (e.g. evicted by a maintenance drain).
@@ -1770,8 +1645,7 @@ class RequestLeaseExpiredError(RuntimeError):
 def create_general_chat_session_and_convert_lease(
     conn: sqlite3.Connection, *, request_lease_id: int, title: str, first_message: str,
 ) -> int:
-    """The new-general-Conversation handoff, as ONE BEGIN IMMEDIATE transaction (never a separate
-    convert_lease_target() call): verify the temporary request lease acquired before preflight
+    """The new-general-Conversation handoff, as ONE BEGIN IMMEDIATE transaction: verify the temporary request lease acquired before preflight
     still exists, create the session and its first user message, and convert that SAME lease to
     conversation:<session_id> -- all atomically.
 
@@ -1839,27 +1713,6 @@ def get_ordered_entry_ids(conn: sqlite3.Connection) -> list[int]:
     crash recovery replays, never live SQL `IN`/array order."""
     rows = conn.execute("SELECT id FROM diary_entry ORDER BY entry_date ASC, id ASC").fetchall()
     return [r["id"] for r in rows]
-
-
-def get_adjacent_entries(
-    conn: sqlite3.Connection, entry_id: int, entry_date: str
-) -> tuple[sqlite3.Row | None, sqlite3.Row | None]:
-    """The chronologically previous and next entries relative to (entry_date, entry_id), using the
-    canonical Journal Archive order (entry_date ASC, id ASC -- see get_ordered_entry_ids). Powers
-    Entry Detail's Prev/Next navigation; either side is None at the start/end of the archive."""
-    prev_row = conn.execute(
-        "SELECT id, title, entry_date FROM diary_entry "
-        "WHERE entry_date < ? OR (entry_date = ? AND id < ?) "
-        "ORDER BY entry_date DESC, id DESC LIMIT 1",
-        (entry_date, entry_date, entry_id),
-    ).fetchone()
-    next_row = conn.execute(
-        "SELECT id, title, entry_date FROM diary_entry "
-        "WHERE entry_date > ? OR (entry_date = ? AND id > ?) "
-        "ORDER BY entry_date ASC, id ASC LIMIT 1",
-        (entry_date, entry_date, entry_id),
-    ).fetchone()
-    return prev_row, next_row
 
 
 def get_entry_year_counts(conn: sqlite3.Connection) -> list[dict]:
@@ -2008,7 +1861,7 @@ def enqueue_snapshot_regen_job(
     Returns (job_id, activated_prompt_id) -- the second element is None unless activate_prompt was
     given. The existing ux_regen_job_one_running partial unique index still applies (this app's
     worker/recovery model handles one running job at a time) — a second concurrently-running job
-    still raises a raw sqlite3.IntegrityError, exactly like start_regen_job. Any failure (busy
+    still raises a raw sqlite3.IntegrityError. Any failure (busy
     target, maintenance, archive changed, single-flight job index) rolls back the uncommitted
     prompt/preset-key insert too -- apply-all never persists either when it rolls back."""
     del activate_preset_key  # server-side classification only -- see docstring

@@ -12,6 +12,7 @@ from fastapi import HTTPException
 from unflincher.context_budget import ContextTooLargeError, ModelLimitsUnavailableError
 from unflincher.db import (
     ArchiveChangedError,
+    EmptyArchiveError,
     ItemJobMismatchError,
     MaintenanceLockedError,
     RequestFormatChangedError,
@@ -56,6 +57,8 @@ def generation_safety_http_exception(exc: Exception) -> HTTPException:
         })
     if isinstance(exc, ArchiveChangedError):
         return HTTPException(status_code=409, detail={"reason": "archive_changed"})
+    if isinstance(exc, EmptyArchiveError):
+        return HTTPException(status_code=409, detail={"reason": "empty_archive"})
     if isinstance(exc, RequestFormatChangedError):
         return HTTPException(status_code=409, detail={"reason": "request_format_changed"})
     if isinstance(exc, StaleOrSupersededRetryError):

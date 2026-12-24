@@ -23,3 +23,18 @@ def count_writing_units(text: str) -> int:
     cjk_count = len(_CJK_CHARACTER_RE.findall(text))
     non_cjk_text = _CJK_CHARACTER_RE.sub(" ", text)
     return cjk_count + len(_WORD_RE.findall(non_cjk_text))
+
+
+_LABEL_MAX_CHARACTERS = 60
+
+
+def entry_label(entry) -> str:
+    """What to call an entry in lists and headings: its title, or its opening words when it has
+    none. Display only. The stored title and everything sent to the model stay untouched."""
+    title = entry["title"].strip()
+    if title:
+        return title
+    opening = next((line.strip() for line in entry["content_text"].splitlines() if line.strip()), "")
+    if len(opening) > _LABEL_MAX_CHARACTERS:
+        return f"{opening[:_LABEL_MAX_CHARACTERS].rstrip()}…"
+    return opening or entry["entry_date"][:10]

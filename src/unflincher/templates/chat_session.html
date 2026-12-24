@@ -23,7 +23,7 @@
                already-dated conversation is redundant, and a full "YYYY-MM-DD HH:MM" string does
                not fit this label column's width without wrapping. The full value stays on the
                `datetime` attribute for assistive tech. -->
-          <time datetime="{{ msg.created_at }}">{{ msg.created_at[11:16] }}</time>
+          <time datetime="{{ msg.created_at | utc_iso }}" data-local="time">{{ msg.created_at[11:16] }}</time>
         </div>
         <div class="message-copy">
           {% if msg.content_html %}{{ msg.content_html | safe }}{% else %}{{ msg.content }}{% endif %}

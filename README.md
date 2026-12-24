@@ -65,7 +65,8 @@ instructions, select a model, preview one entry, and apply the result.
 - **Entry and general Conversation:** challenge or extend a reading around one entry or the archive.
 - **Prompt Workshop:** choose a Perspective, tune the active instructions, preview one entry, and
   keep prior prompt versions.
-- **Version history:** keep every prior Entry Reflection and Life Report instead of overwriting it.
+- **Version history:** keep every prior Life Report. Regenerating an Entry Reflection replaces the
+  previous one once the new one succeeds.
 
 ## Bring an existing archive
 
@@ -119,7 +120,7 @@ professional. It does not replace professional care or relationships with other 
 - Optional Cloudflare account for the Access login gate on an internet-reachable deployment.
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+python3 -m venv .venv && .venv/bin/pip install -c constraints.txt -e ".[dev]"
 UNFLINCHER_REQUIRE_ACCESS_AUTH=false .venv/bin/uvicorn unflincher.app:app --reload
 .venv/bin/pytest -q
 ```

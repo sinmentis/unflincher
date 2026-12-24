@@ -135,7 +135,9 @@ async def test_empty_deltas_are_skipped(monkeypatch):
 
 
 async def test_model_passed_through_to_create_session(monkeypatch):
-    FakeClient, record = _make_fake_copilot([AssistantIdleData()])
+    FakeClient, record = _make_fake_copilot([
+        AssistantMessageDeltaData(delta_content="ok", message_id="m1"), AssistantIdleData(),
+    ])
     monkeypatch.setattr("unflincher.llm.CopilotClient", FakeClient)
     await _collect(model="claude-sonnet-4.6")
     assert record["create_kwargs"]["model"] == "claude-sonnet-4.6"
@@ -144,7 +146,9 @@ async def test_model_passed_through_to_create_session(monkeypatch):
 async def test_system_message_replace_mode_passed(monkeypatch):
     # Locks in the anti-contamination behavior: diary's own persona text replaces the SDK's
     # default coding-agent system prompt.
-    FakeClient, record = _make_fake_copilot([AssistantIdleData()])
+    FakeClient, record = _make_fake_copilot([
+        AssistantMessageDeltaData(delta_content="ok", message_id="m1"), AssistantIdleData(),
+    ])
     monkeypatch.setattr("unflincher.llm.CopilotClient", FakeClient)
     await _collect(system="扮演人生导师")
     assert record["create_kwargs"]["system_message"] == {
@@ -155,7 +159,9 @@ async def test_system_message_replace_mode_passed(monkeypatch):
 
 async def test_available_tools_empty_disables_all_tools(monkeypatch):
     # Locks in the "no tool access" security property.
-    FakeClient, record = _make_fake_copilot([AssistantIdleData()])
+    FakeClient, record = _make_fake_copilot([
+        AssistantMessageDeltaData(delta_content="ok", message_id="m1"), AssistantIdleData(),
+    ])
     monkeypatch.setattr("unflincher.llm.CopilotClient", FakeClient)
     await _collect()
     assert record["create_kwargs"]["available_tools"] == []
