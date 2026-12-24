@@ -2,9 +2,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  /* Every size is in rem, so the whole interface grows with the window, limited by its shorter side.
-     The first value is the least, and follows the reader's own setting. */
-  font-size: clamp(93.75%, min(0.86vw, 1.52vh), 250%);
+  /* Every size is in rem, so the whole interface grows with the window, limited by its shorter side,
+     but at a third of its pace: 16px at 1920x1080, 18px at 2560x1440, 22px at 3840x2160. The first
+     value is the least. Percentages follow the reader's own setting. */
+  font-size: clamp(93.75%, min(60% + 0.333vw, 60% + 0.593vh), 160%);
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
@@ -63,7 +64,7 @@ h1 {
   letter-spacing: -0.02em;
 }
 
-h2 { font-size: 1.625rem; }
+h2 { font-size: 1.5rem; }
 h3 { font-size: 1.25rem; }
 h4, h5, h6 { font-size: var(--text-base); }
 

@@ -4,6 +4,7 @@ need `t`/`lang` registered separately and could drift. The `unflincher_lang` coo
 server-side session -- this app has no accounts) picks the language; context_processors
 binds `t`/`lang` once per request so templates just call {{ t("some.key") }}."""
 import functools
+import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -42,6 +43,24 @@ def get_ui_state(path: str) -> tuple[str | None, str]:
     if path.startswith("/workshop"):
         return "workshop", "workshop"
     return None, "error"
+
+
+def _static_digest(root: Path) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(root).as_posix().encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:12]
+
+
+_STATIC_DIGEST = _static_digest(Path(__file__).parent / "static")
+
+
+def asset(name: str) -> str:
+    """A static file's address, which changes with every build. A browser or proxy that still holds
+    the last build's stylesheet would otherwise lay the new page out with the old rules."""
+    return f"/static/{name}?v={_STATIC_DIGEST}"
 
 
 def version_label(version: str) -> str:
@@ -85,6 +104,7 @@ templates = Jinja2Templates(
     directory=Path(__file__).resolve().parent / "templates",
     context_processors=[_i18n_context, _version_context],
 )
+templates.env.globals["asset"] = asset
 templates.env.filters["writing_units"] = count_writing_units
 templates.env.filters["entry_label"] = entry_label
 templates.env.filters["utc_iso"] = utc_iso

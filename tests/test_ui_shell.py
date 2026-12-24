@@ -141,10 +141,10 @@ def test_favicon_and_ordered_stylesheets_are_served(client):
 
 def test_base_is_the_only_template_that_loads_the_shared_browser_script():
     base = (TEMPLATES / "base.html").read_text()
-    assert base.count('src="/static/app.js"') == 1
+    assert base.count("asset('app.js')") == 1
     for path in TEMPLATES.rglob("*.html"):
         if path.name != "base.html":
-            assert 'src="/static/app.js"' not in path.read_text(), path
+            assert "asset('app.js')" not in path.read_text(), path
 
 
 def test_base_document_requests_no_indexing_for_the_private_app(client):

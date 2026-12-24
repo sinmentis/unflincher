@@ -117,7 +117,7 @@ def test_chat_list_renders_a_composed_empty_state(client):
     assert 'class="chat-list" data-role="primary-task"' in body
     assert 'data-role="session-list"' not in body
     assert 'class="empty-state"' in body
-    assert 'src="/static/js/chat.js"' in body
+    assert 'src="/static/js/chat.js?v=' in body
 
 
 def test_chat_session_has_editorial_messages_and_multiline_composer(client):

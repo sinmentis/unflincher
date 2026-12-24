@@ -65,7 +65,7 @@
         {% endwith %}
 
         {% if commentary_html %}
-        <div class="analysis-prose" id="ai-commentary">{{ commentary_html | safe }}</div>
+        <div class="analysis-prose{% if commentary_has_lead %} has-lead{% endif %}" id="ai-commentary">{{ commentary_html | safe }}</div>
         {% elif not is_generating %}
         <div class="reflection-start" id="commentary-empty">
           <h2>{{ t("entry.no_commentary_yet") }}</h2>
@@ -121,5 +121,5 @@
 </button></template>
 {% include "partials/evidence_data.html" %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/evidence.js" defer></script>
-<script src="/static/js/entry.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('js/evidence.js') }}" defer></script>
+<script src="{{ asset('js/entry.js') }}" defer></script>{% endblock %}

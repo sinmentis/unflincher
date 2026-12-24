@@ -68,7 +68,7 @@ def test_workshop_renders_draft_test_commit_stages(client):
     assert 'data-workshop-stage="commit"' in body
     assert 'id="apply-all-confirmation"' in body
     assert 'id="workshop-notice"' in body
-    assert 'src="/static/js/workshop.js"' in body
+    assert 'src="/static/js/workshop.js?v=' in body
     assert "<script>" not in body
 
 
@@ -82,7 +82,7 @@ def test_workshop_renders_balanced_draft_test_commit_stages(client):
     assert 'data-role="test-preview"' in body
     assert 'id="apply-all-confirmation"' in body
     assert 'id="workshop-notice"' in body
-    assert 'src="/static/js/workshop.js"' in body
+    assert 'src="/static/js/workshop.js?v=' in body
 
 
 def test_workshop_merges_model_and_language_into_one_settings_row(client, monkeypatch):

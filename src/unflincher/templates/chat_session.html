@@ -35,5 +35,5 @@
 </div>
 {% include "partials/evidence_data.html" %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/evidence.js" defer></script>
-<script src="/static/js/chat.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('js/evidence.js') }}" defer></script>
+<script src="{{ asset('js/chat.js') }}" defer></script>{% endblock %}

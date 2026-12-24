@@ -399,7 +399,7 @@ def test_entry_detail_uses_segmented_reading_layout(client):
         assert body.count(marker) == 1, f"expected exactly one {marker}"
 
     assert "data-entry-source" not in body
-    assert 'src="/static/js/entry.js"' in body
+    assert 'src="/static/js/entry.js?v=' in body
 
 
 def test_entry_detail_places_precise_time_and_count_above_the_title_without_source(client):

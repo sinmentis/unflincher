@@ -272,7 +272,7 @@ function renderEntry(data, entryId) {
         '<strong aria-hidden="true">' + entry.score + '</strong><span class="visually-hidden">Wellbeing ' +
         entry.score + "/100</span></div>"
       : "") +
-    '</header><div class="analysis-prose" id="ai-commentary">' + renderParagraphs(reflection) + "</div></div>" +
+    '</header><div class="analysis-prose has-lead" id="ai-commentary">' + renderParagraphs(reflection) + "</div></div>" +
     renderComposer("Question this reflection...") + "</section></div>" +
     '<footer class="entry-strip">' + neighbor(entries[index - 1], "Older") +
     '<nav class="year-strip" aria-label="Entries by year">' + renderYearStrip(entries, entry) + "</nav>" +

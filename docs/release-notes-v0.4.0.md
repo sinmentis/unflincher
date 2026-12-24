@@ -18,8 +18,11 @@ analysis, and one living line of light that shows where each reading comes from.
 - The strip under an entry has one bar for every entry. Point at one for its title and date, and click
   to open it.
 - Pointing at the wellbeing curve reads out any month.
-- The whole interface grows with the window, up to a full 4K screen.
+- The interface grows gently with the window, so text stays readable on a 4K screen.
 - Chinese text uses a bundled Noto Sans SC on systems without PingFang SC.
+
+- Tables in generated text are shown as tables, and only a short first paragraph is set large.
+- An update no longer mixes with stylesheets that a browser or proxy kept from the last version.
 
 With reduced motion nothing animates. Without WebGL every page keeps a plain form.
 

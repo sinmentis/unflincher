@@ -30,7 +30,7 @@ def test_report_page_uses_balanced_report_structure(client):
     assert 'data-role="report-body"' in body
     assert 'id="report-stream"' in body
     assert 'id="run-report"' in body
-    assert 'src="/static/js/report.js"' in body
+    assert 'src="/static/js/report.js?v=' in body
 
 
 def test_failed_historical_report_renders_failed_state(client):

@@ -83,5 +83,5 @@
 </div>
 {% with quote_links=[] %}{% include "partials/evidence_data.html" %}{% endwith %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/evidence.js" defer></script>
-<script src="/static/js/report.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('js/evidence.js') }}" defer></script>
+<script src="{{ asset('js/report.js') }}" defer></script>{% endblock %}

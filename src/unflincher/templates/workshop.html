@@ -126,4 +126,4 @@
   <div id="regen-progress-holder" class="workshop-progress-holder">{% if job_id %}{% include "partials/job_progress.html" %}{% endif %}</div>
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/workshop.js" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('js/workshop.js') }}" defer></script>{% endblock %}
