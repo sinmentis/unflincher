@@ -5,6 +5,11 @@
 .demo-main > h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .demo-main .demo-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
 .demo-badge { color: var(--tertiary); font-size: 0.9375rem; }
+.demo-guide { margin-top: var(--space-7); }
+.demo-guide h2 { font-size: 1.5rem; }
+.demo-guide ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: var(--space-4) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.demo-guide li { color: var(--secondary); font-size: var(--text-base); }
+.demo-guide strong { display: block; color: var(--text); font-weight: 500; }
 .demo-note { max-width: 52rem; margin: var(--space-5) 0 0; color: var(--tertiary); font-size: 0.9375rem; }
 
 .demo-viewbar { position: relative; display: flex; overflow-x: auto; gap: 2px; margin-block: var(--space-3); scrollbar-width: none; }
@@ -93,7 +98,7 @@
 }
 
 /* ?capture=1 shows only the product, for the public screenshots. */
-.demo-capture :is(.site-header, .site-footer, .demo-heading, .demo-note, .demo-main > h2, .demo-viewbar) { display: none; }
+.demo-capture :is(.site-header, .site-footer, .demo-heading, .demo-guide, .demo-note, .demo-main > h2, .demo-viewbar) { display: none; }
 .demo-capture .demo-main { max-width: none; padding: 0; }
 .demo-capture .demo-shell { border-radius: 0; box-shadow: none; }
 .demo-capture .demo-stage .product-demo { height: 100vh; }

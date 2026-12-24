@@ -29,7 +29,7 @@ from unflincher.routes.errors import generation_safety_http_exception
 from unflincher.routes.generation import generation_context, relay_tokens
 from unflincher.routes.timeline import build_year_strip
 from unflincher.routes.turns import MessageRequest, split_unanswered_turn
-from unflincher.sanitize import render_ai_markdown
+from unflincher.sanitize import opens_with_lead, render_ai_markdown
 from unflincher.templates_env import get_current_language, templates
 from unflincher.text_metrics import count_writing_units, entry_label
 from unflincher.wellbeing import build_sparkline, list_scores
@@ -140,6 +140,7 @@ async def entry_detail(request: Request, entry_id: int):
             "year_strip": build_year_strip(db, entry["entry_date"]),
             "perspective_choices": _perspective_choices(current_lang, active_prompt),
             "commentary_html": commentary_html,
+            "commentary_has_lead": opens_with_lead(commentary_html or ""),
             "commentary_perspective_name": commentary_perspective_name,
             "next_response_perspective_name": next_response_perspective_name,
             "chat_history": chat_history,

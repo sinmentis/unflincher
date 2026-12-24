@@ -20,7 +20,7 @@ tree clean, make the base image available locally, and build one SHA-tagged imag
 ```bash
 podman pull docker.io/library/python:3.12-slim
 REVISION="$(git rev-parse HEAD)"
-VERSION="0.3.0"
+VERSION="0.4.0"
 UNFLINCHER_RELEASE_REVISION="$REVISION" \
 UNFLINCHER_RELEASE_VERSION="$VERSION" \
   deploy/scripts/build-unflincher-release.sh

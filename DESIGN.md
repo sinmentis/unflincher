@@ -21,21 +21,21 @@ colors:
   danger-border: "#7a4640"
 typography:
   statement:
-    fontSize: "clamp(2.25rem, 5vw, 4.8rem)"
+    fontSize: "clamp(2rem, 3.6vw, 3.375rem)"
     fontWeight: 300
     lineHeight: 1.18
     letterSpacing: "-0.03em"
   title:
-    fontSize: "clamp(2.375rem, 4vw, 3.9rem)"
+    fontSize: "clamp(1.875rem, 2.6vw, 2.5rem)"
     fontWeight: 300
     lineHeight: 1.2
     letterSpacing: "-0.02em"
   lead:
-    fontSize: "clamp(1.375rem, 1.75vw, 1.7rem)"
+    fontSize: "clamp(1.1875rem, 1.4vw, 1.3125rem)"
     fontWeight: 500
     lineHeight: 1.7
   reading:
-    fontSize: "1.1875rem"
+    fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: "1.75, or 2 in Chinese, Japanese, and Korean"
   control:
@@ -105,8 +105,9 @@ Conversations.
 
 ## Layout
 
-Every size is in rem, and the root size grows with the window, limited by its shorter side, so a 4K
-screen shows the same composition as a laptop and not a small one in the middle. The page is one
+Every size is in rem, and the root size grows with the window, limited by its shorter side, at a third
+of its pace: 16px at 1920x1080, 18px at 2560x1440, 22px at 3840x2160. Text stays readable on a 4K
+screen without becoming large. The page is one
 screen: a 3.75rem top bar, then panes that scroll on their own. The top bar has the
 brand at the left, the three places to read in the middle, and the actions at the right.
 

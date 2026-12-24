@@ -141,10 +141,10 @@ def test_favicon_and_ordered_stylesheets_are_served(client):
 
 def test_base_is_the_only_template_that_loads_the_shared_browser_script():
     base = (TEMPLATES / "base.html").read_text()
-    assert base.count('src="/static/app.js"') == 1
+    assert base.count("asset('app.js')") == 1
     for path in TEMPLATES.rglob("*.html"):
         if path.name != "base.html":
-            assert 'src="/static/app.js"' not in path.read_text(), path
+            assert "asset('app.js')" not in path.read_text(), path
 
 
 def test_base_document_requests_no_indexing_for_the_private_app(client):
@@ -190,11 +190,11 @@ def test_app_shell_is_one_screen_until_the_narrow_layout():
 
 def test_every_page_shows_the_running_version(client):
     for path in ("/", "/report", "/chat", "/chat/new", "/new", "/workshop"):
-        assert client.get(path).text.count('<span class="brand-version">v0.3.0</span>') == 1, path
+        assert client.get(path).text.count('<span class="brand-version">v0.4.0</span>') == 1, path
     missing = client.get("/does-not-exist", headers={"accept": "text/html"})
-    assert missing.text.count('<span class="brand-version">v0.3.0</span>') == 1
+    assert missing.text.count('<span class="brand-version">v0.4.0</span>') == 1
     # An installed development copy has no commit to name.
-    assert 'title="v0.3.0' not in client.get("/").text
+    assert 'title="v0.4.0' not in client.get("/").text
 
 
 def test_release_image_version_also_names_its_commit(client):

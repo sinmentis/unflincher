@@ -8,6 +8,7 @@ the interpretation open to Conversation.
 
 - Entry Reflection reads one entry in the context of the entries before it, beside the entry itself.
 - Quotations that match an entry word for word are linked to that sentence. Others stay plain text.
+- A quotation from an earlier entry opens that day beside the analysis.
 - Life Report creates a cross-year synthesis with a one-sentence conclusion, wellbeing over time, and
   dated Entry References.
 - Conversation lets the owner challenge an Entry Reflection, Life Report, or archive-level reading.

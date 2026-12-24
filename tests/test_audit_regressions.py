@@ -199,7 +199,7 @@ def test_empty_archive_refuses_archive_wide_generation(client, limits, monkeypat
     _succeed_replies(monkeypatch, seen)
     for url, body in (
         ("/report/generate", None),
-        ("/workshop/apply-all", {"draft_prompt": "x", "model": "claude-sonnet-4.6"}),
+        ("/workshop/apply-all", {"draft_prompt": "x", "model": "claude-sonnet-5.6"}),
     ):
         response = client.post(url, json=body)
         assert response.status_code == 409

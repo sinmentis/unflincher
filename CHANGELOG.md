@@ -4,6 +4,8 @@ All notable changes to this project are documented here. This project follows se
 
 ## Unreleased
 
+## 0.4.0 (2026-12-25)
+
 - Gave the application a new material and one living line of light. It connects a quotation to its
   sentence and opens into a spectrum where it enters the glass analysis pane, becomes the wellbeing
   curve, trembles while a reply is being written, and is the caret on the Write page. It carries on
@@ -13,11 +15,26 @@ All notable changes to this project are documented here. This project follows se
 - The strip under an entry shows every entry as its own bar. Point at one for its title and date, and
   click to open it.
 - Pointing at the wellbeing curve reads out any month.
-- The whole interface grows with the window, so a 4K screen is filled and its text is readable.
+- The interface grows gently with the window, so its text stays readable on a 4K screen without
+  becoming large.
 - Chinese text uses a bundled Noto Sans SC on systems without PingFang SC.
 - With reduced motion nothing animates. Without WebGL every page keeps a plain form.
 - The public demo runs the same light on its fictional journal, and its Write page takes words, which
   are never stored or sent.
+- The public pages explain how to trace a quotation, answer two more questions about analyzing a
+  journal with AI, and give the demo a short guide.
+- Pages ask for their stylesheets and scripts by build, so a browser or proxy that kept the last
+  build's files no longer mixes them with a new page.
+- Tables in reflections, reports, and Conversations are shown as tables. A reflection that opens with a
+  long paragraph no longer sets all of it in large type.
+- A saved model that GitHub Copilot no longer offers is now reported as unavailable, with a request to
+  choose another one, instead of as a temporary problem with the model list. Prompt Workshop shows
+  this as soon as it opens.
+- When the model list cannot be loaded, the message points to the token and the network, and the
+  server log records the cause.
+- New installations and the deployment probe default to `claude-sonnet-5.6`, because GitHub Copilot
+  retired `claude-sonnet-4.6`. Set `UNFLINCHER_LLM_MODEL` in an existing unit to a model your plan
+  offers. The model saved in Prompt Workshop is not changed.
 
 ## 0.3.0 (2026-12-24)
 

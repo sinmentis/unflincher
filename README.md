@@ -62,7 +62,8 @@ instructions, select a model, preview one entry, and apply the result.
 
 - **Timeline and entry reading:** find any entry by title, text, or date, or browse by year.
 - **Entry Reflection:** generate a reading of one entry grounded in that entry and earlier ones. Its
-  quotations are connected to the sentences they came from.
+  quotations are connected to the sentences they came from, and one from an earlier entry opens that
+  day beside the analysis.
 - **Life Report:** create a cross-year synthesis that names the entries behind each pattern.
 - **Entry and general Conversation:** challenge or extend a reading around one entry or the archive.
 - **Prompt Workshop:** choose a Perspective, tune the active instructions, preview one entry, and
@@ -150,6 +151,7 @@ Reflections, Life Reports, or Conversations additionally requires `COPILOT_GITHU
 - Source code: https://github.com/sinmentis/unflincher
 - Support and issues: https://github.com/sinmentis/unflincher/issues
 - Changelog: [CHANGELOG.md](CHANGELOG.md)
+- v0.4.0 release notes: [docs/release-notes-v0.4.0.md](docs/release-notes-v0.4.0.md)
 - v0.3.0 release notes: [docs/release-notes-v0.3.0.md](docs/release-notes-v0.3.0.md)
 - v0.2.0 release notes: [docs/release-notes-v0.2.0.md](docs/release-notes-v0.2.0.md)
 - v0.1.0 release notes: [docs/release-notes-v0.1.0.md](docs/release-notes-v0.1.0.md)

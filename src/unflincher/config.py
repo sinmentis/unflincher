@@ -34,7 +34,7 @@ class Settings:
 def load_settings() -> Settings:
     return Settings(
         db_path=os.environ.get("UNFLINCHER_DB", "unflincher.dev.db"),
-        llm_model=os.environ.get("UNFLINCHER_LLM_MODEL", "claude-sonnet-4.6"),
+        llm_model=os.environ.get("UNFLINCHER_LLM_MODEL", "claude-sonnet-5.6"),
         batch_concurrency=int(os.environ.get("UNFLINCHER_BATCH_CONCURRENCY", "3")),
         llm_concurrency=int(os.environ.get("UNFLINCHER_LLM_CONCURRENCY", "4")),
         cf_team_domain=os.environ.get("UNFLINCHER_CF_TEAM_DOMAIN", ""),

@@ -54,7 +54,7 @@ def test_new_entry_page_uses_balanced_writing_desk(client):
     assert 'aria-live="polite"' in body
     assert 'id="new-entry-notice"' in body
     assert 'id="new-date-error"' in body
-    assert 'src="/static/js/new-entry.js"' in body
+    assert 'src="/static/js/new-entry.js?v=' in body
     # Two save actions: one only saves, the other also asks for a reflection.
     assert re.findall(r'<button id="([a-z-]+)"[^>]*type="submit"', body) == [
         "save-entry", "save-and-reflect",

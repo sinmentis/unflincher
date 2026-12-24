@@ -7,14 +7,14 @@
   <meta name="theme-color" content="#060607">
   <meta name="description" content="{{ t('meta.description') }}">
   <title>{% block title %}{{ t("nav.title") }}{% endblock %}</title>
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  {% if lang not in ("ja", "ko") %}<link rel="stylesheet" href="/static/css/noto-sans-sc.css">{% endif %}
-  <link rel="stylesheet" href="/static/css/tokens.css">
-  <link rel="stylesheet" href="/static/css/base.css">
-  <link rel="stylesheet" href="/static/css/shell.css">
-  <link rel="stylesheet" href="/static/css/components.css">
-  <link rel="stylesheet" href="/static/css/pages.css">
-  <link rel="stylesheet" href="/static/css/motion.css">
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  {% if lang not in ("ja", "ko") %}<link rel="stylesheet" href="{{ asset('css/noto-sans-sc.css') }}">{% endif %}
+  <link rel="stylesheet" href="{{ asset('css/tokens.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/base.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/shell.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/components.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/pages.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/motion.css') }}">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
   <script id="ui-messages" type="application/json">{{ {
     "streamInterrupted": t("app_js.stream_interrupted"),
@@ -34,11 +34,11 @@
     "me": t("common.me"),
     "activePerspectiveLabel": t("perspective.active_label", name="{name}")
   } | tojson }}</script>
-  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="{{ asset('vendor/htmx.min.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body data-page="{{ page_id }}">
-  <script src="/static/app.js"></script>
+  <script src="{{ asset('app.js') }}"></script>
   <canvas class="light-room" id="light-room" aria-hidden="true"></canvas>
   {% include "partials/icon_sprite.html" %}
   <a class="skip-link" href="#main-content">{{ t("shell.skip_to_content") }}</a>
@@ -49,8 +49,8 @@
   {% include "partials/finder.html" %}
   <canvas class="light-line" id="light-line" aria-hidden="true"></canvas>
   {% block scripts %}{% endblock %}
-  <script src="/static/js/light.js" defer></script>
-  <script src="/static/js/strip.js" defer></script>
-  <script src="/static/js/scene.js" defer></script>
+  <script src="{{ asset('js/light.js') }}" defer></script>
+  <script src="{{ asset('js/strip.js') }}" defer></script>
+  <script src="{{ asset('js/scene.js') }}" defer></script>
 </body>
 </html>

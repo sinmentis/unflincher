@@ -12,6 +12,7 @@ SOCIAL_ALT = "A fictional journal entry beside its AI reflection, joined by a li
 EXPECTED_FEATURES = (
     "Cross-year pattern reflection across a Journal Archive",
     "Entry Reflections whose quotations link to the sentences they came from",
+    "Quotations from earlier entries that open that day beside the analysis",
     "Life Reports with a conclusion, wellbeing over time, and dated Entry References",
     "Follow-up Conversations about generated interpretations",
     "Companion, Coach, Challenger, Analyst, and Custom Perspectives",
@@ -23,6 +24,14 @@ EXPECTED_FAQ = (
     (
         "What is Unflincher?",
         "Unflincher is an evidence-grounded AI reflection partner for people with years of journal entries. It reads across your Journal Archive, finds recurring patterns, points back to dated entries, and lets you challenge the interpretation in Conversation.",
+    ),
+    (
+        "Can AI find patterns across years of journal entries?",
+        "It can point to candidates. Unflincher reads the entries together, so an explanation you repeated in 2021 and 2024 can appear in one reading. A Life Report names the dated entries behind each pattern. An AI can still misread you, which is why every reading stays open to Conversation.",
+    ),
+    (
+        "How do I check an AI reflection against my own journal?",
+        "Point at a quotation. When it matches an entry word for word, a line of light connects it to your sentence. If the sentence belongs to an earlier day, selecting it opens that day beside the reflection. A quotation with no exact match stays plain text.",
     ),
     (
         "What is a Perspective?",
@@ -84,8 +93,8 @@ def test_index_has_canonical_and_social_metadata():
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert "<title>Unflincher: AI journal analysis that quotes your own words</title>" in html
     assert (
-        '<meta name="description" content="Self-hosted AI that reads years of journal entries, '
-        "finds recurring patterns, and links exact quotations to the sentences you wrote. "
+        '<meta name="description" content="Self-hosted AI that finds patterns across years of '
+        "journal entries and ties each exact quotation to the sentence you wrote. "
         'Try the fictional demo.">'
     ) in html
     assert f'<link rel="canonical" href="{BASE}">' in html
@@ -173,8 +182,8 @@ def test_sitemap_has_truthful_lastmod_for_existing_pages():
         assert len(lastmods) == 1
         pages[loc] = lastmods[0].firstChild.data
     assert pages == {
-        BASE: "2026-12-24",
-        f"{BASE}demo/": "2026-12-24",
+        BASE: "2026-12-25",
+        f"{BASE}demo/": "2026-12-25",
     }
 
 

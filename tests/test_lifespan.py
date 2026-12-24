@@ -41,7 +41,7 @@ async def test_startup_recovers_snapshot_backed_crashed_running_job(tmp_path, mo
         "INSERT INTO diary_entry (title, content_html_raw, content_html, content_text, "
         "entry_date, source) VALUES ('日记0', '<p>x</p>', '<p>x</p>', 'x', '2026-01-01', 'import')"
     ).lastrowid
-    # Seed a NON-default model (settings.llm_model defaults to claude-sonnet-4.6) so the assertion
+    # Seed a NON-default model (settings.llm_model defaults to claude-sonnet-5.6) so the assertion
     # below proves the recovered worker uses the job's OWN persona model, not the env default.
     persona_text, model = "人设", "gpt-5.4"
     prompt_id = seed.execute(

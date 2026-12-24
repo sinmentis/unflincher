@@ -134,7 +134,9 @@ async def workshop_page(request: Request):
     # picks first, and a save without changing the model would still change it. Falls back to
     # the raw model ID as its own display text since a discovery outage means no display name is
     # available for it either.
+    active_model_unavailable = False
     if active_model not in {model_id for model_id, _ in models}:
+        active_model_unavailable = models_error is None
         models = [(active_model, active_model), *models]
 
     # Perspective radio-card data (Task: Workshop). Presets are rendered from perspectives.py's
@@ -177,6 +179,7 @@ async def workshop_page(request: Request):
             "active_model": active_model,
             "models": models,
             "models_error": models_error,
+            "active_model_unavailable": active_model_unavailable,
             "entries": entries,
             **(_unfinished_batch_context(db) or {}),
             "presets": presets,

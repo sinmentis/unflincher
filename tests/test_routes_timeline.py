@@ -166,7 +166,7 @@ def test_timeline_renders_quiet_archive_with_role_hooks(client):
     assert "2020-01-01" in body and "2026-07-13" in body
     assert 'class="status-mark"' in body
     assert 'class="archive-sequence"' not in body
-    assert 'src="/static/js/timeline.js"' in body
+    assert 'src="/static/js/timeline.js?v=' in body
 
 
 def test_timeline_empty_state_explains_both_entry_paths(client):

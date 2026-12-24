@@ -1,4 +1,4 @@
-from unflincher.sanitize import plain_text_to_safe_html, render_ai_markdown, sanitize_diary_html
+from unflincher.sanitize import opens_with_lead, plain_text_to_safe_html, render_ai_markdown, sanitize_diary_html
 
 
 def test_sanitize_strips_script_tags():
@@ -64,6 +64,23 @@ def test_render_ai_markdown_can_offset_and_bound_heading_levels():
     assert "<h3>Pattern</h3>" in out
     assert "<h4>Deep detail</h4>" in out
     assert "<h1>Unshifted</h1>" in render_ai_markdown("# Unshifted", heading_offset=0)
+
+
+def test_render_ai_markdown_renders_tables_without_attributes():
+    out = render_ai_markdown("| Year | Reason |\n|:--|--:|\n| 2021 | **Savings** |")
+    assert "<table>" in out
+    assert "<th>Year</th>" in out
+    assert "<td><strong>Savings</strong></td>" in out
+    assert "style" not in out
+
+
+def test_only_a_short_first_paragraph_is_a_lead():
+    assert opens_with_lead(render_ai_markdown("你把**它**缩小了。\n\n第二段。"))
+    assert opens_with_lead(render_ai_markdown("You made it smaller. " * 11))
+    assert not opens_with_lead(render_ai_markdown("你把一件花了两年多才做成的事缩小到几乎看不见。" * 6))
+    assert not opens_with_lead(render_ai_markdown("You made it smaller. " * 12))
+    assert not opens_with_lead(render_ai_markdown("## 你在回避什么\n\n短。"))
+    assert not opens_with_lead("")
 
 
 def test_plain_text_to_safe_html_escapes_and_wraps_paragraphs():

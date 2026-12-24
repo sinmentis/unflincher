@@ -1,3 +1,5 @@
+import re
+
 from unflincher.db import set_maintenance_locked
 
 
@@ -7,7 +9,7 @@ def test_healthz_returns_ok(client):
     assert response.json() == {
         "status": "ok",
         "revision": "development",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "generation_locked": False,
     }
 
@@ -34,6 +36,7 @@ def test_static_assets_get_no_cache_header(client):
         "/static/css/shell.css",
         "/static/css/components.css",
         "/static/css/pages.css",
+        "/static/css/motion.css",
         "/static/app.js",
         "/static/js/evidence.js",
         "/static/js/timeline.js",
@@ -49,6 +52,17 @@ def test_static_assets_get_no_cache_header(client):
         response = client.get(path)
         assert response.status_code == 200
         assert response.headers["cache-control"] == "no-cache"
+
+
+def test_pages_ask_for_static_files_by_build(client):
+    """A copy kept from the last build must not style this build's pages, whatever a proxy does with
+    the Cache-Control header."""
+    body = client.get("/new").text
+    addresses = re.findall(r'(?:src|href)="(/static/[^"]+)"', body)
+    assert len(addresses) > 8
+    assert len({address.partition("?v=")[2] for address in addresses}) == 1
+    assert all(re.fullmatch(r"/static/[^?]+\?v=[0-9a-f]{12}", address) for address in addresses)
+    assert client.get(addresses[0]).status_code == 200
 
 
 def test_non_static_routes_are_never_stored_by_a_shared_cache(client):
