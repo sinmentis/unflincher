@@ -89,6 +89,22 @@
   font-size: 0.65rem;
 }
 
+.brand-text {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+
+.brand-version {
+  overflow: hidden;
+  color: var(--tertiary);
+  font: 400 0.6875rem/1.2 var(--font-measure);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .brand-wordmark {
   overflow: hidden;
   font-family: var(--font-display);

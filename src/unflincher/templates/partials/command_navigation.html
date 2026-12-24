@@ -6,7 +6,7 @@
 {% set mobile_back_label = t("nav.chat") if page_id == "chat-session" else t("nav.timeline") %}
 {% set topbar_class = "app-topbar has-mobile-back" if page_id != "timeline" else "app-topbar" %}
 <header class="{{ topbar_class }}">
-  {% include "partials/brand_lockup.html" %}
+  {% with show_version = true %}{% include "partials/brand_lockup.html" %}{% endwith %}
   {% if page_id != "timeline" %}
     <a class="topbar-mobile-back" href="{{ mobile_back_href }}"><span aria-hidden="true">&lsaquo;</span> {{ mobile_back_label }}</a>
   {% endif %}

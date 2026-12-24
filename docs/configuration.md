@@ -22,7 +22,7 @@ values are injected by the Quadlet unit's `Environment=` and `Secret=` directive
 | `UNFLINCHER_REQUIRE_ACCESS_AUTH` | `true` | Set to `false` to disable the Cloudflare Access login check (local dev only) |
 | `UNFLINCHER_DASH_CONTROL_TOKEN_FILE` | empty | Path to the file holding the dashboard quiesce control token. Empty means the control routes deny every request |
 | `UNFLINCHER_REVISION` | `development` | Image revision returned by `/healthz`; release images bake the exact commit SHA |
-| `UNFLINCHER_VERSION` | installed package version | Version returned by `/healthz`; release images bake the release version |
+| `UNFLINCHER_VERSION` | installed package version | Version shown in the page header and returned by `/healthz`; release images bake the release version |
 
 `UNFLINCHER_LLM_CONCURRENCY` is read in `src/unflincher/llm.py`, which drives every generation path
 through one shared Copilot client and bounds how many model sessions run on it at once.

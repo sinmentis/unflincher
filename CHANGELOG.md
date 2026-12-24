@@ -4,6 +4,9 @@ All notable changes to this project are documented here. This project follows se
 
 ## Unreleased
 
+- Every page now shows the running version under the Unflincher name. On a release image, hovering
+  over it also shows the commit. The public landing page shows the release
+  version in its footer.
 - Fixed the order of entries written on the same day. Each entry now keeps the writer's local time,
   so an Entry Reflection cannot see an entry written later that day.
 - A model reply with no text, or one that was cut off by a length limit, a content filter, or an

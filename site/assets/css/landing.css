@@ -820,3 +820,7 @@
     display: none;
   }
 }
+
+.site-footer p + p {
+  margin-top: var(--space-2);
+}

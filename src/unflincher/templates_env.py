@@ -51,6 +51,18 @@ def get_ui_state(path: str) -> tuple[str | None, str]:
     return None, "error"
 
 
+def version_label(version: str) -> str:
+    """`v0.2.0` for a numbered release; a name such as `development` stays as it is."""
+    return f"v{version}" if version[:1].isdigit() else version
+
+
+def _version_context(request: Request) -> dict:
+    settings = request.app.state.settings
+    # Several builds can carry one version number, so a release image also names its commit.
+    revision = "" if settings.revision == "development" else settings.revision[:7]
+    return {"version_label": version_label(settings.version), "build_revision": revision}
+
+
 def _i18n_context(request: Request) -> dict:
     lang = get_current_language(request)
     if getattr(request.state, "ui_error_page", False):
@@ -80,7 +92,7 @@ def utc_iso(value: str) -> str:
 
 templates = Jinja2Templates(
     directory=Path(__file__).resolve().parent / "templates",
-    context_processors=[_i18n_context],
+    context_processors=[_i18n_context, _version_context],
 )
 templates.env.filters["writing_units"] = count_writing_units
 templates.env.filters["entry_label"] = entry_label

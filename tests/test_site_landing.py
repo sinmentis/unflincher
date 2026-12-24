@@ -2,6 +2,7 @@ import json
 import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -257,3 +258,10 @@ def test_reduced_motion_reveals_all_content_without_observer():
         "process.stdout.write(JSON.stringify(targets.map(t => t.classList.added)));"
     )
     assert json.loads(output) == [["is-revealed"], ["is-revealed"]]
+
+
+def test_landing_footer_shows_the_project_version():
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    html = INDEX.read_text(encoding="utf-8")
+    footer = html[html.index('class="site-footer"') : html.index("</footer>")]
+    assert f">Unflincher v{version}</a>" in footer

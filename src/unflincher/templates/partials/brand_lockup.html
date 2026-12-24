@@ -1,4 +1,7 @@
-{# partials/brand_lockup.html #}
-<a class="brand-lockup" href="/" aria-label="UNFLINCHER">
-  <span class="brand-wordmark">UNFLINCHER</span>
+{# partials/brand_lockup.html -- the page header sets show_version; repeats inside a page do not. #}
+<a class="brand-lockup" href="/" aria-label="UNFLINCHER{% if show_version %} {{ version_label }}{% endif %}"{% if show_version and build_revision %} title="{{ version_label }} ({{ build_revision }})"{% endif %}>
+  <span class="brand-text">
+    <span class="brand-wordmark">UNFLINCHER</span>
+    {% if show_version %}<span class="brand-version">{{ version_label }}</span>{% endif %}
+  </span>
 </a>
