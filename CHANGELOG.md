@@ -17,6 +17,8 @@ All notable changes to this project are documented here. This project follows se
 - An Entry Reflection can be written from another Perspective without changing the active one
   (ADR 0002).
 - Write has a second action that saves the entry and starts its reflection.
+- Every page shows the running version beside the Unflincher name. On a release image, hovering over
+  it also shows the commit. The public landing page shows the release version in its footer.
 - Fixed the order of entries written on the same day. Each entry now keeps the writer's local time,
   so an Entry Reflection cannot see an entry written later that day.
 - A model reply with no text, or one that was cut off by a length limit, a content filter, or an

@@ -16,6 +16,7 @@
   width: fit-content;
   min-height: 2.75rem;
   align-items: center;
+  gap: var(--space-2);
   text-decoration: none;
 }
 
@@ -23,6 +24,13 @@
   font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.04em;
+}
+
+.brand-version {
+  color: var(--tertiary);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .primary-nav { display: flex; gap: 2px; }
@@ -157,6 +165,8 @@
 @media (max-width: 22.5rem) {
   .app-topbar { gap: var(--space-1); padding-inline: var(--space-3); }
   .topbar-actions .button { margin-left: 0; padding-inline: 0.75rem; }
+  .brand-lockup { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .brand-version { line-height: 1.2; }
 }
 
 @media (forced-colors: active) {

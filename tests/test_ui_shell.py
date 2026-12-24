@@ -1,4 +1,5 @@
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -6,7 +7,7 @@ from fastapi.testclient import TestClient
 
 import unflincher.llm as llm_module
 from unflincher.app import create_app
-from unflincher.templates_env import get_ui_state
+from unflincher.templates_env import get_ui_state, version_label
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "src" / "unflincher" / "templates"
 SHELL_CSS = (
@@ -185,3 +186,26 @@ def test_app_shell_is_one_screen_until_the_narrow_layout():
     narrow = css[css.index("@media (max-width: 56rem)"):]
     assert "position: sticky" in narrow
     assert ".page-shell { overflow: visible" in narrow
+
+
+def test_every_page_shows_the_running_version(client):
+    for path in ("/", "/report", "/chat", "/chat/new", "/new", "/workshop"):
+        assert client.get(path).text.count('<span class="brand-version">v0.2.0</span>') == 1, path
+    missing = client.get("/does-not-exist", headers={"accept": "text/html"})
+    assert missing.text.count('<span class="brand-version">v0.2.0</span>') == 1
+    # An installed development copy has no commit to name.
+    assert 'title="v0.2.0' not in client.get("/").text
+
+
+def test_release_image_version_also_names_its_commit(client):
+    client.app.state.settings = replace(
+        client.app.state.settings, version="1.4.0", revision="0123456789abcdef0123456789abcdef01234567"
+    )
+    body = client.get("/").text
+    assert '<span class="brand-version">v1.4.0</span>' in body
+    assert 'title="v1.4.0 (0123456)"' in body
+
+
+def test_unnumbered_version_is_shown_without_a_v_prefix():
+    assert version_label("0.2.0") == "v0.2.0"
+    assert version_label("development") == "development"

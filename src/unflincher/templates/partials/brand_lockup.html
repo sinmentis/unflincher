@@ -1,4 +1,5 @@
 {# partials/brand_lockup.html #}
-<a class="brand-lockup" href="/" aria-label="UNFLINCHER">
+<a class="brand-lockup" href="/" aria-label="UNFLINCHER {{ version_label }}"{% if build_revision %} title="{{ version_label }} ({{ build_revision }})"{% endif %}>
   <span class="brand-wordmark">UNFLINCHER</span>
+  <span class="brand-version">{{ version_label }}</span>
 </a>
