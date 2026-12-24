@@ -13,7 +13,7 @@ values are injected by the Quadlet unit's `Environment=` and `Secret=` directive
 | Variable | Default | Description |
 |---|---|---|
 | `UNFLINCHER_DB` | `unflincher.dev.db` | SQLite database file path |
-| `UNFLINCHER_LLM_MODEL` | `claude-sonnet-4.6` | Model used by the deployment probe. The app itself uses the model saved in Prompt Workshop |
+| `UNFLINCHER_LLM_MODEL` | `claude-sonnet-5.6` | Model used by the deployment probe. The app itself uses the model saved in Prompt Workshop |
 | `UNFLINCHER_BATCH_CONCURRENCY` | `3` | Max concurrent items when regenerating all Entry Reflections |
 | `UNFLINCHER_LLM_CONCURRENCY` | `4` | Max concurrent model sessions on the shared Copilot client |
 | `UNFLINCHER_CF_TEAM_DOMAIN` | empty | Cloudflare Access team name, short form without the `.cloudflareaccess.com` suffix |

@@ -66,6 +66,10 @@
         {% with notice_id="model-notice", tone="failed", message=t("workshop.model_load_error", error=models_error), hidden=false, live="polite" %}
           {% include "partials/inline_notice.html" %}
         {% endwith %}
+      {% elif active_model_unavailable %}
+        {% with notice_id="model-notice", tone="failed", message=t("app_js.unsupported_model"), hidden=false, live="polite" %}
+          {% include "partials/inline_notice.html" %}
+        {% endwith %}
       {% else %}
         {% with notice_id="model-notice", tone="failed", message="", hidden=true, live="polite" %}
           {% include "partials/inline_notice.html" %}

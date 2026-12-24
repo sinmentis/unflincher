@@ -1,9 +1,14 @@
+import html
 import re
+from types import SimpleNamespace
 
 import pytest
 
 import unflincher.llm as llm_module
 from legacy_jobs import start_legacy_regen_job
+from unflincher.db import set_active_prompt
+from unflincher.i18n import t
+from unflincher.llm import get_model_max_prompt_tokens as _real_model_limit
 from unflincher.llm import validate_selected_model as _real_validate_selected_model
 
 
@@ -1374,3 +1379,47 @@ def test_workshop_page_always_selects_the_active_model_even_when_missing_from_ca
     option_tag = body[option_start:body.index("</option>", option_start) + len("</option>")]
     assert "selected" in option_tag
     assert ">orphaned-model<" in option_tag
+
+
+@pytest.mark.parametrize("path, body", [
+    ("/report/generate", None),
+    ("/chat/message", {"message": "why"}),
+    ("/entry/{entry}/commentary", None),
+    ("/workshop/test-run", {"entry_id": "{entry}", "draft_prompt": "x"}),
+    ("/workshop/apply-all", None),
+])
+def test_generating_with_a_retired_active_model_asks_for_another_one(client, monkeypatch, path, body):
+    async def _catalog():
+        return [SimpleNamespace(id="gpt-5.5", name="GPT-5.5")]
+
+    monkeypatch.setattr(llm_module, "_list_model_infos", _catalog)
+    monkeypatch.setattr(llm_module, "get_model_max_prompt_tokens", _real_model_limit)
+    db = client.app.state.db
+    _seed_entries(db)
+    set_active_prompt(db, "x", "retired-model")
+    entry_id = db.execute("SELECT id FROM diary_entry").fetchone()["id"]
+    if body and "entry_id" in body:
+        body = {**body, "entry_id": entry_id}
+
+    response = client.post(path.format(entry=entry_id), json=body)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == {"reason": "unsupported_model", "model": "retired-model"}
+
+
+def test_workshop_says_when_the_active_model_is_no_longer_offered(client, monkeypatch):
+    async def _models():
+        return [("gpt-5.5", "GPT-5.5")]
+
+    monkeypatch.setattr(llm_module, "list_available_models", _models)
+    db = client.app.state.db
+    message = t("en", "app_js.unsupported_model")
+    notice = re.compile(r'<[^>]*id="model-notice".*?</', re.S)
+
+    def shown():
+        return html.unescape(notice.search(client.get("/workshop").text)[0])
+
+    set_active_prompt(db, "x", "retired-model")
+    assert message in shown()
+    set_active_prompt(db, "x", "gpt-5.5")
+    assert message not in shown()

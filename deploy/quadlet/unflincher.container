@@ -24,7 +24,7 @@ Secret=unflincher-copilot-github-token,type=env,target=COPILOT_GITHUB_TOKEN
 Secret=unflincher-dash-control-token,type=mount,target=/run/secrets/dash-control-token,mode=0400
 
 Environment=UNFLINCHER_DB=/data/unflincher.db
-Environment=UNFLINCHER_LLM_MODEL=claude-sonnet-4.6
+Environment=UNFLINCHER_LLM_MODEL=claude-sonnet-5.6
 Environment=UNFLINCHER_BATCH_CONCURRENCY=3
 Environment=UNFLINCHER_LLM_CONCURRENCY=4
 # CF_TEAM_DOMAIN is the SHORT team name only (this app's own auth.py appends

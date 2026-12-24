@@ -720,14 +720,14 @@ async def test_get_model_max_prompt_tokens_returns_the_published_limit():
     assert limit == 200_000
 
 
-async def test_get_model_max_prompt_tokens_raises_when_model_not_in_catalog():
-    from unflincher.context_budget import ModelLimitsUnavailableError
+async def test_get_model_max_prompt_tokens_reports_a_model_the_catalog_does_not_offer():
+    from unflincher.llm import UnsupportedModelError
 
     fake = _FakeCopilotClientWithModels()
     fake.models_to_return = [_ModelInfoWithCapabilities("gpt-5.5", "GPT-5.5", 100_000)]
     llm_module.CopilotClient = lambda: fake
 
-    with pytest.raises(ModelLimitsUnavailableError):
+    with pytest.raises(UnsupportedModelError):
         await llm_module.get_model_max_prompt_tokens("nonexistent-model")
 
 
