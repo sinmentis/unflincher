@@ -7,6 +7,8 @@ drift between Entry Reflection, Life Report, Prompt Workshop preview, and Conver
 Every mapped response is stable and no-write: by the time any of these exceptions reaches a
 route, the underlying call has already guaranteed nothing was durably written (see each
 exception's own docstring in context_budget.py / db.py)."""
+import logging
+
 from fastapi import HTTPException
 
 from unflincher.context_budget import ContextTooLargeError, ModelLimitsUnavailableError
@@ -21,6 +23,8 @@ from unflincher.db import (
     TargetBusyError,
 )
 from unflincher.llm import UnsupportedModelError
+
+logger = logging.getLogger(__name__)
 
 
 def generation_safety_http_exception(exc: Exception) -> HTTPException:
@@ -41,13 +45,15 @@ def generation_safety_http_exception(exc: Exception) -> HTTPException:
             "target_kind": exc.target_kind,
             "target_id": exc.target_id,
         })
-    if isinstance(exc, ModelLimitsUnavailableError):
-        return HTTPException(status_code=503, detail={
-            "reason": "model_limits_unavailable", "model": exc.model,
-        })
     if isinstance(exc, UnsupportedModelError):
         return HTTPException(status_code=400, detail={
             "reason": "unsupported_model", "model": exc.model,
+        })
+    if isinstance(exc, ModelLimitsUnavailableError):
+        # The response stays generic. Only the log says why: sign-in, network, or a bad reply.
+        logger.warning("%s", exc)
+        return HTTPException(status_code=503, detail={
+            "reason": "model_limits_unavailable", "model": exc.model,
         })
     if isinstance(exc, MaintenanceLockedError):
         return HTTPException(status_code=503, detail={"reason": "maintenance_locked"})

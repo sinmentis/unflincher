@@ -26,9 +26,11 @@ def test_context_too_large_maps_to_413_with_estimate_and_limit():
     assert http_exc.detail["model"] == "m"
 
 
-def test_model_limits_unavailable_maps_to_503():
+def test_model_limits_unavailable_maps_to_503_and_logs_the_cause(caplog):
     exc = ModelLimitsUnavailableError("m", "boom")
     http_exc = generation_safety_http_exception(exc)
+    assert "boom" in caplog.text
+    assert "boom" not in str(http_exc.detail)
     assert http_exc.status_code == 503
     assert http_exc.detail["reason"] == "model_limits_unavailable"
 

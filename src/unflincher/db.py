@@ -34,10 +34,13 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
-# Fallback model for a brand-new install and for rows that predate the persona_prompt.model
-# column (see migrate_persona_prompt_model). Kept in sync with config.py's UNFLINCHER_LLM_MODEL
-# default so upgrading an existing deployment leaves generation behaviour unchanged.
-DEFAULT_MODEL = "claude-sonnet-4.6"
+# Model for a brand-new install. Kept in sync with config.py's UNFLINCHER_LLM_MODEL default. GitHub
+# Copilot retires models, so this has to move on when the one named here is retired.
+DEFAULT_MODEL = "claude-sonnet-5.6"
+
+# The column default that shipped with persona_prompt.model, and still part of the schema text
+# below. Frozen: changing it would make migrated databases differ from the released schema.
+_LEGACY_MODEL_COLUMN_DEFAULT = "claude-sonnet-4.6"
 
 V01_EFFECTIVE_SCHEMA = """
 CREATE TABLE diary_entry (
@@ -635,14 +638,15 @@ def migrate_persona_prompt_model(conn: sqlite3.Connection) -> None:
     EXISTS, which is a no-op against the already-deployed production table, so the new column has
     to be added with ALTER TABLE rather than by editing the CREATE TABLE text. Idempotent and safe
     to run on every startup: existing rows (including the live active persona) backfill to
-    DEFAULT_MODEL, and a second run is a no-op because the column is already present.
+    the model they were using, and a second run is a no-op because the column is already present.
     """
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(persona_prompt)")}
     if "model" not in columns:
-        # DEFAULT_MODEL is a trusted in-code constant, not user input, so interpolating it into
+        # The default is a trusted in-code constant, not user input, so interpolating it into
         # the DDL is safe (ALTER TABLE ... ADD COLUMN requires a literal default anyway).
         conn.execute(
-            f"ALTER TABLE persona_prompt ADD COLUMN model TEXT NOT NULL DEFAULT '{DEFAULT_MODEL}'"
+            "ALTER TABLE persona_prompt ADD COLUMN model TEXT NOT NULL "
+            f"DEFAULT '{_LEGACY_MODEL_COLUMN_DEFAULT}'"
         )
 
 

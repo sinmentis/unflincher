@@ -23,6 +23,13 @@ analysis, and one living line of light that shows where each reading comes from.
 
 With reduced motion nothing animates. Without WebGL every page keeps a plain form.
 
+## Models
+
+- GitHub Copilot retired `claude-sonnet-4.6`, the previous default. New installations and the deployment
+  probe now use `claude-sonnet-5.6`.
+- A saved model that Copilot no longer offers is reported as unavailable, with a request to choose
+  another one. Before, the app said it could not verify the model list.
+
 The complete list is in the [changelog](../CHANGELOG.md).
 
 ## Upgrade
@@ -31,6 +38,11 @@ There is no schema migration and no change to what is sent to the model. Use the
 [deployment.md](deployment.md). From v0.2, first read the upgrade section of the
 [v0.3.0 notes](release-notes-v0.3.0.md#upgrade-from-v02): its request format change applies here too.
 v0.3.0 was not published as a separate release.
+
+- If Prompt Workshop says the saved model is unavailable, choose another one and select Apply. The
+  upgrade does not change a saved model.
+- An existing unit keeps its own `UNFLINCHER_LLM_MODEL`. If it still names `claude-sonnet-4.6`, change it
+  before deploying, because the deployment probe uses it.
 
 ## Not yet verified
 

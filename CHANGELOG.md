@@ -22,6 +22,14 @@ All notable changes to this project are documented here. This project follows se
   are never stored or sent.
 - The public pages explain how to trace a quotation, answer two more questions about analyzing a
   journal with AI, and give the demo a short guide.
+- A saved model that GitHub Copilot no longer offers is now reported as unavailable, with a request to
+  choose another one, instead of as a temporary problem with the model list. Prompt Workshop shows
+  this as soon as it opens.
+- When the model list cannot be loaded, the message points to the token and the network, and the
+  server log records the cause.
+- New installations and the deployment probe default to `claude-sonnet-5.6`, because GitHub Copilot
+  retired `claude-sonnet-4.6`. Set `UNFLINCHER_LLM_MODEL` in an existing unit to a model your plan
+  offers. The model saved in Prompt Workshop is not changed.
 
 ## 0.3.0 (2026-12-24)
 

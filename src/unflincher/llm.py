@@ -725,11 +725,21 @@ async def list_available_models() -> list[tuple[str, str]]:
     return [(m.id, m.name) for m in await _list_model_infos() if _is_selectable(m)]
 
 
+class UnsupportedModelError(ModelLimitsUnavailableError):
+    """The catalog loaded fine and does not offer this model: it was retired, is not part of the
+    owner's plan, or is turned off by policy. Maps to a stable, NON-retryable 400 unsupported_model
+    -- retrying with the same id would never succeed; the owner must pick a different model. A kind
+    of ModelLimitsUnavailableError, so every caller that handles a missing limit handles this too."""
+
+    def __init__(self, model: str):
+        super().__init__(model, "model not found in current catalog")
+
+
 async def get_model_max_prompt_tokens(model: str) -> int:
     """The selected model's published capabilities.limits.max_prompt_tokens, used for
-    context-budget preflight (see context_budget.preflight_envelope). Raises
-    ModelLimitsUnavailableError -- maps to a stable, retryable 503 -- if the model list cannot be
-    fetched, the model is not present in the current catalog, or it advertises no prompt-token
+    context-budget preflight (see context_budget.preflight_envelope). Raises UnsupportedModelError
+    if the current catalog does not offer the model, or ModelLimitsUnavailableError -- maps to a
+    stable, retryable 503 -- if the model list cannot be fetched or advertises no prompt-token
     limit. Never guesses a limit and never lets a caller silently continue without one."""
     try:
         models = await _list_model_infos()
@@ -744,18 +754,7 @@ async def get_model_max_prompt_tokens(model: str) -> int:
             if limit is None:
                 raise ModelLimitsUnavailableError(model, "model advertises no max_prompt_tokens")
             return limit
-    raise ModelLimitsUnavailableError(model, "model not found in current catalog")
-
-
-class UnsupportedModelError(RuntimeError):
-    """The requested model id is not present in the current model catalog. Maps to a stable,
-    NON-retryable 400 unsupported_model -- unlike ModelLimitsUnavailableError (503), this means
-    the catalog loaded fine and simply does not contain this id, so retrying with the same id
-    would never succeed; the caller must pick a different model."""
-
-    def __init__(self, model: str):
-        self.model = model
-        super().__init__(f"model {model!r} is not present in the current model catalog")
+    raise UnsupportedModelError(model)
 
 
 async def validate_selected_model(model: str, active_model: str) -> None:
