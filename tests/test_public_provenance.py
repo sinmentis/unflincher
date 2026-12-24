@@ -253,44 +253,54 @@ def test_committed_provenance_matches_committed_images():
     declared = {entry["file"] for entry in manifest}
     for name in (
         "favicon.svg",
-        "demo-timeline.png",
-        "demo-entry.png",
-        "demo-report.png",
-        "demo-conversation.png",
-        "demo-write.png",
-        "demo-workshop.png",
+        "demo-timeline.webp",
+        "demo-entry.webp",
+        "demo-report.webp",
+        "demo-conversation.webp",
+        "demo-write.webp",
+        "demo-workshop.webp",
     ):
         assert name in declared
 
 
-def test_committed_demo_screenshots_declare_approved_history_and_capture_metadata():
+def test_committed_demo_screenshots_declare_capture_metadata():
     manifest = json.loads((IMAGES / "provenance.json").read_text(encoding="utf-8"))
     by_file = {entry["file"]: entry for entry in manifest}
     all_screenshots = (
-        "demo-timeline.png",
-        "demo-entry.png",
-        "demo-report.png",
-        "demo-conversation.png",
-        "demo-write.png",
-        "demo-workshop.png",
+        "demo-timeline.webp",
+        "demo-entry.webp",
+        "demo-report.webp",
+        "demo-conversation.webp",
+        "demo-write.webp",
+        "demo-workshop.webp",
     )
-    # demo-write.png is a brand-new view with no previously captured version, so unlike
-    # the other five it has nothing to record in approved_historical_sha256 yet.
-    previously_captured = {name for name in all_screenshots if name != "demo-write.png"}
     for name in all_screenshots:
         entry = by_file[name]
-        if name in previously_captured:
-            assert entry["approved_historical_sha256"], f"{name} must record prior approved digests"
-            assert entry["sha256"] not in entry["approved_historical_sha256"]
         assert len(entry["fixture_sha256"]) == 64
+        assert len(entry["source_sha256"]) == 64
         assert entry["capture_command"]
         assert entry["runtime"]
-        assert entry["source_ref"]
-        assert len(entry["source_ref"]) == 40
-        result = subprocess.run(
-            ["git", "cat-file", "-e", f"{entry['source_ref']}^{{commit}}"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-        )
-        assert result.returncode == 0, f"{name} source_ref is not a reachable Git commit"
+
+
+def test_verify_manifest_rejects_a_source_edited_after_capture(tmp_path):
+    images_dir = tmp_path / "site" / "assets" / "images"
+    images_dir.mkdir(parents=True)
+    _write_png(images_dir / "demo-timeline.png", b"alpha")
+    source = tmp_path / "demo.js"
+    source.write_text("first", encoding="utf-8")
+    manifest = provenance.build_manifest(
+        images_dir,
+        {
+            "demo-timeline.png": {
+                "origin": "synthetic-static-demo",
+                "source": "demo.js",
+                "source_sha256": provenance._sha256(source),
+            }
+        },
+    )
+    assert provenance.verify_manifest(images_dir, manifest) == []
+    source.write_text("second", encoding="utf-8")
+    assert any(
+        "source changed since demo-timeline.png was captured" in error
+        for error in provenance.verify_manifest(images_dir, manifest)
+    )

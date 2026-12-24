@@ -20,7 +20,7 @@ tree clean, make the base image available locally, and build one SHA-tagged imag
 ```bash
 podman pull docker.io/library/python:3.12-slim
 REVISION="$(git rev-parse HEAD)"
-VERSION="0.2.0"
+VERSION="0.3.0"
 UNFLINCHER_RELEASE_REVISION="$REVISION" \
 UNFLINCHER_RELEASE_VERSION="$VERSION" \
   deploy/scripts/build-unflincher-release.sh
@@ -122,7 +122,10 @@ Do not start a v0.2 image directly against a v0.1 database. Use the fail-locked 
 drills a pristine backup, runs the offline bootstrap, and keeps generation locked until every target
 verification passes.
 
-## Repeat v0.2 deployments
+## Repeat deployments, including v0.2 to v0.3
+
+v0.3 has no schema migration, so a v0.2 installation upgrades with the routine deployment below. It
+changes the request format: finish or retry any batch with failed items before you start.
 
 Build the exact image first, then run the deployment in explicit `routine` mode:
 

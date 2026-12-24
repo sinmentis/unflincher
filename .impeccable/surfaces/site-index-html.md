@@ -24,13 +24,13 @@ and product limitations.
 
 # Chosen direction
 
-Optical Aperture Instrument. The public surface uses the private app's blackened metal, smoked
-glass, engraved scale, restrained copper focus mark, precise typography, and state-driven motion.
+Dark precision, as described in DESIGN.md: the journal on black, the analysis on one raised plane,
+near-white type and actions, and periwinkle for evidence.
 
 # Memorable moment
 
-The first viewport frames the real fictional product as the object inside a precision instrument,
-then carries one focus line through pattern evidence, dated references, Conversation, and the demo.
+The first viewport shows a fictional entry beside its reflection, joined by a line from a quotation
+to the sentence it came from.
 
 # Constraints
 

@@ -204,6 +204,12 @@ def validate_fixture(data) -> list[str]:
                     errors.append(
                         f"report.sections[{index}].evidence references unknown entry id {ref!r}"
                     )
+            bodies = {entry.get("id"): entry.get("body") for entry in entries if isinstance(entry, dict)}
+            for ref, quote in zip(evidence, section.get("quotes", [])):
+                if quote not in (bodies.get(ref) or ""):
+                    errors.append(
+                        f"report.sections[{index}].quotes must appear word for word in {ref!r}"
+                    )
         if sections and not cited:
             errors.append("report must cite at least one entry as evidence")
 

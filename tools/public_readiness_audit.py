@@ -481,6 +481,12 @@ def main(argv=None) -> int:
         if isinstance(entry.get("file"), str)
         and isinstance(entry.get("sha256"), str)
     }
+    # Images that no longer exist still have blobs in history.
+    retired = json.loads(
+        (root / "tools" / "public_retired_images.json").read_text(encoding="utf-8")
+    )
+    for path, digests in retired.items():
+        approved_media_history.setdefault(path, set()).update(digests)
     findings += [
         f"unapproved current public media: {path}"
         for path in find_unapproved_public_media_paths(

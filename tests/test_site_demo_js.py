@@ -43,8 +43,8 @@ def test_normalize_view_maps_known_and_unknown_views():
         "report": "report",
         "upper": "workshop",
         "write": "write",
-        "unknown": "timeline",
-        "empty": "timeline",
+        "unknown": "entry",
+        "empty": "entry",
     }
 
 
@@ -86,24 +86,25 @@ def test_render_view_escapes_fixture_strings_and_labels_timeline():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
-def test_entry_view_matches_the_current_segmented_reflection_surface():
+def test_entry_view_links_only_quotations_found_word_for_word():
     output = _run_node(
         "const {renderView} = require(process.argv[1]);"
-        "const data = {entries:[{id:'e1',date:'2022-06-27',title:'One more spreadsheet',body:'b',reflection:'This is the generated reading.'}]};"
-        "process.stdout.write(renderView('entry', data, 'e1'));"
+        "const data = {entries:["
+        "{id:'e1',date:'2021-06-27',title:'Older',body:'I said maybe later.',reflection:'r',score:40},"
+        "{id:'e2',date:'2022-06-27',title:'One more spreadsheet',body:'It felt calmer to plan.',score:52,"
+        " reflection:'You wrote “felt calmer to plan.” Before, “maybe later.” Never “later on Sunday” or “not in here.”'},"
+        "{id:'e3',date:'2023-06-27',title:'Newer',body:'It was not in here.',reflection:'r',score:60}]};"
+        "process.stdout.write(renderView('entry', data, 'e2'));"
     )
-    assert "One more spreadsheet" in output
-    assert "Wellbeing 78/100" in output
-    assert 'data-entry-tab="body"' in output
-    assert 'data-entry-tab="reflection"' in output
-    assert 'data-entry-tab="conversation"' in output
-    assert "This is the generated reading." in output
+    assert "Wellbeing 52/100" in output
+    assert '<mark data-pair="0">felt calmer to plan</mark>' in output
+    assert 'data-pair="0">felt calmer to plan</span>' in output
+    assert 'data-entry-id="e1">maybe later<time datetime="2021-06-27">2021.06</time></a>' in output
+    # A phrase no entry contains, and one that only a later entry contains, stay plain text.
+    assert "“later on Sunday”" in output
+    assert "“not in here.”" in output
     assert "Self-hosted app only." in output
-    notice_index = output.index('id="demo-locked-entry"')
-    button_index = output.index('aria-describedby="demo-locked-entry"')
-    assert notice_index < button_index, "the lock notice must appear before the disabled button"
-    assert 'aria-describedby="demo-locked-entry"' in output
-    assert 'disabled aria-disabled="true"' in output
+    assert 'data-locked aria-disabled="true" aria-describedby="demo-locked-note"' in output
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
@@ -113,7 +114,7 @@ def test_conversation_view_explains_that_live_chat_is_disabled():
         "const data = {conversation:{title:'Conversation',messages:[{role:'user',text:'Hello'}]}};"
         "process.stdout.write(renderView('conversation', data, null));"
     )
-    assert "Ask a follow-up question" in output
+    assert "Ask about patterns in your journal" in output
     assert "Send" in output
     assert "Self-hosted app only." in output
 
@@ -124,7 +125,7 @@ def test_write_view_is_present_but_read_only():
         "const {renderView} = require(process.argv[1]);"
         "process.stdout.write(renderView('write', {entries:[]}, null));"
     )
-    assert "What do you want to remember?" in output
+    assert "on your mind today" in output
     assert "Save entry" in output
     assert "Self-hosted app only." in output
 
@@ -229,12 +230,12 @@ def test_demo_page_states_sample_data_and_six_views():
         assert label in html
     assert html.count('data-view="') == 6
     for image in (
-        "demo-timeline.png",
-        "demo-entry.png",
-        "demo-report.png",
-        "demo-conversation.png",
-        "demo-write.png",
-        "demo-workshop.png",
+        "demo-timeline.webp",
+        "demo-entry.webp",
+        "demo-report.webp",
+        "demo-conversation.webp",
+        "demo-write.webp",
+        "demo-workshop.webp",
     ):
         assert image in html
     assert "local SQLite database" in html
