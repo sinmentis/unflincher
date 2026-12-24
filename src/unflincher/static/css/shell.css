@@ -2,6 +2,7 @@
 .app-topbar {
   position: relative;
   z-index: var(--layer-header);
+  view-transition-name: topbar;
   display: grid;
   min-height: var(--bar-height);
   flex: none;
@@ -74,10 +75,12 @@
   min-height: 0;
   flex: 1;
   overflow: auto;
-  padding: clamp(1.75rem, 6vh, 4rem) max(1.5rem, calc(50vw - 37.5rem)) 6rem;
+  padding: clamp(1.75rem, 6vh, 4rem) max(1.5rem, calc(50vw - 42rem)) 6rem;
 }
 
 .page-shell:focus { outline: none; }
+
+[data-page="report"] .page-shell { padding-inline: var(--gutter); }
 
 /* These pages manage their own scrolling panes. */
 [data-page="entry"] .page-shell,
@@ -156,6 +159,7 @@
   .topbar-action { padding-inline: var(--space-2); }
 
   .page-shell { overflow: visible; padding: var(--space-5) 1.25rem var(--space-8); }
+  [data-page="report"] .page-shell { --gutter: 1.25rem; padding-top: var(--space-5); }
 
   [data-page="entry"] .page-shell,
   [data-page="chat-session"] .page-shell,

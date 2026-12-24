@@ -57,6 +57,8 @@
   --prose: #dfe1e6;
   --secondary: #c2c5cc;
   --tertiary: #989da7;
+  /* Words around a passage that is being traced. */
+  --dimmed: #7f848f;
 
   /* Periwinkle marks evidence, the wellbeing line, and focus. Nothing else. */
   --accent: #8ea0ff;
@@ -70,15 +72,15 @@
   --danger-border: #7a4640;
   --danger-soft: rgba(255, 120, 105, 0.1);
 
-  --font-cjk: "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei";
+  --font-cjk: "PingFang SC", "Noto Sans SC", "Microsoft YaHei";
   --font-ui: "Inter Tight", var(--font-cjk), ui-sans-serif, system-ui, sans-serif;
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-reading: 1.1875rem;
-  --text-lead: clamp(1.375rem, 1.75vw, 1.625rem);
-  --text-title: clamp(2.375rem, 4vw, 3.75rem);
-  --text-statement: clamp(2.25rem, 5vw, 4.5rem);
+  --text-reading: 1.25rem;
+  --text-lead: clamp(1.5rem, 1.9vw, 2.125rem);
+  --text-title: clamp(2.5rem, 4.4vw, 5.25rem);
+  --text-statement: clamp(2.5rem, 5.4vw, 6.25rem);
   --leading-body: 1.7;
   --leading-reading: 1.75;
   --bar-height: 3.75rem;
@@ -91,6 +93,7 @@
   --space-6: 2rem;
   --space-7: 2.75rem;
   --space-8: 4rem;
+  --gutter: max(1.5rem, calc(50vw - 44rem));
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
@@ -106,6 +109,23 @@
   --layer-sticky: 10;
   --layer-header: 20;
   --layer-overlay: 30;
+}
+
+/* Where the light falls on the analysis: static/js/threads.js moves it to the selected quotation. */
+@property --light-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Moving between pages keeps the bar and the two panes in place and exchanges what is in them. */
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: 320ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+::view-transition-old(*),
+::view-transition-new(*) { animation-duration: 220ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
 }
 
 /* The same characters have different forms in each language, so each gets its own system face. */

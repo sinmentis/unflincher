@@ -50,7 +50,6 @@
 .product-demo .demo-perspective-name { color: var(--accent-text); font-size: 1.0625rem; font-weight: 600; }
 .product-demo .report-heading .perspective-indicator { display: block; }
 .product-demo .demo-preview { margin-top: 0; }
-.product-demo .curve-plot { min-height: 18rem; }
 
 .demo-locked-note {
   position: absolute;

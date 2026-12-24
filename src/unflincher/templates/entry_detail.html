@@ -9,7 +9,7 @@
         <time datetime="{{ entry.entry_date }}" title="{{ entry_timestamp }}" data-entry-date>{{ entry_timestamp }}</time>
         <span>{{ t("entry.word_count_label", count=word_count) }}</span>
       </p>
-      <h1 id="entry-heading">{{ entry | entry_label }}</h1>
+      <h1 id="entry-heading"{% if entry | entry_label | display_width > 30 %} class="is-long"{% endif %}>{{ entry | entry_label }}</h1>
       <div class="diary-prose" id="diary-text" data-role="entry-body">{{ entry.content_html | safe }}</div>
     </div>
   </article>
@@ -100,14 +100,15 @@
     </div>
   </section>
   <svg class="evidence-wire" id="evidence-wire" aria-hidden="true" hidden>
-    <path class="evidence-wire-glow"/><path class="evidence-wire-line"/><circle r="3"/><circle r="3"/>
+    <path class="evidence-threads"/><path class="evidence-wire-glow"/><path class="evidence-wire-line"/><path class="evidence-wire-pulse"/>
+    <circle data-r="0.1875rem"/><circle data-r="0.1875rem"/>
   </svg>
 </div>
 <footer class="entry-strip">
   {% if older_entry_id %}<a href="/entry/{{ older_entry_id }}" rel="prev" data-older>{{ t("entry.older") }}</a>{% else %}<span>{{ t("entry.older") }}</span>{% endif %}
   <nav class="year-strip" aria-label="{{ t('report.density_heading') }}">
     {% for year in year_strip %}
-    <a href="/archive?q={{ year.year }}-" data-finder-open="{{ year.year }}-"
+    <a href="/archive?q={{ year.year }}-" data-finder-open="{{ year.year }}-" data-year="{{ year.year }}"
        {% if year.is_current %}aria-current="true"{% endif %}
        aria-label="{{ year.year }}, {{ t('timeline.entry_count', count=year.count) }}">
       <span>{{ year.year }}</span>
@@ -122,4 +123,5 @@
 {% include "partials/evidence_data.html" %}
 {% endblock %}
 {% block scripts %}<script src="/static/js/evidence.js" defer></script>
+<script src="/static/js/threads.js" defer></script>
 <script src="/static/js/entry.js" defer></script>{% endblock %}

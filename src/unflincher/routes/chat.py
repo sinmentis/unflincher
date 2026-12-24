@@ -56,6 +56,7 @@ router = APIRouter()
 _TITLE_MODEL = "gpt-5.4-mini"
 _TITLE_GRACE_SECONDS = 5.0
 _TITLE_MAX_CHARACTERS = 80
+_EVIDENCE_LIMIT = 4
 
 
 class RenameRequest(BaseModel):
@@ -76,12 +77,13 @@ def _next_response_perspective_name(request: Request, db) -> str:
     return t(get_current_language(request), display_name_key(preset_key))
 
 
-def _render_history(rows):
+def _render_history(rows, entries):
     return [
         {
             "role": m["role"],
             "content": m["content"],
             "content_html": render_ai_markdown(m["content"]) if m["role"] == "assistant" else None,
+            "evidence": link_quotes(m["content"], entries)[:_EVIDENCE_LIMIT] if m["role"] == "assistant" else [],
             "created_at": m["created_at"],
         }
         for m in rows
@@ -160,16 +162,17 @@ async def chat_session_view(request: Request, session_id: int):
         "SELECT role, content, created_at FROM chat_message WHERE session_id = ? ORDER BY id",
         (session_id,),
     ).fetchall()
+    entries = load_quotable_entries(db)
     return templates.TemplateResponse(
         request, "chat_session.html",
         {
             "quote_links": as_json(link_quotes(
                 "\n".join(m["content"] for m in history_rows if m["role"] == "assistant"),
-                load_quotable_entries(db),
+                entries,
             )),
             "active_session_id": session_id,
             "active_session_title": session["title"],
-            "history": _render_history(history_rows),
+            "history": _render_history(history_rows, entries),
             "next_response_perspective_name": _next_response_perspective_name(request, db),
             **generation_context(request, conversation_thread_key(session_id)),
         },

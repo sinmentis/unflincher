@@ -4,6 +4,15 @@ All notable changes to this project are documented here. This project follows se
 
 ## Unreleased
 
+- The application scales with the window: a 4K screen shows the same composition larger.
+- Every quotation from the open entry shows its connector. Pointing at one dims the words around it,
+  and a quotation from another entry leads to its place in the year strip.
+- The Life Report opens with its conclusion and an edge-to-edge wellbeing curve that can be read month
+  by month with the pointer or the arrow keys.
+- Conversations show the quoted journal passages beside the reply, and evidence shows the words
+  around each quotation.
+- Chinese text uses a bundled Noto Sans SC where PingFang SC is not installed.
+
 ## 0.3.0 (2026-12-24)
 
 - Rebuilt the public landing page and demo in the application's design. The demo is styled by the

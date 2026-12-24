@@ -305,9 +305,16 @@ def test_interaction_motion_is_targeted():
     assert "cubic-bezier(0.16, 1, 0.3, 1)" in css
     assert ".button:active { transform: translateY(1px); }" in css
     # The connector line is the one scripted animation, and it respects reduced motion.
-    entry_js = (STATIC_JS / "js" / "entry.js").read_text()
-    assert entry_js.count(".animate(") == 1
-    assert "prefers-reduced-motion: reduce" in entry_js
+    animated = [path.name for path in (STATIC_JS / "js").glob("*.js") if ".animate(" in path.read_text()]
+    assert animated == ["threads.js"]
+    assert "prefers-reduced-motion: reduce" in (STATIC_JS / "js" / "threads.js").read_text()
+    assert "@view-transition { navigation: none; }" in css
+
+
+def test_the_interface_grows_with_large_screens():
+    root = _rule_body((STATIC_JS / "css" / "base.css").read_text(), "html")
+    assert "font-size: max(100%," in root
+    assert "100vw - 1920px" in root and "100vh - 1080px" in root
 
 
 def test_visual_contract_uses_the_dark_precision_language():
@@ -355,8 +362,8 @@ def test_archive_titles_remain_readable_on_mobile():
 
 def test_reading_columns_keep_a_comfortable_measure():
     css = PAGES_CSS.read_text()
-    assert "max-width: 40rem" in _rule_body(css, ".entry-record .entry-column")
-    assert "max-width: 42.5rem" in _rule_body(css, ".entry-analysis .entry-column")
+    assert "max-width: 42rem" in _rule_body(css, ".entry-record .entry-column")
+    assert "max-width: 45rem" in _rule_body(css, ".entry-analysis .entry-column")
     assert "max-width: 42rem" in _rule_body(css, ".report-section .report-prose")
     assert "47.5rem" in _rule_body(css, ".writing-column")
 

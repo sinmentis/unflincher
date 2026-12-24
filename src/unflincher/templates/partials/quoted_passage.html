@@ -1,0 +1,5 @@
+{# partials/quoted_passage.html: item (quotes.QuoteLink), the journal passage a reading quotes #}
+<a class="quoted-passage" href="/entry/{{ item.entry_id }}" data-peek="{{ item.entry_id }}" data-peek-text="{{ item.text }}">
+  <span class="passage-text"><span>{{ item.before }}</span><q>{{ item.text }}</q><span>{{ item.after }}</span></span>
+  <span class="passage-source"><time datetime="{{ item.entry_date }}">{{ item.entry_date }}</time> {{ item.title }}</span>
+</a>

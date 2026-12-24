@@ -9,8 +9,8 @@
 - Use only fictional journal content in public fixtures, screenshots, tests, documentation, and
   issue examples. Never copy private entries, tokens, hostnames, databases, or personal identifiers
   into the repository.
-- After changing `src/unflincher/static/css`, run `python tools/build_demo_css.py`. The public demo uses
-  the same rules.
+- After changing `src/unflincher/static/css`, `js/threads.js`, or `js/curve.js`, run
+  `python tools/build_demo_css.py`. The public demo uses the same files.
 - Capture public images with `node tools/capture_public_images.js`.
 - Rebuild and verify `site/assets/images/provenance.json` whenever a public image changes.
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, pull requests, and the noncommercial

@@ -8,6 +8,7 @@
   <meta name="description" content="{{ t('meta.description') }}">
   <title>{% block title %}{{ t("nav.title") }}{% endblock %}</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  {% if lang not in ("ja", "ko") %}<link rel="stylesheet" href="/static/css/noto-sans-sc.css">{% endif %}
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/base.css">
   <link rel="stylesheet" href="/static/css/shell.css">

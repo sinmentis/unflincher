@@ -198,21 +198,27 @@ function renderSparkline(entries) {
   );
 }
 
+// One of 26 two-week bars, as in the application (routes/timeline.py).
+function yearSlot(day) {
+  var dayOfYear = (Date.parse(day) - Date.parse(day.slice(0, 4) + "-01-01")) / 86400000;
+  return Math.min(Math.floor(dayOfYear / 14), 25);
+}
+
 function renderYearStrip(entries, current) {
   return yearCounts(entries).map(function (item) {
-    var months = [];
-    for (var month = 0; month < 12; month++) months.push(0);
+    var slots = [];
+    for (var slot = 0; slot < 26; slot++) slots.push(0);
     entries.forEach(function (entry) {
-      if (entry.date.slice(0, 4) === item.year) months[Number(entry.date.slice(5, 7)) - 1] += 1;
+      if (entry.date.slice(0, 4) === item.year) slots[yearSlot(entry.date)] += 1;
     });
-    var bars = months.map(function (count, index) {
+    var bars = slots.map(function (count, index) {
       var height = count ? 14 : 2;
-      return '<rect x="' + index * 9 + '" y="' + (18 - height) + '" width="3" height="' + height + '"/>';
+      return '<rect x="' + index * 4 + '" y="' + (18 - height) + '" width="3" height="' + height + '"/>';
     }).join("");
     return (
       '<a href="?view=timeline" data-product-view="timeline"' +
       (item.year === current.date.slice(0, 4) ? ' aria-current="true"' : "") +
-      ' aria-label="' + item.year + ", " + item.count + ' entries"><span>' + item.year +
+      ' data-year="' + item.year + '" aria-label="' + item.year + ", " + item.count + ' entries"><span>' + item.year +
       '</span><svg viewBox="0 0 104 18" preserveAspectRatio="none" aria-hidden="true">' + bars + "</svg></a>"
     );
   }).join("");
@@ -251,7 +257,7 @@ function renderEntry(data, entryId) {
   return renderProduct("entry", "entry",
     '<div class="entry-layout"><article class="entry-record" tabindex="0" aria-labelledby="entry-heading"><div class="entry-column">' +
     '<p class="record-metadata"><time datetime="' + escapeHtml(entry.date) + '">' + escapeHtml(entry.date) +
-    "</time><span>" + wordCount(entry.body) + ' words</span></p><h1 id="entry-heading">' + escapeHtml(entry.title) +
+    "</time><span>" + wordCount(entry.body) + ' words</span></p><h1 id="entry-heading"' + (entry.title.length > 30 ? ' class="is-long"' : "") + ">" + escapeHtml(entry.title) +
     '</h1><div class="diary-prose">' + renderParagraphs(body) + "</div></div></article>" +
     '<section class="entry-analysis" tabindex="0" aria-label="Entry Reflection"><div class="entry-column">' +
     '<header class="analysis-heading"><div class="perspective-menu"><span class="demo-perspective-name">Analyst reflection</span></div>' +
@@ -263,7 +269,7 @@ function renderEntry(data, entryId) {
       : "") +
     '</header><div class="analysis-prose" id="ai-commentary">' + renderParagraphs(reflection) + "</div></div>" +
     renderComposer("Question this reflection...") + "</section>" +
-    '<svg class="evidence-wire" aria-hidden="true" hidden><path class="evidence-wire-glow"/><path class="evidence-wire-line"/><circle r="3"/><circle r="3"/></svg></div>' +
+    '<svg class="evidence-wire" aria-hidden="true" hidden><path class="evidence-threads"/><path class="evidence-wire-glow"/><path class="evidence-wire-line"/><path class="evidence-wire-pulse"/><circle data-r="0.1875rem"/><circle data-r="0.1875rem"/></svg></div>' +
     '<footer class="entry-strip">' + neighbor(entries[index - 1], "Older") +
     '<nav class="year-strip" aria-label="Entries by year">' + renderYearStrip(entries, entry) + "</nav>" +
     neighbor(entries[index + 1], "Newer") + "</footer>"
@@ -344,6 +350,12 @@ function renderCurve(entries) {
   var points = scored.map(function (entry) {
     return {x: at(entry.date.slice(0, 7) + "-15") * 1000, y: (0.74 - scale(entry.score) * 0.48) * 300};
   });
+  var months = scored.map(function (entry, index) {
+    return {
+      x: points[index].x / 1000, y: points[index].y / 300, score: entry.score,
+      month: entry.date.slice(0, 7).replace("-", "."), entry: entry.id, title: entry.title,
+    };
+  });
   var line = smoothPath(points);
   var essential = [scores.length - 1, scores.indexOf(Math.min.apply(null, scores)), scores.indexOf(Math.max.apply(null, scores))];
   var years = yearCounts(scored).map(function (item, index) {
@@ -361,8 +373,8 @@ function renderCurve(entries) {
       escapeHtml(entry.date.slice(0, 7) + ", " + entry.score + ", " + entry.title) + '"><circle class="curve-target" cx="' + x +
       '" cy="' + y + '" r="1.375rem"/><circle class="curve-dot" cx="' + x + '" cy="' + y + '" r="0.375rem"/>' +
       '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor +
-      '" aria-hidden="true"><tspan class="curve-score" x="' + x + '" dy="' + (above ? "-2.25rem" : "2.625rem") + '">' + entry.score +
-      '</tspan><tspan class="curve-title" x="' + x + '" dy="1.1875rem">' + escapeHtml(entry.title) + "</tspan></text></a>"
+      '" aria-hidden="true"><tspan class="curve-score" x="' + x + '" dy="' + (above ? "-2.25rem" : "2.875rem") + '">' + entry.score +
+      '</tspan><tspan class="curve-title" x="' + x + '" dy="1.375rem">' + escapeHtml(entry.title) + "</tspan></text></a>"
     );
   }).join("");
   return (
@@ -371,9 +383,29 @@ function renderCurve(entries) {
     years.slice(1).map(function (item) { return '<line class="curve-year-line" x1="' + item.x + '" x2="' + item.x + '" y1="0" y2="100%"/>'; }).join("") +
     '<svg viewBox="0 0 1000 300" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true"><path class="curve-area" d="' +
     line + "L" + points[points.length - 1].x.toFixed(1) + " 300L" + points[0].x.toFixed(1) + ' 300Z"/><path class="curve-glow" d="' + line +
-    '"/><path class="curve-line" d="' + line + '"/></svg>' + markers + '</svg><svg class="curve-axis" aria-hidden="true">' +
+    '"/><path class="curve-line" d="' + line + '"/></svg>' + markers +
+    '<g class="curve-scrub" aria-hidden="true"><line y2="100%"/><circle r="0.4375rem"/><text y="0"><tspan class="curve-title" dy="1.25rem"></tspan>' +
+    '<tspan class="curve-score" dy="2.75rem"></tspan><tspan class="curve-title" dy="1.625rem"></tspan></text></g></svg>' +
+    '<input class="curve-range" type="range" min="0" step="1" aria-label="Wellbeing" hidden>' +
+    '<script type="application/json" data-curve-months>' + JSON.stringify(months).replace(/</g, "\\u003c") + "</script>" +
+    '<svg class="curve-axis" aria-hidden="true">' +
     years.map(function (item) { return '<text x="' + item.x + '" dx="' + (item.x === "0%" ? "0" : "0.375rem") + '" y="1.125rem">' + item.year + "</text>"; }).join("") +
     "</svg><figcaption>Wellbeing, monthly average. Estimated from each reflection, not a diagnosis. Select a point to read an entry from that month.</figcaption></figure>"
+  );
+}
+
+// The quoted words among their neighbours, as in partials/quoted_passage.html.
+function renderPassage(entry, quote) {
+  var paragraph = entry.body.split("\n").filter(function (line) { return line.indexOf(quote) !== -1; })[0] || quote;
+  var start = paragraph.indexOf(quote);
+  var before = paragraph.slice(0, start);
+  var after = paragraph.slice(start + quote.length);
+  if (before.length > 64) before = "…" + before.slice(-64).replace(/^\S* /, "");
+  if (after.length > 64) after = after.slice(0, 64).replace(/ \S*$/, "") + "…";
+  return (
+    '<a class="quoted-passage" href="?view=entry" data-entry-id="' + escapeHtml(entry.id) + '"><span class="passage-text"><span>' +
+    escapeHtml(before) + "</span><q>" + escapeHtml(quote) + "</q><span>" + escapeHtml(after) + '</span></span><span class="passage-source"><time datetime="' +
+    escapeHtml(entry.date) + '">' + escapeHtml(entry.date) + "</time> " + escapeHtml(entry.title) + "</span></a>"
   );
 }
 
@@ -385,9 +417,7 @@ function renderReport(data) {
       var entry = entries.filter(function (item) { return item.id === ref; })[0];
       if (!entry) return "";
       return (
-        '<li><a href="?view=entry" data-entry-id="' + escapeHtml(entry.id) + '"><q>' +
-        escapeHtml((section.quotes || [])[index] || entry.title) + '</q><span><time datetime="' + escapeHtml(entry.date) + '">' +
-        escapeHtml(entry.date) + "</time> " + escapeHtml(entry.title) + "</span></a></li>"
+        "<li>" + renderPassage(entry, (section.quotes || [])[index] || entry.title) + "</li>"
       );
     }).join("");
     return (
@@ -398,11 +428,11 @@ function renderReport(data) {
   }).join("");
   var range = entries.length ? escapeHtml(entries[0].date + " to " + entries[entries.length - 1].date) : "";
   return renderProduct("report", "report",
-    '<div class="report-layout"><article class="report-document"><header class="report-heading"><p class="report-kicker">Life Report</p>' +
+    '<div class="report-layout"><article class="report-document"><div class="report-hero"><header class="report-heading"><p class="report-kicker">Life Report</p>' +
     '<h1 class="is-long">' + escapeHtml(report.title || "Life Report") + '</h1><div class="report-heading-row"><p class="page-metadata">' +
     '<span class="perspective-indicator">Perspective: Analyst</span>Covers ' + entries.length + " entries · " + range +
     '</p><div class="report-actions">' + lockedButton("Generate / regenerate report", "button--accent") +
-    "</div></div></header>" + renderCurve(entries) + "<div>" + sections + "</div></article></div>"
+    "</div></div></header>" + renderCurve(entries) + "</div><div>" + sections + "</div></article></div>"
   );
 }
 
@@ -411,12 +441,17 @@ function renderConversation(data) {
   var entries = (data && data.entries) || [];
   var messages = (conversation.messages || []).map(function (message, index) {
     var assistant = message.role === "assistant";
+    var links = assistant ? findQuotes(message.text, entries, null) : [];
+    var passages = links.slice(0, 4).map(function (link) {
+      return "<li>" + renderPassage(findEntry(data, link.entry), link.text) + "</li>";
+    }).join("");
     var copy = assistant
-      ? renderParagraphs(markQuotes(message.text, findQuotes(message.text, entries, null), quoteLink))
+      ? renderParagraphs(markQuotes(message.text, links, quoteLink))
       : escapeHtml(message.text);
     return (
-      '<article class="conversation-message ' + (assistant ? "is-assistant" : "is-user") + '"><div class="message-stamp"><span>' +
-      (assistant ? "Unflincher" : "Me") + "</span><time>09:" + (21 + index) + '</time></div><div class="message-copy">' + copy + "</div></article>"
+      '<article class="conversation-message ' + (assistant ? "is-assistant" : "is-user") + (passages ? " has-evidence" : "") + '"><div class="message-stamp"><span>' +
+      (assistant ? "Unflincher" : "Me") + "</span><time>09:" + (21 + index) + '</time></div><div class="message-copy">' + copy + "</div>" +
+      (passages ? '<ul class="message-evidence">' + passages + "</ul>" : "") + "</article>"
     );
   }).join("");
   return renderProduct("conversation", "chat-session",
@@ -508,100 +543,14 @@ function toArray(list) {
   return Array.prototype.slice.call(list);
 }
 
-// Draws the line from the selected quotation to the sentence it came from, as entry.js does.
-function connectQuotes(stage) {
+// The connector lines come from threads.js, which the application uses too.
+function bindQuotes(stage) {
   var layout = stage.querySelector(".entry-layout");
-  var wire = stage.querySelector(".evidence-wire");
-  if (!layout || !wire || !stage.querySelector(".quote")) return null;
-  var record = layout.querySelector(".entry-record");
-  var analysis = layout.querySelector(".entry-analysis");
-  var active = "0";
-
-  // The frame, not the window, decides when the columns stack.
-  function isStacked() {
-    return window.getComputedStyle(layout).display === "flex";
-  }
-
-  function draw() {
-    wire.setAttribute("hidden", "");
-    if (isStacked()) return;
-    var quote = analysis.querySelector('.quote[data-pair="' + active + '"]').getClientRects()[0];
-    var mark = toArray(record.querySelector('mark[data-pair="' + active + '"]').getClientRects()).pop();
-    if (!quote || !mark) return;
-    var origin = layout.getBoundingClientRect();
-    var recordBox = record.getBoundingClientRect();
-    var top = analysis.getBoundingClientRect().top + 8;
-    var bottom = analysis.querySelector(".conversation-dock").getBoundingClientRect().top - 8;
-    var quoteY = quote.top + quote.height / 2;
-    if (mark.bottom < recordBox.top + 8 || mark.bottom > recordBox.bottom - 8 || quoteY < top || quoteY > bottom) return;
-    var fromX = mark.right - origin.left;
-    var fromY = mark.bottom - origin.top + 2;
-    var toX = analysis.querySelector("#ai-commentary").getBoundingClientRect().left - origin.left - 16;
-    var toY = quoteY - origin.top;
-    var edge = Math.max(fromX, record.querySelector(".diary-prose").getBoundingClientRect().right - origin.left + 4);
-    var bend = (toX - edge) * 0.6;
-    var path = "M" + fromX + " " + fromY + "H" + edge + "C" + (edge + bend) + " " + fromY + " " + (toX - bend) + " " + toY + " " + toX + " " + toY;
-    toArray(wire.querySelectorAll("path")).forEach(function (element) { element.setAttribute("d", path); });
-    var dots = wire.querySelectorAll("circle");
-    dots[0].setAttribute("cx", fromX);
-    dots[0].setAttribute("cy", fromY);
-    dots[1].setAttribute("cx", toX);
-    dots[1].setAttribute("cy", toY);
-    wire.removeAttribute("hidden");
-  }
-
-  function select(pair) {
-    active = pair;
-    toArray(layout.querySelectorAll("[data-pair]")).forEach(function (element) {
-      element.classList.toggle("is-active", element.getAttribute("data-pair") === active);
-    });
-    draw();
-  }
-
-  // Scrolls only the pane, or the page when the columns are stacked. The demo sits inside a longer page.
-  function reveal(element) {
-    if (isStacked()) {
-      element.scrollIntoView({block: "center"});
-      return;
-    }
-    var pane = element.closest(".entry-record, .entry-analysis");
-    var box = element.getBoundingClientRect();
-    var paneBox = pane.getBoundingClientRect();
-    if (box.top < paneBox.top || box.bottom > paneBox.bottom) pane.scrollTop += box.top - paneBox.top - paneBox.height / 2;
-  }
-
-  toArray(layout.querySelectorAll("[data-pair]")).forEach(function (element) {
-    var pair = element.getAttribute("data-pair");
-    var other = element.tagName === "MARK" ? ".quote" : "mark";
-    function follow() {
-      select(pair);
-      reveal(layout.querySelector(other + '[data-pair="' + pair + '"]'));
-    }
-    element.addEventListener("pointerenter", function (event) {
-      if (event.pointerType === "mouse") select(pair);
-    });
-    element.addEventListener("focus", function () { select(pair); });
-    element.addEventListener("click", follow);
-    element.addEventListener("keydown", function (event) {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      follow();
-    });
+  if (!layout || typeof connectQuotes === "undefined") return;
+  var pairs = toArray(layout.querySelectorAll(".quote")).map(function (quote) {
+    return {quotes: [quote], marks: toArray(layout.querySelectorAll('mark[data-pair="' + quote.getAttribute("data-pair") + '"]'))};
   });
-  [record, analysis].forEach(function (pane) { pane.addEventListener("scroll", draw, {passive: true}); });
-  // Starts on the first quotation whose two ends are both on screen, which a short window may not
-  // manage with the first one.
-  function selectVisible() {
-    var pairs = toArray(analysis.querySelectorAll(".quote")).map(function (quote) { return quote.getAttribute("data-pair"); });
-    for (var i = 0; i < pairs.length; i++) {
-      select(pairs[i]);
-      if (!wire.hasAttribute("hidden")) return;
-    }
-    select("0");
-  }
-  selectVisible();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(selectVisible);
-  return draw;
+  connectQuotes(layout, pairs);
 }
 
 async function initDemo(rootEl, fetchImpl, fixtureUrl) {
@@ -618,11 +567,16 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
     entryId: null,
     perspective: "analyst",
   };
-  var redraw = null;
 
   function selectView(rawView) {
     state.view = normalizeView(rawView);
     state.entryId = null;
+    paint();
+  }
+
+  function openEntry(entryId) {
+    state.entryId = entryId;
+    state.view = "entry";
     paint();
   }
 
@@ -666,11 +620,7 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
       onActivate(link, function () { selectView(link.getAttribute("data-product-view")); });
     });
     toArray(stage.querySelectorAll("[data-entry-id]")).forEach(function (link) {
-      onActivate(link, function () {
-        state.entryId = link.getAttribute("data-entry-id");
-        state.view = "entry";
-        paint();
-      });
+      onActivate(link, function () { openEntry(link.getAttribute("data-entry-id")); });
     });
     toArray(stage.querySelectorAll("[data-locked]")).forEach(function (button) {
       button.addEventListener("click", function () {
@@ -685,7 +635,9 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
       });
     });
     bindYearFilter();
-    redraw = state.view === "entry" && typeof window !== "undefined" ? connectQuotes(stage) : null;
+    if (state.view === "entry") bindQuotes(stage);
+    var curve = state.view === "report" ? stage.querySelector(".wellbeing-curve") : null;
+    if (curve && typeof initCurve !== "undefined") initCurve(curve, function (month) { openEntry(month.entry); });
   }
 
   try {
@@ -697,9 +649,6 @@ async function initDemo(rootEl, fetchImpl, fixtureUrl) {
     buttons.forEach(function (button) {
       button.addEventListener("click", function () { selectView(button.getAttribute("data-view")); });
     });
-    if (typeof window !== "undefined" && window.addEventListener) {
-      window.addEventListener("resize", function () { if (redraw) redraw(); });
-    }
     paint();
   } catch (error) {
     stage.innerHTML = renderError() + fallbackHtml;

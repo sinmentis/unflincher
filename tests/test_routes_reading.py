@@ -83,8 +83,8 @@ def test_a_reflection_is_never_linked_to_a_later_entry(client):
     _entry(db, "Later", "The oven cracked twice", "2025-01-01")
     _reflect(db, entry_id, "“The clay was cold”, “wait for spring”, “oven cracked twice”.")
     assert _quote_links(client.get(f"/entry/{entry_id}").text) == [
-        {"text": "The clay was cold", "entry": entry_id, "date": "2024.01"},
-        {"text": "wait for spring", "entry": earlier, "date": "2023.01"},
+        {"text": "The clay was cold", "entry": entry_id, "day": "2024-01-01", "date": "2024.01"},
+        {"text": "wait for spring", "entry": earlier, "day": "2023-01-01", "date": "2023.01"},
     ]
 
 
@@ -155,3 +155,21 @@ def test_the_report_shows_the_curve_once_four_months_have_scores(client, months)
     body = client.get("/report").text
     assert "<h1>You kept going.</h1>" in body
     assert ('class="wellbeing-curve"' in body) is (months == 4)
+
+
+def test_a_reply_shows_the_journal_passages_it_quotes_beside_it(client):
+    db = client.app.state.db
+    entry_id = _entry(db, "Kettle", "The kettle was <still> warm at noon", "2024-03-02")
+    session_id = db.execute("INSERT INTO chat_session (title) VALUES ('t')").lastrowid
+    for role, content in (
+        ("user", "“was <still> warm”?"), ("assistant", "You wrote “was <still> warm”."), ("assistant", "Nothing quoted."),
+    ):
+        db.execute(
+            "INSERT INTO chat_message (thread_kind, session_id, role, content) VALUES ('general', ?, ?, ?)",
+            (session_id, role, content),
+        )
+    db.commit()
+    body = client.get(f"/chat/{session_id}").text
+    assert body.count('class="message-evidence"') == 1
+    assert f'href="/entry/{entry_id}" data-peek="{entry_id}"' in body
+    assert "<span>The kettle </span><q>was &lt;still&gt; warm</q><span> at noon</span>" in body

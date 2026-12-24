@@ -2,6 +2,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
+  /* Every size is in rem, so the whole interface grows with a large screen, limited by its shorter
+     side: 20px at 2560x1440 and 28px at 3840x2160. Up to 1920x1080 the reader's own size applies. */
+  font-size: max(100%, min(100% + (100vw - 1920px) * 0.00625, 100% + (100vh - 1080px) * 0.0112));
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);

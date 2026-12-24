@@ -52,24 +52,24 @@ function linkOtherEntries(doc, containers, links, currentEntry = null) {
         anchor.href = `/entry/${link.entry}`;
         anchor.dataset.peek = link.entry;
         anchor.dataset.peekText = link.text;
+        anchor.dataset.day = link.day;
         return anchor;
       });
       if (!pieces.length) return;
       const date = doc.createElement("time");
-      date.dateTime = link.date.replace(".", "-");
+      date.dateTime = link.day;
       date.textContent = link.date;
       pieces[pieces.length - 1].append(date);
     });
   });
 }
 
-async function openPeek(doc, link) {
+async function openPeek(doc, entry, text) {
   const dialog = doc.getElementById("peek");
-  const response = await fetch(`/entry/${link.dataset.peek}/peek`);
+  const response = await fetch(`/entry/${entry}/peek`);
   if (!response.ok) throw new Error(`peek failed: ${response.status}`);
   dialog.innerHTML = await response.text();
   localizeEntryDates(dialog);
-  const text = link.dataset.peekText;
   const marks = text
     ? wrapText(doc, dialog.querySelector("[data-peek-body]"), text, () => {
       const mark = doc.createElement("mark");
@@ -81,19 +81,33 @@ async function openPeek(doc, link) {
   marks[0]?.scrollIntoView({block: "nearest"});
 }
 
+// In a conversation the quoted passage also stands beside the reply. Pointing at one lights the other.
+function pairPassages(doc) {
+  doc.querySelectorAll(".conversation-message.has-evidence").forEach((message) => {
+    const links = [...message.querySelectorAll("[data-peek-text]")];
+    links.forEach((link) => {
+      const same = links.filter((other) => other.dataset.peekText === link.dataset.peekText);
+      const light = (on) => () => same.forEach((other) => other.classList.toggle("is-lit", on));
+      ["pointerenter", "focus"].forEach((name) => link.addEventListener(name, light(true)));
+      ["pointerleave", "blur"].forEach((name) => link.addEventListener(name, light(false)));
+    });
+  });
+}
+
 function initEvidence(doc = document) {
   const links = readQuoteLinks(doc);
   const replies = [...doc.querySelectorAll(".conversation-message.is-assistant .message-copy")];
   const reflection = doc.getElementById("ai-commentary");
   const currentEntry = Number(doc.querySelector("[data-current-entry]")?.dataset.currentEntry) || null;
   linkOtherEntries(doc, reflection ? [reflection, ...replies] : replies, links, currentEntry);
+  pairPassages(doc);
 
   doc.addEventListener("click", (event) => {
     const link = event.target.closest?.("[data-peek]");
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     // An SVG link's href is an object, so read the attribute.
-    openPeek(doc, link).catch(() => { window.location.href = link.getAttribute("href"); });
+    openPeek(doc, link.dataset.peek, link.dataset.peekText).catch(() => { window.location.href = link.getAttribute("href"); });
   });
 }
 

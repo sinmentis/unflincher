@@ -537,10 +537,40 @@ def test_arrow_keys_turn_pages_only_when_nothing_else_needs_them():
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
 def test_connector_line_runs_level_to_the_column_edge_before_it_turns():
     output = _run_node(
-        "entry.js",
+        "threads.js",
         """
         const {wirePath} = require(process.argv[1]);
         process.stdout.write(wirePath({fromX: 10, fromY: 20, columnEdge: 100, toX: 200, toY: 5}));
         """,
     )
     assert output == "M10 20H100C160 20 140 5 200 5"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_a_quotation_from_another_entry_leads_to_its_bar_in_the_year_strip():
+    output = _run_node(
+        "threads.js",
+        """
+        const {stripPath, stripSlot} = require(process.argv[1]);
+        process.stdout.write(JSON.stringify([
+          stripSlot("2024-01-01", 26), stripSlot("2024-01-15", 26), stripSlot("2024-12-31", 26),
+          stripPath({fromX: 200, fromY: 50, gutter: 100, toX: 20, toY: 400}),
+        ]));
+        """,
+    )
+    first, second, last, path = json.loads(output)
+    assert (first, second, last) == (0, 1, 25)
+    assert path.startswith("M200 50") and path.endswith("V400") and "H29" in path
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
+def test_the_curve_follows_the_nearest_month():
+    output = _run_node(
+        "curve.js",
+        """
+        const {nearestMonth} = require(process.argv[1]);
+        const months = [{x: 0.1}, {x: 0.4}, {x: 0.9}];
+        process.stdout.write(JSON.stringify([0, 0.3, 0.7, 1].map((x) => nearestMonth(months, x))));
+        """,
+    )
+    assert json.loads(output) == [0, 1, 2, 2]

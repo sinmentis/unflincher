@@ -4,9 +4,10 @@
 {% set conclusion = report_layout.conclusion if report_layout else none %}
 <div class="report-layout" data-role="primary-task" data-report-status="{{ report_status or 'empty' }}">
   <article class="report-document" id="report-document" data-role="report-body">
+    <div class="report-hero">
     <header class="report-heading">
       {% if conclusion %}<p class="report-kicker">{{ t("report.heading") }}</p>{% endif %}
-      <h1{% if conclusion and conclusion | length > 60 %} class="is-long"{% endif %}>{{ conclusion or t("report.heading") }}</h1>
+      <h1{% if conclusion and conclusion | display_width > 60 %} class="is-long"{% elif conclusion and report_layout.is_phrased %} class="is-phrased"{% endif %}>{{ conclusion or t("report.heading") }}</h1>
       <div class="report-heading-row">
         {% if report_layout %}
         <p class="page-metadata">
@@ -33,6 +34,7 @@
     <div id="report-stream" class="stream-surface" hidden aria-live="polite"></div>
     {% if report_layout %}
     {% if curve %}{% include "partials/wellbeing_curve.html" %}{% endif %}
+    </div>
     <div id="report-body">
       {% for section in report_layout.sections %}
       <section class="report-section">
@@ -40,10 +42,7 @@
         {% if section.evidence %}
         <ul class="report-evidence">
           {% for item in section.evidence %}
-          <li><a href="/entry/{{ item.entry_id }}" data-peek="{{ item.entry_id }}" data-peek-text="{{ item.text }}">
-            <q>{{ item.text }}</q>
-            <span><time datetime="{{ item.entry_date }}">{{ item.entry_date }}</time> {{ item.title }}</span>
-          </a></li>
+          <li>{% include "partials/quoted_passage.html" %}</li>
           {% endfor %}
         </ul>
         {% endif %}
@@ -51,6 +50,7 @@
       {% endfor %}
     </div>
     {% elif report_status == "failed" %}
+    </div>
     {% if report_perspective_name %}
       {% with label=t("perspective.historical_label", name=report_perspective_name) %}
         {% include "partials/perspective_indicator.html" %}
@@ -62,11 +62,13 @@
       {% include "partials/inline_notice.html" %}
     {% endwith %}
     {% elif not archive_entry_count %}
+    </div>
     {% with title=t("report.no_report_yet"), body=t("timeline.empty_help"),
       action_href="/new", action_label=t("timeline.write_first_entry_action") %}
       {% include "partials/empty_state.html" %}
     {% endwith %}
     {% else %}
+    </div>
     {% with title=t("report.no_report_yet"),
       body=t("report.no_report_help") if not has_any_successful_report else "",
       action_href="", action_label="" %}
@@ -84,4 +86,5 @@
 {% with quote_links=[] %}{% include "partials/evidence_data.html" %}{% endwith %}
 {% endblock %}
 {% block scripts %}<script src="/static/js/evidence.js" defer></script>
+<script src="/static/js/curve.js" defer></script>
 <script src="/static/js/report.js" defer></script>{% endblock %}

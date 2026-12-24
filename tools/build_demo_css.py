@@ -1,11 +1,12 @@
-"""Builds the public demo's product stylesheet from the application's own CSS.
+"""Builds the public demo's product stylesheet and shared scripts from the application's own files.
 
 The demo renders the application's markup with fictional data, so it must look like the application.
 Copying the rules by hand let the two drift apart. This writes site/assets/css/app.css with the
 application's design tokens at the top level and every other rule nested under `.product-demo`, so
 nothing reaches the rest of the public page. The application fills the browser window and the demo
 fills a frame, so window units and width queries become their container equivalents. Without that, a
-large screen squeezes the frame's content to nothing. Run it after changing src/unflincher/static/css:
+large screen squeezes the frame's content to nothing. The scripts that draw the connector lines and move
+along the curve are copied unchanged. Run it after changing src/unflincher/static/css or those scripts:
 
     python tools/build_demo_css.py          # write
     python tools/build_demo_css.py verify   # exit 1 when the committed file is out of date
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src" / "unflincher" / "static" / "css"
 OUTPUT = ROOT / "site" / "assets" / "css" / "app.css"
+SCRIPTS = ("threads.js", "curve.js")
 SCOPED = ("base.css", "components.css", "shell.css", "pages.css")
 
 _FONT_FACE = re.compile(r"@font-face \{.*?\n\}\n*", re.DOTALL)
@@ -48,13 +50,25 @@ def build() -> str:
     )
 
 
+def outputs() -> dict[Path, str]:
+    scripts = {
+        ROOT / "site" / "assets" / "js" / name: (SOURCE.parent / "js" / name).read_text(encoding="utf-8")
+        for name in SCRIPTS
+    }
+    return {OUTPUT: build(), **scripts}
+
+
 def main(argv: list[str]) -> int:
     if argv == ["verify"]:
-        if OUTPUT.read_text(encoding="utf-8") == build():
-            return 0
-        print(f"{OUTPUT.relative_to(ROOT)} is out of date: run python tools/build_demo_css.py")
-        return 1
-    OUTPUT.write_text(build(), encoding="utf-8")
+        stale = [
+            path for path, content in outputs().items()
+            if not path.exists() or path.read_text(encoding="utf-8") != content
+        ]
+        for path in stale:
+            print(f"{path.relative_to(ROOT)} is out of date: run python tools/build_demo_css.py")
+        return 1 if stale else 0
+    for path, content in outputs().items():
+        path.write_text(content, encoding="utf-8")
     return 0
 
 
