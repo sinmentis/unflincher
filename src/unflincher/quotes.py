@@ -15,7 +15,6 @@ _QUOTED_RE = re.compile(
     "|『([^『』\n]+)』"
     '|"([^"\n]+)"'
 )
-_CONTEXT_CHARACTERS = 64
 _EDGE_PUNCTUATION = " \t\u00a0\u202f.,;:!?…。，、；：！？*_"
 
 
@@ -25,8 +24,6 @@ class QuoteLink:
     entry_id: int
     entry_date: str
     title: str
-    before: str = ""
-    after: str = ""
 
 
 def extract_quotes(text: str) -> list[str]:
@@ -40,19 +37,6 @@ def extract_quotes(text: str) -> list[str]:
         if quote not in quotes:
             quotes.append(quote)
     return quotes
-
-
-def _surroundings(content: str, quote: str) -> tuple[str, str]:
-    """The words on both sides of a quotation in its own paragraph, cut to a readable length."""
-    start = content.index(quote)
-    before = content[:start].rpartition("\n")[2].lstrip()
-    after = content[start + len(quote):].partition("\n")[0].rstrip()
-    if len(before) > _CONTEXT_CHARACTERS:
-        # Drops the word the cut went through. Chinese and Japanese have no spaces and lose nothing.
-        before = "…" + re.sub(r"^\S{0,15} ", "", before[-_CONTEXT_CHARACTERS:]).lstrip(_EDGE_PUNCTUATION)
-    if len(after) > _CONTEXT_CHARACTERS:
-        after = re.sub(r" \S{0,15}$", "", after[:_CONTEXT_CHARACTERS]).rstrip() + "…"
-    return before, after
 
 
 def link_quotes(text: str, entries: list, *, prefer_id: int | None = None) -> list[QuoteLink]:
@@ -72,10 +56,7 @@ def link_quotes(text: str, entries: list, *, prefer_id: int | None = None) -> li
                 entry["id"],
             ),
         )
-        links.append(QuoteLink(
-            quote, best["id"], best["entry_date"][:10], best["label"],
-            *_surroundings(best["content_text"], quote),
-        ))
+        links.append(QuoteLink(quote, best["id"], best["entry_date"][:10], best["label"]))
     return links
 
 
@@ -83,7 +64,7 @@ def as_json(links: list[QuoteLink]) -> list[dict]:
     """The shape static/js/evidence.js reads from the page's #quote-links block."""
     return [
         {
-            "text": link.text, "entry": link.entry_id, "day": link.entry_date,
+            "text": link.text, "entry": link.entry_id,
             "date": link.entry_date[:7].replace("-", "."),
         }
         for link in links

@@ -1,7 +1,7 @@
 /* The frame around the product demo. The product itself is styled by app.css. */
 .demo-main { max-width: 110rem; margin: 0 auto; padding: 1rem 1.25rem var(--space-8); }
 .demo-page :is(.site-header, .site-footer) { padding-inline: max(1.25rem, calc(50vw - 53.75rem)); }
-.demo-main h1 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.demo-main .demo-heading h1 { margin: 0; font-size: clamp(1.5rem, 2.4vw, 2rem); }
 .demo-main > h2 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .demo-main .demo-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
 .demo-badge { color: var(--tertiary); font-size: 0.9375rem; }
@@ -20,7 +20,7 @@
   cursor: pointer;
 }
 .demo-viewbar button:hover { color: var(--text); }
-.demo-viewbar button.is-active { background: #1a1c20; box-shadow: inset 0 0 0 1px #292c32, inset 0 1px 0 #373b43; color: var(--text); }
+.demo-viewbar button.is-active { background: var(--glass-control); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.16); color: var(--text); }
 
 .demo-stage { container: stage / inline-size; }
 .demo-shell { overflow: clip; border-radius: var(--radius-xl); box-shadow: 0 0 0 1px var(--rule), 0 -1px 0 1px var(--edge); }
@@ -38,22 +38,27 @@
 }
 .demo-embed .product-demo { height: clamp(36rem, calc(100svh - 9rem), 56rem); }
 .product-window {
+  position: relative;
   display: flex;
+  isolation: isolate;
   height: 100%;
   flex-direction: column;
   background: var(--bg);
   color: var(--text);
   font-size: var(--text-base);
 }
-.product-demo .writing-body { min-height: 12rem; }
+/* The light fills the frame. In a narrow frame, which grows with its content, it stays with the screen. */
+.product-demo :is(.light-room, .light-line) { position: absolute; }
+.product-demo .writing-body { min-height: 12rem; field-sizing: content; }
 .product-demo [data-locked] { cursor: help; }
-.product-demo .demo-perspective-name { color: var(--accent-text); font-size: 1.0625rem; font-weight: 600; }
+.product-demo .demo-perspective-name { color: var(--accent-text); font-size: 1.0625rem; font-weight: 500; }
 .product-demo .report-heading .perspective-indicator { display: block; }
 .product-demo .demo-preview { margin-top: 0; }
+.product-demo .curve-plot { min-height: 18rem; }
 
 .demo-locked-note {
   position: absolute;
-  z-index: 40;
+  z-index: 50;
   bottom: 5rem;
   left: 50%;
   width: max-content;
@@ -74,6 +79,7 @@
 @container stage (max-width: 56rem) {
   .demo-stage .product-demo { height: auto; container-type: inline-size; }
   .product-window { height: auto; min-height: 36rem; }
+  .product-demo :is(.light-room, .light-line) { position: sticky; top: 0; height: 100svh; flex: none; margin-bottom: -100svh; }
   .product-demo .app-topbar { position: relative; }
   .demo-locked-note { position: sticky; bottom: 1.5rem; left: auto; display: none; margin: 0 auto 1.5rem; transform: none; }
   .demo-locked-note.is-visible { display: block; }

@@ -1,16 +1,11 @@
 """Turns a stored Life Report into the page's shape: a conclusion, then sections with the journal
 passages each one quotes. Older reports without a leading title or headings still render whole."""
-import re
-
 from markdown_it import MarkdownIt
 
 from unflincher.quotes import link_quotes
 from unflincher.sanitize import render_ai_markdown
-from unflincher.text_metrics import contains_cjk
 
 _EVIDENCE_LIMIT = 4
-_CLAUSE_LIMIT = 14
-_CLAUSE_END = re.compile("[，。、；：！？,.;:!? ]")
 _md = MarkdownIt("commonmark", {"html": False})
 
 
@@ -22,8 +17,7 @@ def _plain_text(inline_token) -> str:
 
 
 def layout_report(body_text: str, entries: list) -> dict:
-    """{"conclusion": str | None, "is_phrased": bool, "sections": [{"html", "evidence"}]}. A phrased
-    conclusion is a CJK one whose clauses each fit on a line, so it can break after its punctuation."""
+    """{"conclusion": str | None, "sections": [{"html", "evidence"}]}"""
     lines = body_text.splitlines()
     headings = [
         (int(token.tag[1:]), token.map[0], token.map[1], _plain_text(tokens[index + 1]))
@@ -53,7 +47,4 @@ def layout_report(body_text: str, entries: list) -> dict:
             "html": render_ai_markdown(source, heading_offset=2 - top_level),
             "evidence": link_quotes(source, entries)[:_EVIDENCE_LIMIT],
         })
-    is_phrased = contains_cjk(conclusion or "") and (
-        max(map(len, _CLAUSE_END.split(conclusion))) <= _CLAUSE_LIMIT
-    )
-    return {"conclusion": conclusion, "is_phrased": is_phrased, "sections": sections}
+    return {"conclusion": conclusion, "sections": sections}

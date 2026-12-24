@@ -2,14 +2,14 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  /* Every size is in rem, so the whole interface grows with a large screen, limited by its shorter
-     side: 20px at 2560x1440 and 28px at 3840x2160. Up to 1920x1080 the reader's own size applies. */
-  font-size: max(100%, min(100% + (100vw - 1920px) * 0.00625, 100% + (100vh - 1080px) * 0.0112));
+  /* Every size is in rem, so the whole interface grows with the window, limited by its shorter side.
+     The first value is the least, and follows the reader's own setting. */
+  font-size: clamp(93.75%, min(0.86vw, 1.52vh), 250%);
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
   font-synthesis: none;
-  scrollbar-color: #2b2e34 transparent;
+  scrollbar-color: rgb(255 255 255 / 0.14) transparent;
   scrollbar-width: thin;
 }
 
@@ -20,7 +20,6 @@ body {
   height: 100dvh;
   flex-direction: column;
   margin: 0;
-  background: var(--bg);
   color: var(--text);
   font-size: var(--text-base);
   line-height: var(--leading-body);
@@ -49,7 +48,7 @@ a {
 
 h1, h2, h3, h4, h5, h6 {
   margin-top: 0;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -59,8 +58,9 @@ h1, h2, h3, h4, h5, h6 {
 h1 {
   margin: 0;
   font-size: var(--text-title);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 h2 { font-size: 1.625rem; }
@@ -82,7 +82,7 @@ input, textarea, select {
   padding: 0.6rem 0.875rem;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--panel);
+  background: rgb(255 255 255 / 0.045);
   box-shadow: inset 0 0 0 1px var(--rule-strong);
   caret-color: var(--accent);
   transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -101,7 +101,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   outline-offset: 2px;
 }
 
-::selection { background: #3c4a9c; color: #fff; }
+::selection { background: rgb(255 255 255 / 0.22); }
 
 .visually-hidden {
   position: absolute;
@@ -116,6 +116,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 }
 
 @media (max-width: 56rem) {
+  html { font-size: 100%; }
   body { height: auto; min-height: 100dvh; }
 }
 

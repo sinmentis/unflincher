@@ -31,20 +31,8 @@ def test_only_word_for_word_quotations_are_linked():
     entries = [_entry(1, "2024-01-05", "The kettle was still warm.")]
     text = "“kettle was still warm” but never “the kettle had gone cold”."
     assert as_json(link_quotes(text, entries)) == [
-        {"text": "kettle was still warm", "entry": 1, "day": "2024-01-05", "date": "2024.01"}
+        {"text": "kettle was still warm", "entry": 1, "date": "2024.01"}
     ]
-
-
-def test_a_quotation_keeps_the_words_around_it():
-    entries = [_entry(1, "2024-01-05", "Another day.\n" + "one two " * 20 + "still warm" + " three four" * 20)]
-    [link] = link_quotes("“still warm”", entries)
-    assert link.before.startswith("…") and link.before.endswith("two ")
-    assert link.after.startswith(" three") and link.after.endswith("…")
-    assert "Another" not in link.before
-    assert all(word in {"one", "two"} for word in link.before.strip("… ").split())
-
-    [short] = link_quotes("“我没有先确定再动”", [_entry(1, "2024-01-05", "填完才发现，我没有先确定再动。")])
-    assert (short.before, short.after) == ("填完才发现，", "。")
 
 
 def test_a_repeated_phrase_prefers_the_open_entry_then_the_named_date_then_the_oldest():
@@ -99,8 +87,6 @@ def test_the_curve_needs_four_months_and_marks_its_extremes_and_latest_month():
     assert build_curve(_points([50, 50, 50, 50, 50], months=False)) is None
     curve = build_curve(_points([50, 48, 30, 45, 55, 60, 82, 70, 66, 64, 63, 62]))
     assert (curve["first"], curve["last"], curve["low"], curve["high"]) == ("2024.01", "2024.12", 30, 82)
-    assert [month["score"] for month in curve["months"]][:3] == [50, 48, 30]
-    assert all(0 <= month[axis] <= 1 for month in curve["months"] for axis in "xy")
     marked = {marker["score"]: marker for marker in curve["markers"]}
     assert {30, 82, 62} <= set(marked)
     assert marked[82]["position"] == "above"
@@ -111,11 +97,3 @@ def test_a_flat_stretch_is_not_stretched_into_drama():
     curve = build_curve(_points([50, 51, 50, 51, 50]))
     heights = [float(marker["y"].rstrip("%")) for marker in curve["markers"]]
     assert max(heights) - min(heights) < 5
-
-
-@pytest.mark.parametrize("title, phrased", [
-    ("你等确定等了两年多，最后是把事情改小才动的。", True),
-    ("这一句中间没有任何停顿所以无论如何都放不进一行里面", False),
-])
-def test_a_conclusion_breaks_at_punctuation_only_when_its_clauses_fit(title, phrased):
-    assert layout_report(f"# {title}\n\nBody.", [])["is_phrased"] is phrased

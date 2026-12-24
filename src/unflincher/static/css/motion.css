@@ -1,0 +1,156 @@
+/* src/unflincher/static/css/motion.css -- the light and everything that moves because of it.
+   app.js sets .has-motion before the first paint. scene.js sets .has-light once WebGL has started.
+   Keyframes stay on one line for tools/build_demo_css.py. */
+
+/* The room lies behind the page, the line in front of it. */
+.light-room,
+.light-line {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.light-room { z-index: -1; }
+.light-line { z-index: var(--layer-light); }
+:not(.has-light) > body > :is(.light-room, .light-line) { visibility: hidden; }
+
+/* The edge of the glass: a thin highlight that brightens under the pointer and where the line enters. */
+.has-light .entry-analysis::before,
+.report-evidence a::before {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background:
+    radial-gradient(22rem circle at var(--pointer-x, 30%) var(--pointer-y, -20%), rgb(255 255 255 / 0.5), transparent 70%),
+    radial-gradient(3rem 9rem at 0 var(--edge-y, 30%), #fff, transparent 75%),
+    linear-gradient(170deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.04) 30%, rgb(255 255 255 / 0.02) 70%, rgb(255 255 255 / 0.12));
+  content: "";
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* The pane scrolls, its edge does not. scene.js supplies the height. */
+.has-light .entry-analysis::before {
+  position: sticky;
+  top: 0;
+  height: var(--pane-height, 0);
+  flex: none;
+  margin-bottom: calc(-1 * var(--pane-height, 0px));
+}
+
+/* The line replaces its plain stand-ins. */
+.has-light :is(.writing-title, .writing-body) { caret-color: transparent; }
+.has-light .curve-line { stroke: rgb(255 255 255 / 0.16); stroke-width: 1; }
+.has-light :is(.curve-glow, .curve-area) { display: none; }
+.has-light .stream-surface[data-streaming="1"]::after { display: none; }
+.has-light .stream-surface[data-streaming="1"]:empty { min-height: 6.5rem; }
+.has-light .generation-state[data-state="running"] { min-height: 8.25rem; align-content: start; }
+.has-light .generation-state[data-state="running"] .status-glyph { display: none; }
+.has-light :is(.quote, .quote-link, mark).is-active { text-decoration-color: rgb(255 255 255 / 0.4); }
+.caret-mirror { position: fixed; top: 0; left: 0; visibility: hidden; overflow-wrap: break-word; pointer-events: none; }
+
+/* The page being traced steps back, except the words that are connected. */
+.entry-layout .diary-prose,
+.entry-layout .analysis-prose,
+.entry-layout .analysis-prose > p:first-child,
+.report-section .report-prose { transition: color 600ms var(--ease-out); }
+.is-tracing .entry-record .diary-prose { color: var(--dimmed); }
+.is-tracing :is(#ai-commentary, #ai-commentary > p:first-child, #ai-commentary strong, .is-assistant .message-copy) { color: var(--dimmed); }
+.report-document:has(.is-lit) .report-section:not(.is-lit) .report-prose { color: var(--dimmed); }
+
+/* Saving: the light passes down the page and the words behind it rest. */
+.has-light [data-busy="1"] :is(.writing-title, .writing-body) {
+  mask: linear-gradient(rgb(0 0 0 / 0.24) calc(var(--swept, 0px) - 1.5rem), #000 var(--swept, 0px));
+}
+
+/* Titles rise word by word. */
+.title-clause:not(:only-child) { display: inline-block; text-wrap: balance; }
+.title-word { white-space: nowrap; }
+.title-word > span { display: inline-block; max-width: 100%; margin: -0.14em 0; padding: 0.14em 0; overflow: hidden; vertical-align: top; }
+.title-word > span > span { display: inline-block; max-width: 100%; white-space: normal; }
+.has-motion .title-word > span > span { animation: title-rise 1150ms var(--ease-out) calc(var(--i) * var(--pace, 42ms) + 80ms) backwards; }
+
+/* Analysis lands one character at a time, still hot. */
+.is-landing .glyph { animation: glyph-land 950ms calc(var(--i) * var(--pace) + var(--late)) backwards; }
+.is-landing :is(.quote, .quote-link) { animation: underline-in 600ms calc(var(--i) * var(--pace) + var(--late) + 300ms) backwards; }
+.is-landing time { animation: fade-in 600ms calc(var(--i) * var(--pace) + var(--late) + 400ms) backwards; }
+
+.reels { display: inline-flex; }
+.reel { display: inline-block; box-sizing: content-box; height: 1em; margin: -0.08em 0; padding: 0.08em 0; overflow: hidden; line-height: 1; }
+.reel > span { display: block; transform: translateY(calc(var(--n) * -1em)); line-height: 1; white-space: pre; animation: reel-turn 1700ms var(--ease-out) calc(350ms + var(--i) * 120ms) backwards; }
+
+/* Arrival. Without its script a title or an analysis waits at most a moment and then simply shows. */
+.has-motion :is(.entry-record, .report-heading, .conversation-heading, .page-heading, .error-document) h1:not(.is-raised),
+.has-motion #ai-commentary:not(.is-ready) { animation: wait-for-script 700ms step-end; }
+.has-motion h1.is-raised,
+.has-motion #ai-commentary.is-ready { animation: none; }
+.has-motion :is(.entry-record .record-metadata, .entry-record .diary-prose > *, .analysis-heading, .reflection-start > *, .conversation-context, .conversation-message, .report-kicker, .report-heading-row, .wellbeing-curve figcaption, .curve-axis, .writing-column > *) { animation: float-in 1100ms var(--ease-out) backwards; }
+.has-motion .diary-prose > :nth-child(1) { animation-delay: 160ms; }
+.has-motion .diary-prose > :nth-child(2) { animation-delay: 240ms; }
+.has-motion .diary-prose > :nth-child(3) { animation-delay: 320ms; }
+.has-motion .diary-prose > :nth-child(n + 4) { animation-delay: 400ms; }
+.has-motion .entry-analysis { animation: pane-in 1300ms var(--ease-out) backwards; }
+.has-motion .entry-analysis .conversation-dock { animation: fade-in 1000ms 700ms backwards; }
+.has-motion :is(.session-row, .archive-row, .onboarding-step, .workshop-layout > *) { animation: float-in 900ms var(--ease-out) backwards; }
+.has-motion :is(.session-row, .archive-row):nth-child(-n + 14) { animation-delay: calc(80ms + sibling-index() * 28ms); }
+.has-motion .sparkline path { stroke-dasharray: 1; animation: trace-in 1600ms var(--ease-out) 400ms backwards; }
+.has-motion .sparkline circle { transform-box: fill-box; transform-origin: center; animation: pop-in 800ms var(--ease-out) 1300ms backwards; }
+.has-motion .curve-marker { animation: fade-in 900ms 700ms backwards; }
+.has-motion .entry-record .is-arriving { animation: column-in 900ms var(--ease-out) backwards; }
+.has-motion .entry-record .is-arriving > * { animation: none; }
+.is-leaving { opacity: 0; filter: blur(0.4rem); transform: translateX(calc(var(--from, 0) * -1.8rem)); transition: 240ms ease-in; }
+
+.report-section > *,
+.report-rail > * { transition: opacity 1100ms var(--ease-out), transform 1100ms var(--ease-out), filter 1100ms var(--ease-out); }
+:is(.report-section, .report-rail) > * + * { transition-delay: 140ms; }
+.is-below > * { opacity: 0; filter: blur(0.4rem); transform: translateY(2.4rem); }
+.report-density-bar span { transform-origin: 0 0; transition: transform 1400ms var(--ease-out) 300ms; }
+.is-below .report-density-bar span { transform: scaleX(0); }
+
+/* The page behind the finder falls out of focus. */
+.page-shell { transition: opacity 400ms, filter 400ms, transform 400ms var(--ease-out); }
+body:has(.finder[open]) .page-shell { opacity: 0.06; filter: blur(1rem); transform: scale(0.985); }
+
+/* From one page to the next the bar stays, the words change, and the line carries on (see saveLine). */
+@view-transition { navigation: auto; }
+.app-topbar { view-transition-name: topbar; }
+::view-transition-group(*) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+::view-transition-old(root) { animation: page-out 220ms ease-in both; }
+::view-transition-new(root) { animation: fade-in 320ms ease-out both; }
+
+@keyframes title-rise { from { opacity: 0; transform: translateY(115%) rotate(5deg); } }
+@keyframes glyph-land { 0% { color: transparent; } 12% { color: #fff; text-shadow: 0 0 0.7em #fff; } 100% { text-shadow: 0 0 0 transparent; } }
+@keyframes underline-in { from { text-decoration-color: transparent; } }
+@keyframes reel-turn { from { filter: blur(0.12em); transform: translateY(0); } }
+@keyframes wait-for-script { from { opacity: 0; } to { opacity: 0; } }
+@keyframes float-in { from { opacity: 0; filter: blur(0.35rem); transform: translateY(1.1rem); } }
+@keyframes column-in { from { opacity: 0; filter: blur(0.35rem); transform: translateX(calc(var(--from, 0) * 1.6rem)); } }
+@keyframes pane-in { from { opacity: 0; transform: translateX(3rem); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes trace-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.2); } }
+@keyframes page-out { to { opacity: 0; filter: blur(0.5rem); transform: scale(0.992); } }
+
+@media (max-width: 56rem) {
+  /* The bar stays on screen while the page scrolls, so the line passes behind it. */
+  .app-topbar { z-index: calc(var(--layer-light) + 1); }
+  .has-light .entry-analysis::before { position: absolute; height: auto; margin: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .is-below > * { opacity: 1; filter: none; transform: none; }
+}
+
+@media (forced-colors: active) {
+  .light-room { display: none; }
+}

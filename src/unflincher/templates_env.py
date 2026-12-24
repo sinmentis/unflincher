@@ -12,7 +12,7 @@ from starlette.requests import Request
 
 from unflincher.i18n import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGE_CODES
 from unflincher.i18n import t as _t
-from unflincher.text_metrics import count_writing_units, display_width, entry_label
+from unflincher.text_metrics import count_writing_units, entry_label
 
 LANG_COOKIE_NAME = "unflincher_lang"
 
@@ -87,5 +87,4 @@ templates = Jinja2Templates(
 )
 templates.env.filters["writing_units"] = count_writing_units
 templates.env.filters["entry_label"] = entry_label
-templates.env.filters["display_width"] = display_width
 templates.env.filters["utc_iso"] = utc_iso

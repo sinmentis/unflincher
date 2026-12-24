@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -99,7 +100,10 @@ def test_entry_view_links_only_quotations_found_word_for_word():
     assert "Wellbeing 52/100" in output
     assert '<mark data-pair="0">felt calmer to plan</mark>' in output
     assert 'data-pair="0">felt calmer to plan</span>' in output
-    assert 'data-entry-id="e1">maybe later<time datetime="2021-06-27">2021.06</time></a>' in output
+    assert (
+        'data-pair="other-1" data-peek="1" data-peek-text="maybe later" data-entry-id="e1">'
+        'maybe later<time datetime="2021-06-27">2021.06</time></a>'
+    ) in output
     # A phrase no entry contains, and one that only a later entry contains, stay plain text.
     assert "“later on Sunday”" in output
     assert "“not in here.”" in output
@@ -120,13 +124,13 @@ def test_conversation_view_explains_that_live_chat_is_disabled():
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node runtime not available")
-def test_write_view_is_present_but_read_only():
+def test_write_view_takes_words_but_cannot_save_them():
     output = _run_node(
         "const {renderView} = require(process.argv[1]);"
         "process.stdout.write(renderView('write', {entries:[]}, null));"
     )
     assert "on your mind today" in output
-    assert "Save entry" in output
+    assert re.search(r'data-locked[^>]*>Save entry<', output)
     assert "Self-hosted app only." in output
 
 

@@ -29,7 +29,7 @@
     "capture_command": "node tools/capture_public_images.js",
     "runtime": "HeadlessChrome/159.0.8154.112",
     "source_ref": "",
-    "source_sha256": "f06ca46ca07bb41e1ff13ca8531530f54e65307a2d2a4e3ecf40b2ecaf1ed379"
+    "source_sha256": "b35a4937378fad93d05a3efe947373acb1fa135e2e59a34f7f49f722dacc7f8c"
   },
   "demo-entry.webp": {
     "origin": "synthetic-static-demo",
@@ -45,7 +45,7 @@
     "capture_command": "node tools/capture_public_images.js",
     "runtime": "HeadlessChrome/159.0.8154.112",
     "source_ref": "",
-    "source_sha256": "f06ca46ca07bb41e1ff13ca8531530f54e65307a2d2a4e3ecf40b2ecaf1ed379"
+    "source_sha256": "b35a4937378fad93d05a3efe947373acb1fa135e2e59a34f7f49f722dacc7f8c"
   },
   "demo-report.webp": {
     "origin": "synthetic-static-demo",
@@ -61,7 +61,7 @@
     "capture_command": "node tools/capture_public_images.js",
     "runtime": "HeadlessChrome/159.0.8154.112",
     "source_ref": "",
-    "source_sha256": "f06ca46ca07bb41e1ff13ca8531530f54e65307a2d2a4e3ecf40b2ecaf1ed379"
+    "source_sha256": "b35a4937378fad93d05a3efe947373acb1fa135e2e59a34f7f49f722dacc7f8c"
   },
   "demo-conversation.webp": {
     "origin": "synthetic-static-demo",
@@ -76,7 +76,7 @@
     "capture_command": "node tools/capture_public_images.js",
     "runtime": "HeadlessChrome/159.0.8154.112",
     "source_ref": "",
-    "source_sha256": "f06ca46ca07bb41e1ff13ca8531530f54e65307a2d2a4e3ecf40b2ecaf1ed379"
+    "source_sha256": "b35a4937378fad93d05a3efe947373acb1fa135e2e59a34f7f49f722dacc7f8c"
   },
   "demo-write.webp": {
     "origin": "synthetic-static-demo",
@@ -84,12 +84,14 @@
     "viewport": "1440x900",
     "source": "site/assets/js/demo.js",
     "fixture": "site/data/sample-journal.json",
-    "approved_historical_sha256": [],
+    "approved_historical_sha256": [
+      "5dd5a5b3267096642b1306dc0237017ebb07adfc10bdb8ea718bd863718a105b"
+    ],
     "fixture_sha256": "a606a6fbd8e02d0666d123812c8b95c301dea6afcb71f23746e196516ed5884f",
     "capture_command": "node tools/capture_public_images.js",
     "runtime": "HeadlessChrome/159.0.8154.112",
     "source_ref": "",
-    "source_sha256": "f06ca46ca07bb41e1ff13ca8531530f54e65307a2d2a4e3ecf40b2ecaf1ed379"
+    "source_sha256": "b35a4937378fad93d05a3efe947373acb1fa135e2e59a34f7f49f722dacc7f8c"
   },
   "demo-workshop.webp": {
     "origin": "synthetic-static-demo",
@@ -105,7 +107,7 @@
     "capture_command": "node tools/capture_public_images.js",
     "runtime": "HeadlessChrome/159.0.8154.112",
     "source_ref": "",
-    "source_sha256": "f06ca46ca07bb41e1ff13ca8531530f54e65307a2d2a4e3ecf40b2ecaf1ed379"
+    "source_sha256": "b35a4937378fad93d05a3efe947373acb1fa135e2e59a34f7f49f722dacc7f8c"
   },
   "social-preview.png": {
     "origin": "synthetic-social-template",
@@ -125,6 +127,6 @@
     "capture_command": "node tools/capture_public_images.js",
     "runtime": "HeadlessChrome/159.0.8154.112",
     "source_ref": "",
-    "source_sha256": "ca1900ff2a419d5453bc3a9b249983a150293ae7e724f1a9f91bf47341350e88"
+    "source_sha256": "7a2dffcfb73bf1628abdfc5c82a00b52092eabd3516f6575a800d6bef0e22740"
   }
 }

@@ -83,8 +83,8 @@ def test_a_reflection_is_never_linked_to_a_later_entry(client):
     _entry(db, "Later", "The oven cracked twice", "2025-01-01")
     _reflect(db, entry_id, "“The clay was cold”, “wait for spring”, “oven cracked twice”.")
     assert _quote_links(client.get(f"/entry/{entry_id}").text) == [
-        {"text": "The clay was cold", "entry": entry_id, "day": "2024-01-01", "date": "2024.01"},
-        {"text": "wait for spring", "entry": earlier, "day": "2023-01-01", "date": "2023.01"},
+        {"text": "The clay was cold", "entry": entry_id, "date": "2024.01"},
+        {"text": "wait for spring", "entry": earlier, "date": "2023.01"},
     ]
 
 
@@ -155,21 +155,18 @@ def test_the_report_shows_the_curve_once_four_months_have_scores(client, months)
     body = client.get("/report").text
     assert "<h1>You kept going.</h1>" in body
     assert ('class="wellbeing-curve"' in body) is (months == 4)
+    if months == 4:
+        read_out = json.loads(re.search(r"data-curve-months>(.*?)</script>", body, re.S).group(1))
+        assert [month["score"] for month in read_out] == [41, 42, 43, 44]
+        assert all(0 <= month["x"] <= 1 and 0 <= month["y"] <= 1 for month in read_out)
 
 
-def test_a_reply_shows_the_journal_passages_it_quotes_beside_it(client):
+def test_archive_days_gives_the_year_strip_every_entry_in_order(client):
     db = client.app.state.db
-    entry_id = _entry(db, "Kettle", "The kettle was <still> warm at noon", "2024-03-02")
-    session_id = db.execute("INSERT INTO chat_session (title) VALUES ('t')").lastrowid
-    for role, content in (
-        ("user", "“was <still> warm”?"), ("assistant", "You wrote “was <still> warm”."), ("assistant", "Nothing quoted."),
-    ):
-        db.execute(
-            "INSERT INTO chat_message (thread_kind, session_id, role, content) VALUES ('general', ?, ?, ?)",
-            (session_id, role, content),
-        )
-    db.commit()
-    body = client.get(f"/chat/{session_id}").text
-    assert body.count('class="message-evidence"') == 1
-    assert f'href="/entry/{entry_id}" data-peek="{entry_id}"' in body
-    assert "<span>The kettle </span><q>was &lt;still&gt; warm</q><span> at noon</span>" in body
+    later = _entry(db, "Kettle", "still warm today", "2024-03-02T08:00:00+12:00")
+    earlier = _entry(db, "Harbour", "calm", "2023-05-06")
+    _reflect(db, later, "Noted.", 61)
+    assert client.get("/archive/days").json() == [
+        {"id": earlier, "day": "2023-05-06", "title": "Harbour", "words": 1, "score": None},
+        {"id": later, "day": "2024-03-02", "title": "Kettle", "words": 3, "score": 61},
+    ]

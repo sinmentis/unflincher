@@ -41,32 +41,37 @@
 :root {
   color-scheme: dark;
 
-  /* Surfaces: the journal is the black itself; analysis is the one raised plane. */
-  --bg: #08090a;
-  --panel: #111215;
-  --panel-top: #131519;
-  --panel-bottom: #0d0e10;
-  --raised: #1a1c21;
-  --hover: #23262e;
-  --rule: #212328;
-  --rule-strong: #33363e;
-  --edge: #3a3e49;
-  --edge-lit: #454b66;
+  /* The page is a dark room. The journal lies in it bare; analysis is a pane of glass. */
+  --bg: #060607;
+  --panel: #111113;
+  --panel-top: #151517;
+  --panel-bottom: #0c0c0e;
+  --raised: #1a1b1e;
+  --hover: #222326;
+  --rule: rgb(255 255 255 / 0.075);
+  --rule-strong: rgb(255 255 255 / 0.14);
+  --edge: rgb(255 255 255 / 0.16);
+  --edge-lit: rgb(255 255 255 / 0.3);
+  --glass: linear-gradient(155deg, rgb(255 255 255 / 0.062), rgb(255 255 255 / 0.022) 38%, rgb(255 255 255 / 0.03));
+  --glass-control: linear-gradient(rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.05));
+  --glass-hover: rgb(255 255 255 / 0.07);
 
-  --text: #f3f4f6;
-  --prose: #dfe1e6;
-  --secondary: #c2c5cc;
-  --tertiary: #989da7;
+  --text: #f4f4f3;
+  --prose: #d9dadb;
+  --secondary: #b4b6ba;
+  --tertiary: #999ca3;
   /* Words around a passage that is being traced. */
-  --dimmed: #7f848f;
+  --dimmed: #7b7e85;
 
-  /* Periwinkle marks evidence, the wellbeing line, and focus. Nothing else. */
-  --accent: #8ea0ff;
-  --accent-text: #b9c4ff;
-  --accent-line: #6271c9;
-  --accent-soft: rgba(120, 140, 255, 0.1);
-  --accent-strong: rgba(120, 140, 255, 0.26);
-  --action: #eceef2;
+  /* The only accent is light itself. Colour appears where the light passes through glass and where
+     it stands for a wellbeing score (see moodOf in light.js). */
+  --accent: #f4f4f3;
+  --accent-text: #ffffff;
+  --accent-line: rgb(255 255 255 / 0.3);
+  --accent-soft: rgb(255 255 255 / 0.07);
+  --accent-strong: rgb(255 255 255 / 0.14);
+  --action: #f0f0f1;
+  --action-fill: linear-gradient(#ffffff, #dcdde0);
   --warn: #e3b46c;
   --danger-text: #ffaaa0;
   --danger-border: #7a4640;
@@ -77,10 +82,10 @@
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-reading: 1.25rem;
-  --text-lead: clamp(1.5rem, 1.9vw, 2.125rem);
-  --text-title: clamp(2.5rem, 4.4vw, 5.25rem);
-  --text-statement: clamp(2.5rem, 5.4vw, 6.25rem);
+  --text-reading: 1.1875rem;
+  --text-lead: clamp(1.375rem, 1.75vw, 1.7rem);
+  --text-title: clamp(2.375rem, 4vw, 3.9rem);
+  --text-statement: clamp(2.25rem, 5vw, 4.8rem);
   --leading-body: 1.7;
   --leading-reading: 1.75;
   --bar-height: 3.75rem;
@@ -93,14 +98,13 @@
   --space-6: 2rem;
   --space-7: 2.75rem;
   --space-8: 4rem;
-  --gutter: max(1.5rem, calc(50vw - 44rem));
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.8125rem;
   --radius-xl: 1rem;
   --edge-shadow: inset 0 0 0 1px var(--rule), inset 0 1px 0 var(--edge);
-  --overlay-shadow: inset 0 0 0 1px var(--rule-strong), inset 0 1px 0 #4a4e59, 0 3rem 6rem -1rem #000;
+  --overlay-shadow: inset 0 0 0 1px var(--rule-strong), inset 0 1px 0 rgb(255 255 255 / 0.22), 0 3rem 6rem -1rem #000;
   --duration-fast: 150ms;
   --duration-default: 260ms;
   --duration-focus: 420ms;
@@ -109,23 +113,7 @@
   --layer-sticky: 10;
   --layer-header: 20;
   --layer-overlay: 30;
-}
-
-/* Where the light falls on the analysis: static/js/threads.js moves it to the selected quotation. */
-@property --light-y {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-/* Moving between pages keeps the bar and the two panes in place and exchanges what is in them. */
-@view-transition { navigation: auto; }
-::view-transition-group(*) { animation-duration: 320ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-::view-transition-old(*),
-::view-transition-new(*) { animation-duration: 220ms; }
-
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
+  --layer-light: 40;
 }
 
 /* The same characters have different forms in each language, so each gets its own system face. */

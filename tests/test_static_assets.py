@@ -43,7 +43,7 @@ def test_stylesheets_load_only_the_pinned_fonts():
     tokens = (STATIC / "css" / "tokens.css").read_text()
     loaded = set(re.findall(r'url\("/static/(fonts/[^"]+)"\)', tokens))
     assert loaded == {name for name in EXPECTED_SHA256 if name.endswith(".woff2")}
-    for name in ("base.css", "shell.css", "components.css", "pages.css"):
+    for name in ("base.css", "shell.css", "components.css", "pages.css", "motion.css"):
         assert "@font-face" not in (STATIC / "css" / name).read_text()
 
 

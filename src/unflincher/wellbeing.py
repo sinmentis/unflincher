@@ -164,7 +164,7 @@ def build_curve(points: list[ScorePoint]) -> dict | None:
         "width": CURVE_WIDTH, "height": CURVE_HEIGHT, "line": line,
         "area": f"{line}L{coordinates[-1][0]:.1f} {CURVE_HEIGHT}L{coordinates[0][0]:.1f} {CURVE_HEIGHT}Z",
         "markers": markers, "years": years,
-        # Read by static/js/curve.js. Positions run from 0 to 1.
+        # Read by static/js/scene.js. Positions run from 0 to 1.
         "months": [
             {
                 "x": round(month["at"], 4), "y": round(y_of(month["mean"]), 4),

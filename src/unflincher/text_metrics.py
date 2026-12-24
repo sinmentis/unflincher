@@ -29,11 +29,6 @@ def count_writing_units(text: str) -> int:
     return cjk_count + len(_WORD_RE.findall(non_cjk_text))
 
 
-def display_width(text: str) -> int:
-    """Roughly how wide a heading is set, in Latin letters: a CJK character takes the room of two."""
-    return len(text) + len(_CJK_CHARACTER_RE.findall(text))
-
-
 _LABEL_MAX_CHARACTERS = 60
 
 

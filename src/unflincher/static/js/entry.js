@@ -1,5 +1,5 @@
 // src/unflincher/static/js/entry.js -- entry-detail interactions. Loaded only by entry_detail.html
-// via {% block scripts %}, after app.js, evidence.js, and threads.js.
+// via {% block scripts %}, after app.js and evidence.js.
 const CONVERSATION_STATE_KEY = "unflincherOpenConversation";
 
 function bindReflectionTriggers(doc) {
@@ -40,34 +40,6 @@ function bindReflectionTriggers(doc) {
   }));
 }
 
-// Quotations from this entry: marks both sides, then threads.js draws the lines.
-function initQuotePairs(doc) {
-  const diary = doc.getElementById("diary-text");
-  const reflection = doc.getElementById("ai-commentary");
-  if (!diary || !reflection || !doc.getElementById("evidence-wire")) return;
-  const layout = doc.querySelector(".entry-layout");
-  const currentEntry = Number(layout.dataset.currentEntry);
-
-  const pairs = [];
-  readQuoteLinks(doc).filter((link) => link.entry === currentEntry).forEach((link) => {
-    const quotes = wrapText(doc, reflection, link.text, () => {
-      const quote = doc.createElement("span");
-      quote.className = "quote";
-      return quote;
-    });
-    if (!quotes.length) return;
-    const marks = wrapText(doc, diary, link.text, () => doc.createElement("mark"));
-    if (!marks.length) {
-      quotes.forEach((quote) => quote.replaceWith(...quote.childNodes));
-      return;
-    }
-    quotes[0].tabIndex = 0;
-    quotes[0].setAttribute("role", "button");
-    pairs.push({quotes, marks});
-  });
-  connectQuotes(layout, pairs);
-}
-
 // Left and right move through the archive unless the reader is typing, or a pane or dialog needs them.
 function neighborForKey(event, doc) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
@@ -98,7 +70,6 @@ function initEntryPage(doc = document) {
     }
   }
 
-  initQuotePairs(doc);
   const menu = doc.querySelector(".perspective-menu");
   if (menu) {
     doc.addEventListener("click", (event) => { if (!menu.contains(event.target)) menu.open = false; });
