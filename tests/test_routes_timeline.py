@@ -35,7 +35,7 @@ def test_timeline_shows_commentary_badge(client):
         "entry_date, source) VALUES ('未点评', '<p>b</p>', '<p>b</p>', 'b', '2026-01-02', 'import')"
     )
 
-    body = client.get("/").text
+    body = client.get("/archive").text
 
     assert "Reflected" in body
     assert "Not reflected" in body
@@ -56,16 +56,15 @@ def test_timeline_provides_year_track_data(client):
         "entry_date, source) VALUES ('c', '<p>c</p>', '<p>c</p>', 'c', '2023-01-01', 'import')"
     )
 
-    body = client.get("/").text
+    body = client.get("/archive").text
 
-    # The chronology shows newest year first, with the count inside each dot.
-    assert body.index("2024") < body.index("2023")
+    # Newest year first.
+    assert body.index('data-year-link="2024"') < body.index('data-year-link="2023"')
     assert 'class="timeline-year-track"' in body
     assert 'data-year-link="2024"' in body
     assert 'data-year-count="2"' in body
     assert 'data-year-link="2023"' in body
     assert 'data-year-count="1"' in body
-    assert body.count('class="year-count-dot"') == 2
     # Year-divider markup appears once per year, ahead of that year's entries.
     assert body.count('class="archive-year"') == 2
 
@@ -269,7 +268,7 @@ def test_successful_entry_reflection_removes_onboarding_panel(client):
         (entry_id, prompt_id),
     )
 
-    body = client.get("/").text
+    body = client.get("/archive").text
 
     assert 'data-role="onboarding-panel"' not in body
     # Normal Timeline still renders (onboarding never blocks browsing).

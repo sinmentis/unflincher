@@ -1,89 +1,87 @@
 /* src/unflincher/static/css/tokens.css */
 @font-face {
-  font-family: "IBM Plex Sans";
-  src: url("/static/fonts/IBMPlexSans-Regular.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Inter Tight";
+  src: url("/static/fonts/InterTight-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
 }
 
 @font-face {
-  font-family: "IBM Plex Sans";
-  src: url("/static/fonts/IBMPlexSans-SemiBold.woff2") format("woff2");
-  font-weight: 600;
+  font-family: "Inter Tight";
+  src: url("/static/fonts/InterTight-cyrillic-ext.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
 }
 
 @font-face {
-  font-family: "IBM Plex Sans Condensed";
-  src: url("/static/fonts/IBMPlexSansCondensed-Regular.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Inter Tight";
+  src: url("/static/fonts/InterTight-cyrillic.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
 @font-face {
-  font-family: "IBM Plex Sans Condensed";
-  src: url("/static/fonts/IBMPlexSansCondensed-SemiBold.woff2") format("woff2");
-  font-weight: 600;
+  font-family: "Inter Tight";
+  src: url("/static/fonts/InterTight-latin.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Mono";
-  src: url("/static/fonts/IBMPlexMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
   color-scheme: dark;
 
-  --bg: #0c0d0d;
-  --chrome: #101212;
-  --entry-plane: #131616;
-  --commentary-plane: #181b1b;
-  --text: #efeee9;
-  --prose: #c9cbc6;
-  --tertiary: #9a9f9b;
-  --label: #808682;
-  --muted: #5f6662;
-  --rule: #303533;
-  --rule-strong: #484f4b;
-  --control-border: #68716c;
-  --soft-surface: #202524;
+  /* Surfaces: the journal is the black itself; analysis is the one raised plane. */
+  --bg: #08090a;
+  --panel: #111215;
+  --panel-top: #131519;
+  --panel-bottom: #0d0e10;
+  --raised: #1a1c21;
+  --hover: #23262e;
+  --rule: #212328;
+  --rule-strong: #33363e;
+  --edge: #3a3e49;
+  --edge-lit: #454b66;
 
-  --accent: #b78a68;
-  --accent-text: #ddb99f;
-  --accent-soft: rgba(183, 138, 104, 0.14);
-  --accent-teal: var(--accent);
-  --accent-teal-text: var(--accent-text);
-  --accent-teal-soft: var(--accent-soft);
-  --warn: #c5a46d;
-  --warn-soft: rgba(197, 164, 109, 0.14);
-  --danger-text: #dda49b;
-  --danger-border: #875650;
-  --danger-soft: rgba(187, 91, 78, 0.14);
+  --text: #f3f4f6;
+  --prose: #dfe1e6;
+  --secondary: #c2c5cc;
+  --tertiary: #989da7;
 
-  --font-ui: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
-  --font-measure: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
-  --text-xs: 0.75rem;
+  /* Periwinkle marks evidence, the wellbeing line, and focus. Nothing else. */
+  --accent: #8ea0ff;
+  --accent-text: #b9c4ff;
+  --accent-line: #6271c9;
+  --accent-soft: rgba(120, 140, 255, 0.1);
+  --accent-strong: rgba(120, 140, 255, 0.26);
+  --action: #eceef2;
+  --warn: #e3b46c;
+  --danger-text: #ffaaa0;
+  --danger-border: #7a4640;
+  --danger-soft: rgba(255, 120, 105, 0.1);
+
+  --font-cjk: "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei";
+  --font-ui: "Inter Tight", var(--font-cjk), ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: clamp(2.25rem, 4vw, 3.75rem);
-  --leading-tight: 1.04;
-  --leading-body: 1.66;
-  --leading-reading: 1.8;
-  --content-max: 100rem;
-  --reading-max: 48rem;
-  --measure: 46rem;
-  --bar-height: 4.75rem;
-  --brand-width: 12rem;
+  --text-reading: 1.1875rem;
+  --text-lead: clamp(1.375rem, 1.75vw, 1.625rem);
+  --text-title: clamp(2.375rem, 4vw, 3.75rem);
+  --text-statement: clamp(2.25rem, 5vw, 4.5rem);
+  --leading-body: 1.7;
+  --leading-reading: 1.75;
+  --bar-height: 3.75rem;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -94,18 +92,25 @@
   --space-7: 2.75rem;
   --space-8: 4rem;
 
-  --radius-sm: 0.125rem;
-  --radius-md: 0.25rem;
-  --radius-lg: 0.375rem;
-  --radius-pill: 999px;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.8125rem;
+  --radius-xl: 1rem;
+  --edge-shadow: inset 0 0 0 1px var(--rule), inset 0 1px 0 var(--edge);
+  --overlay-shadow: inset 0 0 0 1px var(--rule-strong), inset 0 1px 0 #4a4e59, 0 3rem 6rem -1rem #000;
   --duration-fast: 150ms;
   --duration-default: 260ms;
   --duration-focus: 420ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --transition-fast: var(--duration-fast) var(--ease-out);
-  --layer-base: 0;
   --layer-sticky: 10;
   --layer-header: 20;
   --layer-overlay: 30;
 }
+
+/* The same characters have different forms in each language, so each gets its own system face. */
+:root:lang(zh-Hans),
+:root:lang(ja),
+:root:lang(ko) { --leading-reading: 2; }
+:root:lang(ja) { --font-cjk: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", "Meiryo"; }
+:root:lang(ko) { --font-cjk: "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic"; }

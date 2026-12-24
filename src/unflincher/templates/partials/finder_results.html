@@ -1,0 +1,18 @@
+{# partials/finder_results.html: results, query, has_more #}
+{% if results %}
+{% for year, rows in results | groupby("year") | reverse %}
+<h3>{{ year }}</h3>
+<ul>
+  {% for row in rows %}
+  <li><a href="/entry/{{ row.id }}">
+    <span class="finder-title">{{ row.title }}</span>
+    <span class="finder-snippet">{{ row.snippet }}</span>
+    <time datetime="{{ row.entry_date }}">{{ row.entry_date[5:7] }}.{{ row.entry_date[8:10] }}</time>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% if has_more %}<a class="finder-all" href="/archive{% if query %}?q={{ query | urlencode }}{% endif %}">{{ t("finder.all") }}</a>{% endif %}
+{% else %}
+<p>{{ t("finder.empty") }}</p>
+{% endif %}

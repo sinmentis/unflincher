@@ -1,0 +1,28 @@
+{# partials/wellbeing_curve.html: curve (see wellbeing.build_curve). The outer SVG has no viewBox, so
+   the line stretches with the page while its labels keep their size. #}
+<figure class="wellbeing-curve">
+  <svg class="curve-plot" role="group" aria-label="{{ t('wellbeing.curve_aria', first=curve.first, last=curve.last, low=curve.low, high=curve.high) }}">
+    <defs><linearGradient id="curve-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient></defs>
+    {% for year in curve.years %}<line class="curve-year-line" x1="{{ year.x }}" x2="{{ year.x }}" y1="0" y2="100%"/>{% endfor %}
+    <svg viewBox="0 0 {{ curve.width }} {{ curve.height }}" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
+      <path class="curve-area" d="{{ curve.area }}"/>
+      <path class="curve-glow" d="{{ curve.line }}"/>
+      <path class="curve-line" d="{{ curve.line }}"/>
+    </svg>
+    {% for marker in curve.markers %}
+    <a href="/entry/{{ marker.entry_id }}" data-peek="{{ marker.entry_id }}" class="curve-marker{% if marker.minor %} is-minor{% endif %}"
+       aria-label="{{ marker.month }}, {{ marker.score }}, {{ marker.title }}">
+      <circle class="curve-target" cx="{{ marker.x }}" cy="{{ marker.y }}" r="22"/>
+      <circle class="curve-dot" cx="{{ marker.x }}" cy="{{ marker.y }}" r="6"/>
+      <text x="{{ marker.x }}" y="{{ marker.y }}" text-anchor="{{ marker.anchor }}" aria-hidden="true">
+        <tspan class="curve-score" x="{{ marker.x }}" dy="{{ -36 if marker.position == 'above' else 42 }}">{{ marker.score }}</tspan>
+        <tspan class="curve-title" x="{{ marker.x }}" dy="19">{{ marker.title | truncate(18, true, "…", 0) }}</tspan>
+      </text>
+    </a>
+    {% endfor %}
+  </svg>
+  <svg class="curve-axis" aria-hidden="true">
+    {% for year in curve.years %}<text x="{{ year.x }}" dx="6" y="18">{{ year.year }}</text>{% endfor %}
+  </svg>
+  <figcaption>{{ t("wellbeing.curve_caption") }}</figcaption>
+</figure>

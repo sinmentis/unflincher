@@ -1,0 +1,7 @@
+{# partials/perspective_choices.html: entry_id, perspective_choices (see routes/entry.py). The first
+   choice is the active Perspective. Any other one applies to this reflection only. #}
+{% for choice in perspective_choices %}
+<button type="button" class="button" {% if loop.first %}id="run-commentary"{% endif %}
+        data-generate data-perspective="{{ choice.key }}"
+        data-endpoint="/entry/{{ entry_id }}/commentary">{{ choice.name }}</button>
+{% endfor %}

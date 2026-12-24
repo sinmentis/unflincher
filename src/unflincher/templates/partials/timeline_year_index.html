@@ -1,15 +1,12 @@
 <div class="timeline-year-index" data-role="year-filter">
-  <div class="timeline-year-heading">
-    <span>{{ t("timeline.filter_by_year_aria") }}</span>
-    <button type="button" class="year-clear is-active" data-year-clear
-            aria-pressed="true" disabled>{{ t("timeline.all_years") }}</button>
-  </div>
   <nav class="timeline-year-track" aria-label="{{ t('timeline.filter_by_year_aria') }}">
+    <button type="button" class="year-node is-active" data-year-clear
+            aria-pressed="true" disabled>{{ t("timeline.all_years") }}</button>
     {% for year in years %}
     <button type="button" class="year-node" data-year-link="{{ year.year }}"
             data-year-count="{{ year.count }}" aria-pressed="false">
-      <span class="year-count-dot"><b>{{ year.count }}</b></span>
       <span class="year-label">{{ year.year }}</span>
+      <span class="year-count">{{ year.count }}</span>
     </button>
     {% endfor %}
   </nav>

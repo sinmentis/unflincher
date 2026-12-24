@@ -309,6 +309,8 @@ async function streamInto(url, body, targetEl, onDone, onError, {onSession, poll
 // testing pattern above. There is only ever one "in-progress new entry" at a time (a single,
 // unparameterized /new route), so one fixed key is sufficient -- no per-session namespacing needed.
 const DRAFT_KEY = "diary-new-entry-draft";
+// Carries the reason a reflection could not start from the writing page to the entry page.
+const REFLECTION_ERROR_KEY = "unflincher-reflection-error";
 
 function saveDraft(storage, draft) {
   storage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -402,8 +404,63 @@ function localizeTimes(root = document) {
   });
 }
 
+// An entry date is a calendar date, so it is read as local midnight and never shifted by a time zone.
+function localizeEntryDates(root = document) {
+  const format = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
+    year: "numeric", month: "long", day: "numeric", weekday: "short",
+  });
+  root.querySelectorAll("time[data-entry-date]").forEach((element) => {
+    const [year, month, day] = element.dateTime.slice(0, 10).split("-").map(Number);
+    if (year && month && day) element.textContent = format.format(new Date(year, month - 1, day));
+  });
+}
+
+// The finder link opens as a dialog. `data-finder-open` may carry a query to start from.
+function initFinder(doc = document) {
+  const finder = doc.getElementById("finder");
+  const input = doc.getElementById("finder-input");
+  if (!finder?.showModal || !input) return;
+  const open = (query = "") => {
+    input.value = query;
+    if (!finder.open) finder.showModal();
+    input.focus();
+    window.htmx?.trigger(input, "finder-open");
+  };
+  doc.addEventListener("click", (event) => {
+    const link = event.target.closest?.("[data-finder-open]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    open(link.dataset.finderOpen);
+  });
+  // Browsers use the first Escape to empty a search field. Here it closes the dialog.
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    finder.close();
+  });
+  doc.addEventListener("keydown", (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+    if (doc.querySelector("dialog[open]:not(#finder)")) return;
+    event.preventDefault();
+    open(finder.open ? input.value : "");
+  });
+}
+
+// Close buttons may arrive with fetched content, so one listener serves every dialog.
+function initDialogs(doc = document) {
+  doc.addEventListener("click", (event) => {
+    const dialog = event.target.closest?.("dialog[open]");
+    if (dialog && (event.target === dialog || event.target.closest("[data-dialog-close]"))) dialog.close();
+  });
+}
+
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
-  document.addEventListener("DOMContentLoaded", () => localizeTimes(document));
+  document.addEventListener("DOMContentLoaded", () => {
+    localizeTimes(document);
+    localizeEntryDates(document);
+    initFinder(document);
+    initDialogs(document);
+  });
 }
 
 // Wires an auto-growing chat composer: the textarea grows to a 192px cap, Enter submits via the
@@ -496,6 +553,7 @@ async function sendConversationTurn(form, message, onDone) {
 // Exposed for Node-based unit testing; harmless in the browser where `module` is undefined.
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
+    REFLECTION_ERROR_KEY,
     parseSseFrame,
     keepStreamVisible,
     streamInto,
@@ -517,6 +575,7 @@ if (typeof module !== "undefined" && module.exports) {
     localDateString,
     localTimeString,
     localizeTimes,
+    localizeEntryDates,
     bindComposer,
     sendConversationTurn,
   };

@@ -13,7 +13,8 @@ ends at that entry in canonical chronology, so later entries are never visible.
 
 **Conversation**: Follow-up dialogue about an Entry Reflection, Life Report, or the Journal Archive.
 
-**Perspective**: The globally active stance used for future generation.
+**Perspective**: The globally active stance used for future generation. One Entry Reflection can use
+another preset without changing it.
 
 **Companion**: A warm Perspective that first reflects emotional reality, then gently broadens the
 reading without hiding clear patterns.

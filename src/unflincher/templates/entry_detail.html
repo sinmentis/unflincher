@@ -1,81 +1,95 @@
 {% extends "base.html" %}
 {% block title %}{{ entry | entry_label }}{% endblock %}
 {% block content %}
-<div class="entry-layout" data-role="primary-task">
-  <article class="entry-record">
-    {% with heading=entry | entry_label %}
-      {% include "partials/page_heading.html" %}
-    {% endwith %}
-    <p class="record-metadata">
-      <time datetime="{{ entry.entry_date }}">{{ entry_timestamp }}</time>
-      <span aria-hidden="true">·</span>
-      <span>{{ t("entry.word_count_label", count=word_count) }}</span>
-      {% if wellbeing_score is not none %}
-      <span aria-hidden="true">·</span>
-      <span class="entry-wellbeing-score"
-            title="{{ t('entry.wellbeing_score_help') }}">{{ t("entry.wellbeing_score_label", score=wellbeing_score) }}</span>
-      {% endif %}
-    </p>
-    <div class="entry-segmented" role="tablist" aria-label="{{ t('entry.segmented_aria') }}">
-      <div class="entry-segmented-thumb" aria-hidden="true"></div>
-      <button class="entry-segmented-tab" role="tab" aria-selected="true" aria-controls="panel-body"
-              id="tab-body" type="button">{{ t("entry.toc_body") }}</button>
-      <button class="entry-segmented-tab" role="tab" aria-selected="false" aria-controls="commentary-section"
-              id="tab-reflection" type="button">
-        {{ t("entry.tab_reflection") }}
-      </button>
-      <button class="entry-segmented-tab" role="tab" aria-selected="false" aria-controls="chat-section"
-              id="tab-conversation" type="button">
-        {{ t("entry.toc_chat") }}
-        {% if chat_history %}<span class="entry-segmented-badge">{{ chat_history | length }}</span>{% endif %}
-      </button>
-    </div>
-
-    <div class="entry-panel is-active" id="panel-body" role="tabpanel" aria-labelledby="tab-body">
+{% set is_generating = commentary_job_status in ("pending", "running") %}
+<div class="entry-layout" data-role="primary-task" data-current-entry="{{ entry.id }}">
+  <article class="entry-record" tabindex="0" aria-labelledby="entry-heading">
+    <div class="entry-column">
+      <p class="record-metadata">
+        <time datetime="{{ entry.entry_date }}" title="{{ entry_timestamp }}" data-entry-date>{{ entry_timestamp }}</time>
+        <span>{{ t("entry.word_count_label", count=word_count) }}</span>
+      </p>
+      <h1 id="entry-heading">{{ entry | entry_label }}</h1>
       <div class="diary-prose" id="diary-text" data-role="entry-body">{{ entry.content_html | safe }}</div>
     </div>
+  </article>
 
-    <section class="entry-panel" id="commentary-section" data-role="ai-commentary" role="tabpanel"
-             aria-labelledby="tab-reflection" hidden>
-      {% if commentary_perspective_name %}
-        {% with label=t("perspective.historical_label", name=commentary_perspective_name) %}
-          {% include "partials/perspective_indicator.html" %}
-        {% endwith %}
-      {% endif %}
-      {% if commentary_html %}
-      <div class="analysis-prose" id="ai-commentary">{{ commentary_html | safe }}</div>
-      {% else %}
-      <div class="notice" id="commentary-empty">{{ t("entry.no_commentary_yet") }}</div>
-      {% endif %}
-      {% with notice_id="commentary-notice", tone="failed", message="", hidden=true, live="polite" %}
-        {% include "partials/inline_notice.html" %}
-      {% endwith %}
-      {% if commentary_job_status in ("pending", "running") %}
-        {% with entry_id=entry.id, busy=true %}{% include "partials/commentary_status.html" %}{% endwith %}
-      {% elif commentary_job_status == "failed" %}
-        <section class="generation-state" id="commentary-error" data-state="failed" role="status">
-          <h3>{{ t("entry.last_generation_failed") }}</h3>
-          <p>{{ commentary_job_error }}</p>
-          <button id="retry-commentary" class="button" type="button"
-                  data-endpoint="/entry/{{ entry.id }}/commentary">{{ t("common.retry") }}</button>
-        </section>
-      {% else %}
-        <button id="run-commentary" class="button" type="button"
-                data-endpoint="/entry/{{ entry.id }}/commentary">{{ t("entry.regenerate_commentary_button") if commentary_perspective_name else t("entry.run_commentary_button") }}</button>
-      {% endif %}
-    </section>
+  <section class="entry-analysis" tabindex="0" aria-label="{{ t('entry.commentary_label') }}">
+    <div class="entry-column">
+      <div id="commentary-section" data-role="ai-commentary">
+        {% if commentary_html %}
+        <header class="analysis-heading">
+          <details class="perspective-menu">
+            <summary>
+              {% with label=t("entry.reflection_by", name=commentary_perspective_name) %}
+                {% include "partials/perspective_indicator.html" %}
+              {% endwith %}
+              <svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+            </summary>
+            <div class="perspective-menu-panel">
+              <h2>{{ t("entry.regenerate_commentary_button") }}</h2>
+              {% if not is_generating %}
+              {% with entry_id=entry.id %}{% include "partials/perspective_choices.html" %}{% endwith %}
+              {% endif %}
+              <p>{{ t("entry.rewrite_note") }}</p>
+            </div>
+          </details>
+          {% if wellbeing_score is not none %}
+          <div class="entry-wellbeing-score" title="{{ t('entry.wellbeing_score_help') }}">
+            <span class="wellbeing-label" aria-hidden="true">{{ t("wellbeing.label") }}</span>
+            {% if score_sparkline %}
+            <svg class="sparkline" viewBox="0 0 {{ score_sparkline.width }} {{ score_sparkline.height }}" aria-hidden="true">
+              <path d="{{ score_sparkline.path }}"/>
+              <circle cx="{{ score_sparkline.x }}" cy="{{ score_sparkline.y }}" r="3.5"/>
+            </svg>
+            {% endif %}
+            <strong aria-hidden="true">{{ wellbeing_score }}</strong>
+            <span class="visually-hidden">{{ t("entry.wellbeing_score_label", score=wellbeing_score) }}</span>
+          </div>
+          {% endif %}
+        </header>
+        {% endif %}
 
-    <section class="entry-panel" id="chat-section" data-role="follow-up" role="tabpanel"
-             aria-labelledby="tab-conversation" hidden>
-      <div id="chat-thread" class="conversation-thread">
-        {% for msg in chat_history %}
-        {% with unanswered=loop.last and msg.role == "user" and not generation_status_url %}
-          {% include "partials/conversation_message.html" %}
+        {% if is_generating %}
+          {% with entry_id=entry.id, busy=true %}{% include "partials/commentary_status.html" %}{% endwith %}
+        {% elif commentary_job_status == "failed" %}
+          <section class="generation-state" id="commentary-error" data-state="failed" role="status">
+            <h3>{{ t("entry.last_generation_failed") }}</h3>
+            <p>{{ commentary_job_error }}</p>
+            <button id="retry-commentary" class="button" type="button" data-generate
+                    data-perspective="{{ retry_perspective }}" data-endpoint="/entry/{{ entry.id }}/commentary">{{ t("common.retry") }}</button>
+          </section>
+        {% endif %}
+        {% with notice_id="commentary-notice", tone="failed", message="", hidden=true, live="polite" %}
+          {% include "partials/inline_notice.html" %}
         {% endwith %}
-        {% endfor %}
-        {% with history=chat_history %}{% include "partials/thread_state.html" %}{% endwith %}
+
+        {% if commentary_html %}
+        <div class="analysis-prose" id="ai-commentary">{{ commentary_html | safe }}</div>
+        {% elif not is_generating %}
+        <div class="reflection-start" id="commentary-empty">
+          <h2>{{ t("entry.no_commentary_yet") }}</h2>
+          <p>{{ t("entry.choose_perspective") }}</p>
+          <div class="reflection-choices">
+            {% with entry_id=entry.id %}{% include "partials/perspective_choices.html" %}{% endwith %}
+          </div>
+        </div>
+        {% endif %}
       </div>
-      <div id="chat-stream" class="stream-surface" hidden aria-live="polite"></div>
+
+      <section id="chat-section" data-role="follow-up" aria-label="{{ t('entry.toc_chat') }}">
+        <div id="chat-thread" class="conversation-thread">
+          {% for msg in chat_history %}
+          {% with unanswered=loop.last and msg.role == "user" and not generation_status_url %}
+            {% include "partials/conversation_message.html" %}
+          {% endwith %}
+          {% endfor %}
+          {% with history=chat_history %}{% include "partials/thread_state.html" %}{% endwith %}
+        </div>
+        <div id="chat-stream" class="stream-surface" hidden aria-live="polite"></div>
+      </section>
+    </div>
+    <div class="conversation-dock">
       {% with composer_id="entry-chat-composer", input_id="chat-input", send_id="chat-send",
         placeholder=t("entry.chat_input_placeholder"), input_aria=t("entry.chat_input_aria"),
         send_label=t("common.send"), endpoint="/entry/" ~ entry.id ~ "/chat", stream_target_id="chat-stream",
@@ -83,8 +97,29 @@
         perspective_label=t("perspective.next_response_label", name=next_response_perspective_name) %}
         {% include "partials/conversation_composer.html" %}
       {% endwith %}
-    </section>
-  </article>
+    </div>
+  </section>
+  <svg class="evidence-wire" id="evidence-wire" aria-hidden="true" hidden>
+    <path class="evidence-wire-glow"/><path class="evidence-wire-line"/><circle r="3"/><circle r="3"/>
+  </svg>
 </div>
+<footer class="entry-strip">
+  {% if older_entry_id %}<a href="/entry/{{ older_entry_id }}" rel="prev" data-older>{{ t("entry.older") }}</a>{% else %}<span>{{ t("entry.older") }}</span>{% endif %}
+  <nav class="year-strip" aria-label="{{ t('report.density_heading') }}">
+    {% for year in year_strip %}
+    <a href="/archive?q={{ year.year }}-" data-finder-open="{{ year.year }}-"
+       {% if year.is_current %}aria-current="true"{% endif %}
+       aria-label="{{ year.year }}, {{ t('timeline.entry_count', count=year.count) }}">
+      <span>{{ year.year }}</span>
+      <svg viewBox="0 0 104 18" preserveAspectRatio="none" aria-hidden="true">
+        {% for bar in year.bars %}<rect x="{{ bar.x }}" y="{{ bar.y }}" width="3" height="{{ bar.height }}"/>{% endfor %}
+      </svg>
+    </a>
+    {% endfor %}
+  </nav>
+  {% if newer_entry_id %}<a href="/entry/{{ newer_entry_id }}" rel="next" data-newer>{{ t("entry.newer") }}</a>{% else %}<span>{{ t("entry.newer") }}</span>{% endif %}
+</footer>
+{% include "partials/evidence_data.html" %}
 {% endblock %}
-{% block scripts %}<script src="/static/js/entry.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/js/evidence.js" defer></script>
+<script src="/static/js/entry.js" defer></script>{% endblock %}

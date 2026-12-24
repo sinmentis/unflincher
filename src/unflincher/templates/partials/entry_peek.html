@@ -1,0 +1,8 @@
+{# partials/entry_peek.html: entry, label #}
+<p class="record-metadata"><time datetime="{{ entry.entry_date }}" data-entry-date>{{ entry.entry_date[:10] }}</time></p>
+<h2>{{ label }}</h2>
+<div class="diary-prose" data-peek-body>{{ entry.content_html | safe }}</div>
+<div class="dialog-actions">
+  <a class="button button--accent" href="/entry/{{ entry.id }}">{{ t("peek.open") }}</a>
+  <button type="button" class="button" data-dialog-close>{{ t("common.close") }}</button>
+</div>

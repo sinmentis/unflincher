@@ -44,7 +44,8 @@ contradictions, recurring explanations, and goals that are hard to see entry by 
 ## Perspectives
 
 Unflincher uses one globally active Perspective for future Entry Reflections, Life Reports, and
-Conversations. Changing it never rewrites existing generated content.
+Conversations. Changing it never rewrites existing generated content. A single Entry Reflection can
+also be written from another preset without changing the active one.
 
 - **Companion** acknowledges the emotional reality first, then broadens the reading without hiding a
   clear pattern.
@@ -59,8 +60,9 @@ instructions, select a model, preview one entry, and apply the result.
 
 ## Product tour
 
-- **Timeline and entry reading:** browse the Journal Archive by year and open any entry.
-- **Entry Reflection:** generate a reading of one entry grounded in that entry and the archive.
+- **Timeline and entry reading:** find any entry by title, text, or date, or browse by year.
+- **Entry Reflection:** generate a reading of one entry grounded in that entry and earlier ones. Its
+  quotations are connected to the sentences they came from.
 - **Life Report:** create a cross-year synthesis that names the entries behind each pattern.
 - **Entry and general Conversation:** challenge or extend a reading around one entry or the archive.
 - **Prompt Workshop:** choose a Perspective, tune the active instructions, preview one entry, and
